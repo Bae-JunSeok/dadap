@@ -1,0 +1,73 @@
+/* src/pages/LoginPage.module.css */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100vw;
+  /* 고정 높이가 아닌 최소 높이로 설정하여 스크롤 허용 */
+  min-height: 100vh;
+  background-color: #ffffff;
+  /* 상하 여백 조정 */
+  padding: 40px 0;
+  /* 내용이 넘치면 스크롤이 생기도록 변경 (중요) */
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.logoArea {
+  align-self: flex-start;
+  margin-left: 60px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-shrink: 0;
+}
+
+.logoCat {
+  width: 50px;
+  height: 50px;
+}
+
+.logoText {
+  font-size: 3rem;
+  font-weight: 900;
+  margin: 0;
+}
+
+.loginCard {
+  width: 90%;
+  max-width: 550px;
+  /* 폼 카드 높이가 너무 크면 고양이가 밀려나므로 적절히 조절 */
+  margin-top: 20px;
+  padding: 30px 40px;
+  background: white;
+  flex-shrink: 0;
+}
+
+/* 고양이 섹션 */
+.bottomSection {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  /* 폼 바로 아래에 적절한 간격으로 배치 */
+  margin-top: 10px;
+  flex-shrink: 0;
+}
+
+.mascotImage {
+  /* 화면 높이에 따라 고양이가 사라지지 않게 최대 크기 제한 */
+  width: 100%;
+  max-width: 480px; 
+  height: auto;
+  display: block;
+}
+
+/* 스크롤바 디자인 (선택 사항 - 깔끔하게 보이기 위함) */
+.wrapper::-webkit-scrollbar {
+  width: 8px;
+}
+.wrapper::-webkit-scrollbar-thumb {
+  background: #eeeeee;
+  border-radius: 4px;
+}
