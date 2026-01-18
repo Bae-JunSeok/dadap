@@ -1,1 +1,10 @@
+
 @import "tailwindcss";
+
+@theme {
+  --color-neon: #FF5F1F;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-neon);
+}
