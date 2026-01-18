@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 전체 배경 블랙, 기본 글자색 화이트 설정 */
+body {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+/* 스크롤바 커스텀 (다크모드에 어울리게) */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #000000; 
+}
+::-webkit-scrollbar-thumb {
+  background: #333; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF5F1F; /* 스크롤바 호버 시 형광 주황 */
+}
