@@ -1,4 +1,3 @@
-
 import Studylog from './components/Studylog';
 import Slider from './components/Slider';
 
