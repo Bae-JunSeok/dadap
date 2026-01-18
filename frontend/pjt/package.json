@@ -10,11 +10,15 @@
     "preview": "vite preview"
   },
   "dependencies": {
+<<<<<<< HEAD
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
     "@splinetool/react-spline": "^4.1.0",
     "@splinetool/runtime": "^1.12.36",
     "@types/three": "^0.182.0",
+=======
+    "lucide-react": "^0.562.0",
+>>>>>>> 70b565740a108a9da97a866c81036121a6a42b76
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "^0.182.0"
