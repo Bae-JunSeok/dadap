@@ -142,7 +142,7 @@ const StudyLog: React.FC = () => {
         }
         .obsidian-card:hover .cursor-glow { opacity: 1; }
         
-        /* [추가된 부분] 커스텀 스크롤바 스타일 */
+        /* 커스텀 스크롤바 스타일 */
         .custom-scrollbar::-webkit-scrollbar {
           width: 6px;
         }
@@ -163,7 +163,8 @@ const StudyLog: React.FC = () => {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-indigo-500/10 rounded-full blur-[160px] pointer-events-none"></div>
       <div className="absolute bottom-0 right-0 w-[700px] h-[350px] bg-blue-500/5 rounded-full blur-[140px] pointer-events-none"></div>
 
-      <div className="relative z-10 w-full max-w-5xl flex flex-col gap-10">
+      {/* [수정 포인트] max-w-5xl -> max-w-4xl (전체 너비 축소) */}
+      <div className="relative z-10 w-full max-w-4xl flex flex-col gap-10">
         
         {/* --- Header --- */}
         <header className="flex flex-col md:flex-row justify-between items-end border-b border-white/5 pb-6">
@@ -175,7 +176,7 @@ const StudyLog: React.FC = () => {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
             </div>
             <h1 className="text-5xl font-black tracking-tight text-white flex items-center gap-3">
-              Hard-Coding <span className="text-gradient font-light">CS</span> <Sparkles className="text-white/60 w-5 h-5" />
+              아카이브 <span className="text-gradient font-light">plan</span> <Sparkles className="text-white/60 w-5 h-5" />
             </h1>
             <p className="text-white/40 text-sm">Welcome back, <span className="text-white font-semibold">{userName}</span>. Logic modules ready.</p>
           </div>
@@ -225,7 +226,7 @@ const StudyLog: React.FC = () => {
           </div>
         </section>
 
-        {/* --- Log List Section (스크롤 적용됨) --- */}
+        {/* --- Log List Section --- */}
         <section className="w-full">
           <div className="flex items-center gap-3 mb-6 px-2">
             <ScanLine size={18} className="text-white/60" />
@@ -233,8 +234,8 @@ const StudyLog: React.FC = () => {
           </div>
 
           {currentLogs.length > 0 ? (
-            /* [수정 포인트] 높이 고정 및 스크롤 적용 */
-            <div className="h-[600px] overflow-y-auto pr-4 custom-scrollbar">
+            /* [수정 포인트] h-[600px] -> h-[500px] (리스트 높이 축소) */
+            <div className="h-[500px] overflow-y-auto pr-4 custom-scrollbar">
               <div className="grid grid-cols-1 gap-4 pb-4">
                 {currentLogs.map((log) => {
                   const CategoryInfo = CATEGORY_STYLE[log.category];
@@ -307,7 +308,8 @@ const StudyLog: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="h-[400px] w-full flex flex-col items-center justify-center border border-dashed border-white/10 rounded-2xl bg-white/[0.02] group">
+            /* [수정 포인트] h-[400px] -> h-[300px] (빈 화면 높이도 같이 축소) */
+            <div className="h-[300px] w-full flex flex-col items-center justify-center border border-dashed border-white/10 rounded-2xl bg-white/[0.02] group">
               <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500">
                 <BookOpen className="w-6 h-6 text-white/20" />
               </div>
