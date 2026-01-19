@@ -6,12 +6,17 @@ import Starter from './components/Starter';
 import MainSlider from './components/MainSlider'; 
 import Slider from './components/Slider';
 import Studylog from './components/Studylog';
-import ChatBot from './components/ChatBot';
+import ChatBot from './components/ChatBot'; // 서버에서 추가된 챗봇
+
+// [수정] 내 작업물 (Interview 폴더)
+import EnvironmentCheck from './components/Interview/EnvironmentCheck'; 
+
 import Login from './pages/Login'; 
-import MyPage from './pages/MyPage';
+import MyPage from './pages/MyPage'; // 서버에서 추가된 마이페이지
 
 /**
  * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)을 동일 선상에 배치
+ * (서버 코드의 구조가 더 깔끔하여 채택했습니다)
  */
 const GlobalNavigation: React.FC<{ isOpen: boolean; setIsOpen: (open: boolean) => void }> = ({ isOpen, setIsOpen }) => {
   return (
@@ -71,9 +76,13 @@ const App: React.FC = () => {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/mypage" element={<MyPage />} />
+            
+            {/* [수정] 내 작업물: 환경 체크 페이지 경로 추가 */}
+            <Route path="/interview/check" element={<EnvironmentCheck />} />
           </Routes>
         </div>
 
+        {/* 서버에서 추가된 챗봇 기능 */}
         <ChatBot />
 
         <style>{`

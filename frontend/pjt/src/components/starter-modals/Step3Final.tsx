@@ -1,5 +1,6 @@
 import React from 'react';
 import { Rocket, CheckCircle2, ChevronLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom'; // [추가] 라우터 훅 임포트
 
 interface StepFinalProps {
   resume: string | null;
@@ -9,6 +10,16 @@ interface StepFinalProps {
 }
 
 const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBack }) => {
+  const navigate = useNavigate(); // [추가] 네비게이트 함수 사용
+
+  const handleStartInterview = () => {
+    // 1. 부모 컴포넌트에서 전달받은 시작 로직 실행 (필요 시)
+    onStart();
+    
+    // 2. 환경 체크 페이지로 이동
+    navigate('/interview/check');
+  };
+
   return (
     <div className="p-10 text-white text-center animate-in zoom-in duration-500">
       <div className="inline-flex items-center justify-center w-24 h-24 bg-blue-500/10 rounded-full mb-8">
@@ -36,7 +47,10 @@ const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBa
         </div>
       </div>
 
-      <button onClick={onStart} className="w-full py-5 bg-blue-600 text-white rounded-[1.2rem] font-black text-xl hover:bg-blue-500 hover:scale-[1.02] shadow-[0_20px_40px_rgba(37,99,235,0.25)] transition-all mb-6">
+      <button 
+        onClick={handleStartInterview} // [수정] 핸들러 교체
+        className="w-full py-5 bg-blue-600 text-white rounded-[1.2rem] font-black text-xl hover:bg-blue-500 hover:scale-[1.02] shadow-[0_20px_40px_rgba(37,99,235,0.25)] transition-all mb-6"
+      >
         면접 시작
       </button>
       
