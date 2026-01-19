@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Cpu, Globe, Database, Layers, Code2, Monitor, Check } from 'lucide-react';
 
 interface CSCategorySelectProps {
   onBack: () => void;
-  onStart: (category: string) => void;
 }
 
 const CATEGORIES = [
@@ -15,8 +15,16 @@ const CATEGORIES = [
   { id: 'frontend', name: '프론트엔드', icon: <Monitor className="w-6 h-6" />, color: 'text-cyan-400' },
 ];
 
-const CSCategorySelect: React.FC<CSCategorySelectProps> = ({ onBack, onStart }) => {
+const CSCategorySelect: React.FC<CSCategorySelectProps> = ({ onBack }) => {
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
+
+  const handleStart = () => {
+    if (selected) {
+      // 선택된 카테고리 정보를 가지고 환경 체크 페이지로 이동
+      navigate('/interview/check', { state: { category: selected } });
+    }
+  };
 
   return (
     <div className="p-10 text-white animate-in fade-in zoom-in duration-300">
@@ -59,7 +67,7 @@ const CSCategorySelect: React.FC<CSCategorySelectProps> = ({ onBack, onStart }) 
 
       <button
         disabled={!selected}
-        onClick={() => selected && onStart(selected)}
+        onClick={handleStart}
         className={`w-full py-5 rounded-2xl font-black text-xl transition-all ${
           selected 
             ? 'bg-purple-600 text-white shadow-[0_20px_40px_rgba(147,51,234,0.3)] hover:bg-purple-500 hover:scale-[1.02]' 
