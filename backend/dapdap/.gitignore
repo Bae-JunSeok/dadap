@@ -37,7 +37,7 @@ out/
 .vscode/
 
 # Spring Boot config
-application.properties
+#application.properties
 application.yml
 application-*.properties
 application-*.yml
