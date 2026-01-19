@@ -1,70 +1,81 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+
+// 컴포넌트 및 페이지 임포트
 import Starter from './components/Starter';
-import MainSlider from './components/MainSlider'; // 사이드바 컴포넌트
+import MainSlider from './components/MainSlider'; 
 import Slider from './components/Slider';
 import Studylog from './components/Studylog';
+import ChatBot from './components/ChatBot';
 import Login from './pages/Login'; 
+import MyPage from './pages/MyPage';
 
 /**
- * 메인 페이지 컴포넌트: 기존의 스냅 스크롤 섹션들을 포함합니다.
+ * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)을 동일 선상에 배치
  */
-const Home: React.FC = () => {
+const GlobalNavigation: React.FC<{ isOpen: boolean; setIsOpen: (open: boolean) => void }> = ({ isOpen, setIsOpen }) => {
   return (
-    <main className="h-full w-full overflow-y-auto snap-y snap-mandatory scrollbar-hide flex flex-col">
-      {/* 1번 섹션 */}
-      <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center">
-        <Starter />
-      </section>
+    // justify-between으로 양 끝 배치, items-center로 높이 정렬
+    <nav className="fixed top-0 left-0 w-full z-[100] flex flex-row items-center justify-between p-8 pointer-events-none">
+      
+      {/* 로고: 좌측 상단 (클릭 가능하도록 pointer-events-auto 추가) */}
+      <Link 
+        to="/" 
+        className="text-3xl font-black tracking-tighter italic hover:text-zinc-400 transition-all pointer-events-auto"
+      >
+        LOGO
+      </Link>
 
-      {/* 2번 섹션 */}
-      <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center">
-        <Slider />
-      </section>
-
-      {/* 3번 섹션 */}
-      <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center">
-        <Studylog />
-      </section>
-    </main>
+      {/* 햄버거 메뉴 버튼: 우측 상단 (클릭 가능하도록 pointer-events-auto 추가) */}
+      {!isOpen && (
+        <button 
+          onClick={() => setIsOpen(true)}
+          aria-label="Open Menu"
+          className="p-2 bg-black/40 border border-white/10 hover:bg-white/10 transition-all rounded-md group pointer-events-auto"
+        >
+          <div className="space-y-1.5">
+            <div className="w-6 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors" />
+            <div className="w-6 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors" />
+            <div className="w-4 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors ml-auto" />
+          </div>
+        </button>
+      )}
+    </nav>
   );
 };
 
-function App() {
+const Home: React.FC = () => (
+  <main className="h-full w-full overflow-y-auto snap-y snap-mandatory scrollbar-hide flex flex-col">
+    <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center"><Starter /></section>
+    <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center"><Slider /></section>
+    <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center"><Studylog /></section>
+  </main>
+);
+
+const App: React.FC = () => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
 
   return (
     <Router>
-      {/* 최상위 컨테이너 */}
-      <div className="h-[100dvh] w-full overflow-hidden bg-black relative m-0 p-0">
+      <div className="h-[100dvh] w-full overflow-hidden bg-black relative m-0 p-0 text-white">
         
-        {/* 사이드바: 모든 페이지에서 공통으로 사용될 경우 Routes 외부에 배치 */}
+        {/* 사이드바 */}
         <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
 
-        {/* 햄버거 메뉴 버튼: 사이드바가 닫혀 있을 때만 노출 */}
-        {!isOpen && (
-          <button 
-            onClick={() => setIsOpen(true)}
-            className="fixed top-6 left-6 z-50 p-2 bg-black/40 border border-white/10 hover:bg-white/10 transition-all rounded-md"
-          >
-            <div className="space-y-1.5">
-              <div className="w-6 h-0.5 bg-white"></div>
-              <div className="w-6 h-0.5 bg-white"></div>
-              <div className="w-4 h-0.5 bg-white"></div>
-            </div>
-          </button>
-        )}
+        {/* 전역 내비게이션 (로고 좌측, 버튼 우측) */}
+        <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
 
-        {/* 경로에 따른 화면 전환 영역 */}
-        <Routes>
-          {/* 메인 경로 (스냅 스크롤 홈) */}
-          <Route path="/" element={<Home />} />
-          
-          {/* 로그인 경로 */}
-          <Route path="/login" element={<Login />} />
-        </Routes>
+        {/* 라우팅 영역 */}
+        <div className="h-full w-full">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/mypage" element={<MyPage />} />
+          </Routes>
+        </div>
 
-        {/* 전역 스타일: 스크롤바 제거 */}
+        <ChatBot />
+
         <style>{`
           .scrollbar-hide::-webkit-scrollbar { display: none; }
           .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
