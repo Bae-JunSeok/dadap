@@ -68,7 +68,7 @@ public class TestController {
 
     // 8) 422 - Validation 실패 (@Valid)
     @PostMapping("/validation")
-    public GlobalApiResponse<Map<String, String>> validation(@RequestBody @Valid CreateUserRequest req) {
+    public GlobalApiResponse<Map<String, String>> validation(@RequestBody @Valid TestCreateUserRequest req) {
         // 검증 통과 시 정상 응답
         return GlobalApiResponse.ok("검증 통과", Map.of("email", req.getEmail(), "nickname", req.getNickname()));
     }
