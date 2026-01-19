@@ -26,12 +26,7 @@ const MyPage: React.FC = () => {
       
       {/* 상단 헤더 */}
       <header className="w-full py-8 px-12 flex items-center border-b border-white/5 shrink-0">
-        <h1 
-          className="text-3xl font-black tracking-tighter cursor-pointer hover:text-zinc-400 transition-all italic"
-          onClick={() => navigate('/')}
-        >
-          LOGO
-        </h1>
+
       </header>
 
       {/* 메인 콘텐츠 영역 */}
