@@ -4,7 +4,7 @@ import Starter from './components/Starter';
 import MainSlider from './components/MainSlider'; // 사이드바 컴포넌트
 import Slider from './components/Slider';
 import Studylog from './components/Studylog';
-import Login from './pages/Login'; // 실제 파일명인 Login.tsx에 맞춤
+import Login from './pages/Login'; 
 
 /**
  * 메인 페이지 컴포넌트: 기존의 스냅 스크롤 섹션들을 포함합니다.
