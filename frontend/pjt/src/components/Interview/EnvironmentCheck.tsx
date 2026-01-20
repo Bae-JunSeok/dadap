@@ -1,17 +1,33 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Mic, Settings, ArrowLeft, CheckCircle2, Loader2, X, ChevronRight, PanelRightOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom'; // useLocation 추가 필수
+import { 
+  ArrowLeft, 
+  CheckCircle2, 
+  Loader2, 
+  X, 
+  ChevronRight, 
+  PanelRightOpen
+} from 'lucide-react';
 
 // 체크 항목 상태 타입
 type CheckStatus = 'pending' | 'loading' | 'success' | 'error';
 
 const EnvironmentCheck: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation(); // 이전 페이지에서 넘겨준 데이터(모드)를 받기 위함
+  
+  // ▼ 핵심: 이전 화면(카테고리 선택)에서 'practice'를 골랐는지 'real'을 골랐는지 확인
+  const mode = location.state?.mode || 'practice'; 
+
   const [stream, setStream] = useState<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   
   // 사이드바 열림 상태
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // 트랜지션 상태
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [countdown, setCountdown] = useState(3);
 
   // 상태 관리
   const [status, setStatus] = useState<{
@@ -26,15 +42,11 @@ const EnvironmentCheck: React.FC = () => {
     voice: 'pending',
   });
 
-  // 음성 감지 상태 (UI 표시용)
   const [isSpeaking, setIsSpeaking] = useState(false);
   
-  // 오디오 분석 및 애니메이션 Refs
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
-  
-  // 막대바 Refs (직접 DOM 조작을 위해 사용)
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
 
   // 1. 초기화
@@ -52,19 +64,12 @@ const EnvironmentCheck: React.FC = () => {
         }
 
         setStatus(prev => ({ ...prev, webcam: 'success', mic: 'success' }));
-        
         simulateFaceDetection();
         startAudioAnalysis(mediaStream);
 
       } catch (err) {
         console.error("장치 접근 실패:", err);
-        setStatus(prev => ({ 
-          ...prev, 
-          webcam: 'error', 
-          mic: 'error',
-          face: 'error',
-          voice: 'error'
-        }));
+        setStatus(prev => ({ ...prev, webcam: 'error', mic: 'error', face: 'error', voice: 'error' }));
       }
     };
 
@@ -92,7 +97,6 @@ const EnvironmentCheck: React.FC = () => {
     const source = audioContext.createMediaStreamSource(currentStream);
 
     source.connect(analyser);
-    // FFT 사이즈 설정 (데이터 정밀도)
     analyser.fftSize = 64; 
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
@@ -102,37 +106,24 @@ const EnvironmentCheck: React.FC = () => {
 
     const checkAudioLevel = () => {
       analyser.getByteFrequencyData(dataArray);
-      
       let sum = 0;
-      // 시각화 바 개수 (24개)
       const barCount = 24;
       
-      // 데이터 처리 및 비주얼라이저 업데이트
       for (let i = 0; i < barCount; i++) {
-        // 주파수 데이터를 바 개수에 맞춰 가져오기 (인덱스 매핑)
         const index = Math.floor(i * (bufferLength / barCount));
         const value = dataArray[index];
         sum += value;
-
-        // 막대바 높이 계산 (최대 높이 제한 및 최소 높이 4px)
         const height = Math.max(4, (value / 255) * 100);
-        
-        // Ref를 통해 직접 스타일 업데이트 (리렌더링 방지)
         if (barsRef.current[i]) {
             barsRef.current[i]!.style.height = `${height}%`;
-            // 소리 크기에 따라 투명도 조절
             barsRef.current[i]!.style.opacity = height > 4 ? '1' : '0.5';
         }
       }
 
       const average = sum / barCount;
-      const isNowSpeaking = average > 10; // 감지 임계값
+      const isNowSpeaking = average > 10; 
 
-      // 말하는 중인지 상태 업데이트 (너무 빈번한 업데이트 방지)
-      setIsSpeaking(prev => {
-          if (prev !== isNowSpeaking) return isNowSpeaking;
-          return prev;
-      });
+      setIsSpeaking(prev => (prev !== isNowSpeaking ? isNowSpeaking : prev));
 
       if (isNowSpeaking) {
         setStatus(prev => {
@@ -140,7 +131,6 @@ const EnvironmentCheck: React.FC = () => {
            return { ...prev, voice: 'success' };
         });
       }
-      
       animationFrameRef.current = requestAnimationFrame(checkAudioLevel);
     };
     checkAudioLevel();
@@ -148,19 +138,37 @@ const EnvironmentCheck: React.FC = () => {
 
   const isAllReady = Object.values(status).every(s => s === 'success');
 
+  // ▼ [핵심 수정] 버튼 클릭 시 모드에 따라 다른 곳으로 이동
   const handleStartInterview = () => {
-      alert("면접장으로 입장합니다!"); 
+      setIsTransitioning(true);
+
+      const timer = setInterval(() => {
+          setCountdown((prev) => {
+              if (prev <= 1) {
+                  clearInterval(timer);
+                  
+                  // 여기서 갈림길을 만듭니다!
+                  if (mode === 'real') {
+                      navigate('/interview/real'); // 실전 모드 디자인으로 이동
+                  } else {
+                      navigate('/interview/practice'); // 기존 연습 모드 디자인으로 이동
+                  }
+                  
+                  return 0;
+              }
+              return prev - 1;
+          });
+      }, 1000);
   };
 
   const handleGoBack = () => {
-      if (stream) stream.getTracks().forEach(track => track.stop());
       navigate('/');
   };
 
   return (
     <div className="relative h-screen w-full bg-black text-white overflow-hidden flex">
       
-      {/* 1. 배경: 전체 화면 카메라 프리뷰 */}
+      {/* 1. 배경 */}
       <div className="absolute inset-0 z-0">
         {stream ? (
            <video 
@@ -199,21 +207,22 @@ const EnvironmentCheck: React.FC = () => {
         </div>
       </header>
 
-      {/* 3. 오른쪽 슬라이드 사이드바 */}
+      {/* 3. 사이드바 */}
       <div 
         className={`
-            fixed top-0 right-0 bottom-0 z-50 w-full max-w-md 
+            fixed top-0 right-0 bottom-0 z-40 w-full max-w-md 
             bg-black/80 backdrop-blur-2xl border-l border-white/10 shadow-2xl
             transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]
             ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
         `}
       >
         <div className="h-full flex flex-col p-8 overflow-y-auto">
-            
             <div className="flex items-center justify-between mb-8">
                 <div>
                     <h2 className="text-2xl font-bold text-white">응시 환경 체크</h2>
-                    <p className="text-zinc-400 text-xs mt-1">안정적인 면접을 위해 기기를 점검합니다.</p>
+                    <p className="text-zinc-400 text-xs mt-1">
+                        {mode === 'real' ? '⚔️ 실전 모드 준비 중' : '✨ 연습 모드 준비 중'}
+                    </p>
                 </div>
                 <button 
                     onClick={() => setIsSidebarOpen(false)}
@@ -229,25 +238,17 @@ const EnvironmentCheck: React.FC = () => {
                 <CheckRow label="마이크 설정" status={status.mic} />
                 <CheckRow label="음성 인식" status={status.voice} />
                 
-                {/* 리얼타임 오디오 파형 (Visualizer) */}
                 <div className="mt-6 flex flex-col items-center justify-center gap-3 h-24 bg-white/5 rounded-2xl border border-white/5 p-4 transition-colors duration-300">
-                    
-                    {/* 막대바 영역 */}
                     <div className="flex items-center gap-[3px] h-10 w-full justify-center">
                         {[...Array(24)].map((_, i) => (
                         <div 
                             key={i}
-                            ref={el => barsRef.current[i] = el} // Ref 연결
+                            ref={el => barsRef.current[i] = el}
                             className={`w-1 rounded-full transition-[height] duration-75 ease-linear ${isSpeaking ? 'bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.4)]' : 'bg-zinc-700'}`}
-                            style={{ 
-                                height: '4px', // 초기값
-                                opacity: 0.5 
-                            }} 
+                            style={{ height: '4px', opacity: 0.5 }} 
                         />
                         ))}
                     </div>
-                    
-                    {/* 상태 텍스트 */}
                     <span className={`text-[10px] font-bold tracking-widest uppercase transition-colors ${isSpeaking ? 'text-green-400' : 'text-zinc-600'}`}>
                         {isSpeaking ? "Voice Detected" : "No Audio Signal"}
                     </span>
@@ -258,7 +259,7 @@ const EnvironmentCheck: React.FC = () => {
                  <button 
                     disabled={!isAllReady}
                     onClick={handleStartInterview}
-                    className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2
+                    className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 group
                         ${isAllReady 
                             ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_30px_rgba(37,99,235,0.4)] hover:scale-[1.02]' 
                             : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
@@ -266,7 +267,7 @@ const EnvironmentCheck: React.FC = () => {
                     `}
                  >
                     {isAllReady ? (
-                        <>면접 입장하기 <CheckCircle2 className="w-5 h-5" /></>
+                        <>면접 입장하기 <CheckCircle2 className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>
                     ) : (
                         <>점검 진행 중... <Loader2 className="w-5 h-5 animate-spin" /></>
                     )}
@@ -275,11 +276,29 @@ const EnvironmentCheck: React.FC = () => {
         </div>
       </div>
 
+      {/* 카운트다운 오버레이 */}
+      {isTransitioning && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
+            <div className="relative">
+                <div className={`absolute inset-0 rounded-full animate-ping duration-1000 ${mode === 'real' ? 'bg-purple-500/30' : 'bg-blue-500/30'}`} />
+                <div className={`relative flex items-center justify-center w-40 h-40 rounded-full border-4 bg-black shadow-[0_0_50px_rgba(0,0,0,0.5)] ${mode === 'real' ? 'border-purple-500 shadow-purple-500/50' : 'border-blue-500 shadow-blue-500/50'}`}>
+                    <span key={countdown} className="text-8xl font-black text-white animate-in zoom-in slide-in-from-bottom-5 duration-300">
+                        {countdown}
+                    </span>
+                </div>
+            </div>
+            
+            <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-purple-200' : 'text-blue-200'}`}>
+                {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE ROOM...'}
+            </h2>
+        </div>
+      )}
+
     </div>
   );
 };
 
-// --- 서브 컴포넌트 ---
+// --- 서브 컴포넌트 (CheckRow) ---
 const CheckRow = ({ label, status }: { label: string, status: CheckStatus }) => {
     const isSuccess = status === 'success';
     const isError = status === 'error';

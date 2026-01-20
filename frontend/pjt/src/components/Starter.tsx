@@ -4,7 +4,7 @@ import Step1DocumentType from './starter-modals/Step1DocumentType';
 import Step2UploadForm from './starter-modals/Step2UploadForm';
 import Step2HistoryList from './starter-modals/Step2HistoryList';
 import Step3Final from './starter-modals/Step3Final';
-// 새로 만든 기술 면접 카테고리 선택 컴포넌트 임포트
+// 새로 만든 기술 면접 카테고리 선택 컴포넌트
 import CSCategorySelect from './starter-modals/CategorySelect';
 
 const STYLES = {
@@ -135,6 +135,14 @@ const Starter = () => {
             onNext={() => setCurrentStep(currentStep === 1 ? 2 : 3)}
             onNew={() => setSubMode('NEW')}
             onHistory={() => setSubMode('HISTORY')}
+            // ▼ [수정됨] 뒤로가기 버튼 연결
+            onBack={() => {
+              if (currentStep === 1) {
+                handleClose(); // 1단계면 모달 닫기
+              } else {
+                setCurrentStep(1); // 2단계면 1단계로 이동
+              }
+            }}
           />
         )}
         {subMode === 'NEW' && (
@@ -156,7 +164,7 @@ const Starter = () => {
             resume={resumeName}
             portfolio={portfolioName}
             onBack={() => setCurrentStep(2)}
-            onStart={() => alert("경험 면접을 시작합니다!")}
+            onStart={() => { /* onStart는 내부에서 navigate 처리됨 */ }}
           />
         )}
       </ModalFrame>
@@ -165,10 +173,7 @@ const Starter = () => {
       <ModalFrame isOpen={activeModal === 'CS'} onClose={handleClose}>
         <CSCategorySelect 
           onBack={handleClose}
-          onStart={(category) => {
-            alert(`${category} 면접을 시작합니다!`);
-            handleClose();
-          }}
+          // onStart는 CSCategorySelect 내부에서 처리하므로 제거
         />
       </ModalFrame>
 

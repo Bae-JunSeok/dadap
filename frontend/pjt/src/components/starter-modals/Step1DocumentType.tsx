@@ -1,16 +1,29 @@
 import React from 'react';
-import { FilePlus, History, ArrowRight } from 'lucide-react';
+import { FilePlus, History, ArrowRight, ChevronLeft } from 'lucide-react';
 
 interface StepProps {
   title: string;
   onNext: () => void;
   onNew: () => void;
   onHistory: () => void;
+  onBack: () => void; // [추가됨] 뒤로가기 함수 타입 정의
 }
 
-const Step1DocumentType: React.FC<StepProps> = ({ title, onNext, onNew, onHistory }) => {
+const Step1DocumentType: React.FC<StepProps> = ({ title, onNext, onNew, onHistory, onBack }) => {
   return (
     <div className="p-10 text-white animate-in slide-in-from-right duration-500">
+      
+      {/* [추가됨] 상단 뒤로가기 버튼 */}
+      <div className="flex-shrink-0">
+        <button 
+            onClick={onBack} 
+            className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors group"
+        >
+            <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="font-medium">이전으로</span>
+        </button>
+      </div>
+
       <div className="mb-10 text-left">
         <h2 className="text-3xl font-black mb-2 tracking-tight">{title} 등록</h2>
         <p className="text-gray-400 font-medium leading-relaxed">면접 준비를 위해 서류를 등록하거나 선택해주세요.</p>
