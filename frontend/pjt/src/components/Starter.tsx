@@ -164,7 +164,14 @@ const Starter = () => {
             resume={resumeName}
             portfolio={portfolioName}
             onBack={() => setCurrentStep(2)}
+<<<<<<< HEAD
             onStart={() => { /* onStart는 내부에서 navigate 처리됨 */ }}
+=======
+            onStart={() => {
+              alert("면접을 시작합니다!");
+              handleClose(); // 이 부분을 추가하여 알림창 확인 후 모달을 닫습니다.
+            }}
+>>>>>>> interview-report
           />
         )}
       </ModalFrame>
