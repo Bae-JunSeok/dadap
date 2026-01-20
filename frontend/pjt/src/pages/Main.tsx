@@ -3,6 +3,7 @@ import React from 'react';
 import Starter from '../components/Main/Starter';
 import FrostedCard from '../components/Main/FrostedCard';
 import Studylog from '../components/Main/Studylog';
+import ServiceIntro from '../components/Main/ServiceIntro';
 
 const Main: React.FC = () => {
   return (
@@ -14,7 +15,7 @@ const Main: React.FC = () => {
         <Starter />
       </section>
 
-      {/* 섹션 2: FrostedCard (서비스 소개) */}
+      {/* 섹션 2: FrostedCard (3D 아카이브) */}
       <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center">
         <FrostedCard />
       </section>

@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-
-
 const SignUp: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '', email: '', id: '', password: '', confirmPassword: ''
   });
-  const [isOpen, setIsOpen] = useState<boolean>(false);
   const navigate = useNavigate();
 
   const handleInputChange = (field: string, value: string) => {
@@ -19,82 +16,99 @@ const SignUp: React.FC = () => {
   };
 
   return (
-    // 1. 최상위 레이아웃: min-h-screen으로 하단 잘림 방지 및 중앙 정렬
-    <div className="flex flex-col items-center w-full min-h-screen bg-white font-sans overflow-x-hidden">
-      
+    <div className="relative flex flex-col items-center justify-center w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden py-20">
+      {/* Background Effects */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[500px] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
 
-      {/* 3. 메인 콘텐츠 컨테이너: mt-32로 상단 겹침 방지 */}
-      <main className="w-[90%] max-w-[500px] mt-32 px-6 flex-shrink-0 flex flex-col items-center">
-        <h2 className="text-6xl font-black mb-12 text-black tracking-tighter uppercase italic text-center">
-          Sign Up
+      {/* SignUp Card */}
+      <main className="relative z-10 w-[90%] max-w-[600px] p-12 border border-white/10 rounded-3xl bg-white/[0.02] backdrop-blur-md shadow-2xl flex flex-col items-center">
+        <h2 className="text-6xl font-black mb-12 text-center text-white italic tracking-tighter uppercase drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+          Join Us
         </h2>
         
-        {/* 일반 회원가입 폼 */}
-        <form className="w-full flex flex-col gap-8">
-          {[
-            { label: 'NAME', type: 'text', key: 'name' },
-            { label: 'EMAIL', type: 'email', key: 'email' },
-            { label: 'ID', type: 'text', key: 'id' },
-            { label: 'PW', type: 'password', key: 'password' },
-            { label: 'CONFIRM', type: 'password', key: 'confirmPassword' },
-          ].map((field) => (
-            <div key={field.label} className="flex flex-col gap-2">
-              <span className="text-xs font-black text-black tracking-widest">{field.label} :</span>
+        <form className="w-full flex flex-col gap-6">
+          <div className="grid grid-cols-2 gap-6">
+            <div className="group">
+              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-[0.2em] group-focus-within:text-indigo-400 transition-colors">Name</label>
               <input 
-                type={field.type}
-                className="w-full border-b-4 border-zinc-100 focus:border-black outline-none py-2 text-2xl font-bold transition-all bg-transparent text-black"
-                onChange={(e) => handleInputChange(field.key, e.target.value)}
-                required
+                type="text" 
+                className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-bold text-white outline-none focus:border-indigo-500 transition-all placeholder-white/10"
+                placeholder="YOUR NAME"
+                onChange={(e) => handleInputChange('name', e.target.value)}
               />
             </div>
-          ))}
-
-          <div className="flex justify-end mt-2">
-            <button 
-              type="button" 
-              onClick={() => navigate('/login')}
-              className="text-sm font-black text-zinc-400 hover:text-black transition-colors"
-            >
-              ALREADY HAVE AN ACCOUNT? <span className="underline ml-1">LOGIN</span>
-            </button>
+            <div className="group">
+              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-[0.2em] group-focus-within:text-indigo-400 transition-colors">ID</label>
+              <input 
+                type="text" 
+                className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-bold text-white outline-none focus:border-indigo-500 transition-all placeholder-white/10"
+                placeholder="USER ID"
+                onChange={(e) => handleInputChange('id', e.target.value)}
+              />
+            </div>
           </div>
 
-          <button className="w-full bg-black text-white py-6 mt-4 text-2xl font-black rounded-2xl shadow-xl hover:bg-zinc-800 transition-all active:scale-[0.98]">
-            CREATE ACCOUNT
+          <div className="group">
+            <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-[0.2em] group-focus-within:text-indigo-400 transition-colors">Email</label>
+            <input 
+              type="email" 
+              className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-bold text-white outline-none focus:border-indigo-500 transition-all placeholder-white/10"
+              placeholder="YOUR@EMAIL.COM"
+              onChange={(e) => handleInputChange('email', e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-6">
+            <div className="group">
+              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-[0.2em] group-focus-within:text-indigo-400 transition-colors">Password</label>
+              <input 
+                type="password" 
+                className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-bold text-white outline-none focus:border-indigo-500 transition-all placeholder-white/10"
+                placeholder="PASSWORD"
+                onChange={(e) => handleInputChange('password', e.target.value)}
+              />
+            </div>
+            <div className="group">
+              <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-[0.2em] group-focus-within:text-indigo-400 transition-colors">Confirm</label>
+              <input 
+                type="password" 
+                className="w-full bg-transparent border-b border-white/10 py-3 text-lg font-bold text-white outline-none focus:border-indigo-500 transition-all placeholder-white/10"
+                placeholder="CONFIRM PW"
+                onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button className="w-full py-5 mt-6 bg-indigo-600 hover:bg-indigo-500 text-white text-lg font-black uppercase tracking-[0.2em] rounded-xl shadow-[0_0_30px_rgba(79,70,229,0.3)] hover:shadow-[0_0_50px_rgba(79,70,229,0.5)] transition-all active:scale-[0.98]">
+            Create Account
           </button>
         </form>
 
-        {/* 4. 소셜 로그인 섹션 (OAuth 복구) */}
-        <section className="w-full mt-16 border-t-2 border-zinc-50 pt-10 text-center">
-          <p className="text-[10px] text-zinc-300 font-black tracking-[0.3em] mb-8 uppercase">Social Authenticate</p>
-          <div className="flex justify-center gap-10">
-            <button onClick={() => handleSocialSignUp('github')} className="group flex flex-col items-center gap-3">
-              <div className="p-5 border-2 border-zinc-100 rounded-full group-hover:border-black transition-all group-active:scale-90 shadow-sm bg-white">
-                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" className="w-8 h-8" alt="Github" />
-              </div>
-              <span className="text-[10px] font-black text-zinc-400 group-hover:text-black uppercase">Github</span>
-            </button>
+        <div className="w-full border-t border-white/10 my-10 relative">
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#050505] px-4 text-[10px] font-black text-zinc-600 tracking-[0.2em]">OR JOIN WITH</span>
+        </div>
 
-            <button onClick={() => handleSocialSignUp('google')} className="group flex flex-col items-center gap-3">
-              <div className="p-5 border-2 border-zinc-100 rounded-full group-hover:border-black transition-all group-active:scale-90 shadow-sm bg-white">
-                <img src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" className="w-8 h-8" alt="Google" />
-              </div>
-              <span className="text-[10px] font-black text-zinc-400 group-hover:text-black uppercase">Google</span>
-            </button>
-          </div>
-        </section>
+        <div className="flex gap-6">
+          <SocialButton src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub" />
+          <SocialButton src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" alt="Google" />
+        </div>
+
+        <p className="mt-10 text-xs font-bold text-zinc-600 tracking-wider">
+          ALREADY A MEMBER? 
+          <button onClick={() => navigate('/login')} className="ml-2 text-white border-b border-white hover:text-indigo-400 hover:border-indigo-400 transition-colors">
+            LOGIN
+          </button>
+        </p>
       </main>
-
-      {/* 5. 하단 마스코트 섹션 (복구) */}
-      <footer className="w-full flex justify-center mt-auto pt-16 pb-10 shrink-0">
-        <img 
-          src="/images/cat_mascot.png" 
-          alt="Mascot" 
-          className="w-full max-w-[480px] h-auto block opacity-80" 
-        />
-      </footer>
     </div>
   );
 };
+
+const SocialButton = ({ src, alt }: { src: string; alt: string }) => (
+  <button className="w-14 h-14 flex items-center justify-center border border-gray-300 rounded-full bg-white hover:bg-gray-100 hover:border-gray-400 transition-all active:scale-90 shadow-md">
+    <img src={src} className="w-6 h-6 opacity-100" alt={alt} />
+  </button>
+);
 
 export default SignUp;

@@ -28,7 +28,24 @@ const Premium3DArchive: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white overflow-hidden flex flex-col font-sans selection:bg-white/20">
+    <div className="h-full w-full bg-[#050505] text-white overflow-hidden flex flex-col font-sans selection:bg-white/20 relative">
+      {/* Background Effects */}
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none" />
+      
+      {/* Header Section */}
+      <div className="relative z-20 text-center pt-24 mb-[-40px] pointer-events-none">
+        <h2 className="text-5xl md:text-7xl font-black italic tracking-tighter text-white uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] flex flex-col md:block items-center gap-2">
+          EXPLORE{' '}
+          <span className="text-white/90 drop-shadow-xl relative z-10">
+            KNOWLEDGE
+          </span>
+        </h2>
+        <p className="text-zinc-500 font-bold tracking-[0.3em] uppercase mt-4 text-xs md:text-sm">
+          Curated CS Archive & Interview Data
+        </p>
+      </div>
+
       <style>{`
         @keyframes scrollForward {
           0% { transform: translateX(0); }
@@ -131,6 +148,11 @@ const Premium3DArchive: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Interaction Hint */}
+      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-white/20 text-[10px] font-black tracking-[0.3em] uppercase animate-pulse pointer-events-none">
+        Click Folder to Open
+      </div>
     </div>
   );
 };
