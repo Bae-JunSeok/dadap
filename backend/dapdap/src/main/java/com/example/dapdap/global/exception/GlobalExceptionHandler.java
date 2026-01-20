@@ -39,16 +39,12 @@ public class GlobalExceptionHandler {
         String message = e.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(fe -> {
-                    String field = fe.getField();
-                    String msg = fe.getDefaultMessage();
-                    return field + ": " + msg;
-                })
+                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
                 .collect(Collectors.joining(", "));
 
         return ResponseEntity
-                .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(GlobalApiResponse.fail(HttpStatus.UNPROCESSABLE_ENTITY, message));
+                .status(ErrorCode.VALIDATION_FAILED.getStatus())
+                .body(GlobalApiResponse.fail(ErrorCode.VALIDATION_FAILED.getStatus(), message));
     }
 
     // 4) IllegalArgument (간단한 400)
