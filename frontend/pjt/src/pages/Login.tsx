@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Logo from '../components/Logo'; // 분리한 Logo 컴포넌트
-import GlobalNavigation from '../components/GlobalNavigation'; // 분리한 GlobalNavigation 컴포넌트
-import MainSlider from '../components/MainSlider';
 
 const LoginPage: React.FC = () => {
   const [formData, setFormData] = useState({ id: '', password: '' });
-  const [isOpen, setIsOpen] = useState<boolean>(false); // 사이드바 상태 추가
   const navigate = useNavigate();
+
+  // [수정] SideNavigation 관련 로컬 상태(isOpen) 삭제 (MainLayout에서 전역 관리)
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -15,18 +13,18 @@ const LoginPage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // 로그인 로직 처리 후 메인으로 이동
     navigate('/'); 
   };
 
   return (
-    <div className="flex flex-col items-center w-full min-h-screen bg-white py-10 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200">
+    // [수정] MainLayout의 Header(h-24)에 가려지지 않도록 pt-24 적용
+    <div className="flex flex-col items-center w-full min-h-screen bg-white py-10 pt-24 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200">
       
-      {/* 1. 사이드바 및 전역 내비게이션 (로고 및 햄버거 버튼 통합) */}
-      <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
-      <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
+      {/* [삭제] 1. 사이드바 및 전역 내비게이션 (MainLayout에서 자동 주입됨) */}
 
-      {/* 2. Login Card: 중앙 폼 영역 (상단 마진 조절로 네비게이션 공간 확보) */}
-      <main className="w-[90%] max-w-[550px] mt-24 px-10 py-[30px] bg-white shrink-0">
+      {/* 2. Login Card: 중앙 폼 영역 */}
+      <main className="w-[90%] max-w-[550px] mt-12 px-10 py-[30px] bg-white shrink-0">
         <h2 className="text-5xl font-black mb-10 text-center text-black">Login</h2>
         
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -54,7 +52,7 @@ const LoginPage: React.FC = () => {
               <span>아이디 저장</span>
             </label>
             <nav className="flex gap-4">
-              <a href="/find-pw" className="hover:text-black">비밀번호 찾기</a>
+              <button type="button" className="hover:text-black" onClick={() => navigate('/find-pw')}>비밀번호 찾기</button>
               <span className="text-gray-200">|</span>
               <button type="button" className="hover:text-black" onClick={() => navigate('/signup')}>
                 회원가입
