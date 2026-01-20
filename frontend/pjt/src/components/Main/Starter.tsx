@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 // [교정] 사용자가 명시한 'Starter-modals' 대소문자 및 상위 경로(../) 적용
 import ModalFrame from '../Starter-modals/ModalFrame';
 import Step1DocumentType from '../Starter-modals/Step1DocumentType';
@@ -50,6 +51,7 @@ const CARD_DATA = [
 ];
 
 const Starter = () => {
+  const navigate = useNavigate();
   const [activeModal, setActiveModal] = useState<'NONE' | 'DOCS' | 'CS'>('NONE');
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [subMode, setSubMode] = useState<'MAIN' | 'NEW' | 'HISTORY'>('MAIN');
@@ -86,7 +88,7 @@ const Starter = () => {
             onClick={() => {
               if (card.id === 'docs') setActiveModal('DOCS');
               if (card.id === 'cs') setActiveModal('CS');
-              if (card.id === 'archive') alert("아카이브 페이지로 이동합니다.");
+              if (card.id === 'archive') navigate('/study');
             }}
           >
             <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-1000 bg-gradient-to-tr ${card.color} via-transparent to-transparent`} />

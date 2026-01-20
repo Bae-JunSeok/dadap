@@ -8,6 +8,8 @@ import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import MyPage from './pages/MyPage';
 
+import StudyList from './pages/Study/StudyList';
+
 // Interview 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
 import RealMode from './pages/Interview/RealMode';
@@ -24,7 +26,13 @@ const App: React.FC = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/mypage" element={<MyPage />} />
-          
+        
+        {/* [수정 2] 학습 커뮤니티 경로 추가 */}
+          <Route path="/study">
+            <Route index element={<StudyList />} />
+            <Route path=":category" element={<StudyList />} />
+          </Route>          
+
           {/* 면접 도메인 경로 그룹화 */}
           <Route path="/interview">
             <Route index element={<Navigate to="/interview/check" replace />} />
@@ -34,7 +42,7 @@ const App: React.FC = () => {
             <Route path="report" element={<InterviewReport />} />
           </Route>
         </Route>
-
+        
         {/* 정의되지 않은 경로 접근 시 리다이렉트 (Layout 외부) */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

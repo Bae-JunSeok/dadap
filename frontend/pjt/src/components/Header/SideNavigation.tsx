@@ -10,15 +10,16 @@ interface Props {
 const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
   const navigate = useNavigate();
 
-  const handleNav = (path: string) => {
-    navigate(path);
+  const handleNav = (path: string, category?: string) => {
+    const fullPath = category ? `${path}/${category.toLowerCase()}` : path;
+    navigate(fullPath);
     setIsOpen(false);
   };
 
   const MENU = [
     { index: '/01', title: 'HOME', path: '/', items: ['Dashboard'] },
-    { index: '/02', title: '학습페이지', path: '/', items: ['OS', 'DS', 'DB', 'NW'] },
-    { index: '/03', title: '면접학습', path: '/', items: ['AI 면접', 'CS 면접'] },
+    { index: '/02', title: '학습페이지', path: '/study', items: ['DB', 'OS', 'DSA', 'FE', 'BE', 'NW'] },
+    { index: '/03', title: '면접학습', path: '/interview', items: ['AI 면접', 'CS 면접'] },
   ];
 
   return (
@@ -64,7 +65,10 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
                 </div>
                 <ul className="space-y-3 pl-4">
                   {group.items.map((item, i) => (
-                    <li key={i} onClick={() => handleNav(group.path)} className="text-sm font-bold text-white/60 hover:text-indigo-400 cursor-pointer transition-colors flex items-center gap-2 group/item">
+                    <li
+                      key={i}
+                      onClick={() => handleNav(group.path)}
+                      className="text-sm font-bold text-white/60 hover:text-indigo-400 cursor-pointer transition-colors flex items-center gap-2 group/item">
                       <div className="w-1 h-1 rounded-full bg-white/10 group-hover/item:bg-indigo-500 transition-colors" />
                       {item}
                     </li>
