@@ -135,12 +135,11 @@ const Starter = () => {
             onNext={() => setCurrentStep(currentStep === 1 ? 2 : 3)}
             onNew={() => setSubMode('NEW')}
             onHistory={() => setSubMode('HISTORY')}
-            // ▼ [수정됨] 뒤로가기 버튼 연결
             onBack={() => {
               if (currentStep === 1) {
-                handleClose(); // 1단계면 모달 닫기
+                handleClose();
               } else {
-                setCurrentStep(1); // 2단계면 1단계로 이동
+                setCurrentStep(1);
               }
             }}
           />
@@ -166,7 +165,7 @@ const Starter = () => {
             onBack={() => setCurrentStep(2)}
             onStart={() => {
               alert("면접을 시작합니다!");
-              handleClose(); // 이 부분을 추가하여 알림창 확인 후 모달을 닫습니다.
+              handleClose();
             }}
           />
         )}
@@ -176,7 +175,6 @@ const Starter = () => {
       <ModalFrame isOpen={activeModal === 'CS'} onClose={handleClose}>
         <CSCategorySelect 
           onBack={handleClose}
-          // onStart는 CSCategorySelect 내부에서 처리하므로 제거
         />
       </ModalFrame>
 
