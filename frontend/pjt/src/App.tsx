@@ -47,12 +47,6 @@ const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {/* 전역 스타일 정의 (MainLayout에서 관리하지 않는 body 레벨 스타일) */}
-      <style>{`
-        body { background-color: black; margin: 0; padding: 0; color: white; }
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </Router>
   );
 }

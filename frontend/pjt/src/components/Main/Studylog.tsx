@@ -7,10 +7,8 @@ import {
   XCircle,
   Clock,
   Calendar as CalendarIcon,
-  Sparkles,
   ScanLine,
   ArrowUpRight,
-  Terminal,
   Cpu,
   Globe,
   Database,
@@ -66,7 +64,7 @@ const StudyLog: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [pulsedId, setPulsedId] = useState<string | null>(null);
   const [mousePos, setMousePos] = useState({ x: -9999, y: -9999 });
-  const userName = '재각';
+  const userName = 'Cristiano Ronaldo';
 
   const formatDate = (date: Date) => {
     const year = date.getFullYear();
@@ -170,13 +168,10 @@ const StudyLog: React.FC = () => {
         <header className="flex flex-col md:flex-row justify-between items-end border-b border-white/5 pb-6">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] text-white/60 font-mono tracking-widest uppercase flex items-center gap-2">
-                <Terminal size={10} /> System v2.4
-              </span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
             </div>
             <h1 className="text-5xl font-black tracking-tight text-white flex items-center gap-3">
-              아카이브 <span className="text-gradient font-light">plan</span> <Sparkles className="text-white/60 w-5 h-5" />
+              Archive
             </h1>
             <p className="text-white/40 text-sm">Welcome back, <span className="text-white font-semibold">{userName}</span>. Logic modules ready.</p>
           </div>

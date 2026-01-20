@@ -1,32 +1,30 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../Header/Header';
 import ChatBot from '../Common/ChatBot';
 
 const MainLayout: React.FC = () => {
-  const [isOpen, setIsOpen] = useState<boolean>(false); // 사이드바 상태
-  const [isChatVisible, setIsChatVisible] = useState<boolean>(true); // 챗봇(동그라미) 표시 상태
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isChatVisible, setIsChatVisible] = useState<boolean>(true);
+  const location = useLocation();
+  const isMainPage = location.pathname === '/';
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white flex flex-col font-sans">
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
       
-      {/* Layer 1: Header - 모든 요소 제어 인터페이스 */}
-      <div className="relative z-[100]">
+      {/* Layer 2: ChatBot - fixed를 사용하여 스크롤과 무관하게 화면상 특정 위치 유지 */}
+      <div className="fixed bottom-6 right-6 z-[60]">
+        <ChatBot isVisible={isChatVisible} setIsVisible={setIsChatVisible} />
+      </div>
+
+      {/* Layer 3: Main Content - flex-1과 overflow-y-auto로 해당 영역 내부에서만 스크롤 발생 */}
+      <main className={`relative z-0 flex-1 overflow-y-auto ${isMainPage ? 'snap-y snap-mandatory scroll-smooth' : ''}`}>
         <Header 
           isOpen={isOpen} 
           setIsOpen={setIsOpen} 
           isChatVisible={isChatVisible} 
           setIsChatVisible={setIsChatVisible} 
         />
-      </div>
-
-      {/* Layer 2: ChatBot - 가시성 상태에 따라 동그라미 버튼 포함 전체 렌더링 결정 */}
-      <div className="relative z-[150]">
-        <ChatBot isVisible={isChatVisible} setIsVisible={setIsChatVisible} />
-      </div>
-
-      {/* Layer 3: Main Content */}
-      <main className="relative z-0 flex-1 w-full h-full overflow-y-auto overflow-hidden">
         <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
       </main>
 
