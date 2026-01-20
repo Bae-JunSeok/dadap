@@ -17,6 +17,9 @@ import RealMode from './components/Interview/RealMode'; // [추가됨] 실전 �
 import Login from './pages/Login'; 
 import MyPage from './pages/MyPage'; 
 
+// 인터뷰 리포트 컴포넌트 추가
+import InterviewReport from './components/Interview/InterviewReport';
+
 /**
  * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)
  */
@@ -81,12 +84,18 @@ const App: React.FC = () => {
             {/* [면접 관련 경로] */}
             {/* 1. 환경 체크 페이지 */}
             <Route path="/interview/check" element={<EnvironmentCheck />} />
+<<<<<<< HEAD
             
             {/* 2. 연습 모드 */}
             <Route path="/interview/practice" element={<PracticeMode />} />
             
             {/* 3. [추가됨] 실전 모드 */}
             <Route path="/interview/real" element={<RealMode />} />
+=======
+
+            {/* 인터뷰 리포트 페이지 경로 등록 */}
+            <Route path="/interview/report" element={<InterviewReport />} />
+>>>>>>> interview-report
           </Routes>
         </div>
 
