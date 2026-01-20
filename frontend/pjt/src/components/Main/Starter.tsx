@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 // [교정] 사용자가 명시한 'Starter-modals' 대소문자 및 상위 경로(../) 적용
-import ModalFrame from '../Starter-modals/ModalFrame';
-import Step1DocumentType from '../Starter-modals/Step1DocumentType';
-import Step2UploadForm from '../Starter-modals/Step2UploadForm';
-import Step2HistoryList from '../Starter-modals/Step2HistoryList';
-import Step3Final from '../Starter-modals/Step3Final';
-import CSCategorySelect from '../Starter-modals/CategorySelect';
+import ModalFrame from '../starter-modals/ModalFrame';
+import Step1DocumentType from '../starter-modals/Step1DocumentType';
+import Step2UploadForm from '../starter-modals/Step2UploadForm';
+import Step2HistoryList from '../starter-modals/Step2HistoryList';
+import Step3Final from '../starter-modals/Step3Final';
+import CSCategorySelect from '../starter-modals/CategorySelect';
 
 const STYLES = {
   container: "relative flex flex-col items-center justify-center w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden",
