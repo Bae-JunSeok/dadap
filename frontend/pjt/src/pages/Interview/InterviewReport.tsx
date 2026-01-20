@@ -3,9 +3,9 @@ import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Menu } fr
 import { useNavigate } from 'react-router-dom';
 
 // 컴포넌트 임포트
-import Logo from '../components/Logo';
-import MainSlider from '../components/MainSlider';
-import GlobalNavigation from '../components/GlobalNavigation';
+import Logo from '../../components/Logo';
+import MainSlider from '../../components/MainSlider';
+import GlobalNavigation from '../../components/GlobalNavigation';
 
 const InterviewReport: React.FC = () => {
   const navigate = useNavigate();
