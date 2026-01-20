@@ -14,6 +14,9 @@ import EnvironmentCheck from './components/Interview/EnvironmentCheck';
 import Login from './pages/Login'; 
 import MyPage from './pages/MyPage'; // 서버에서 추가된 마이페이지
 
+// 인터뷰 리포트 컴포넌트 추가
+import InterviewReport from './components/Interview/InterviewReport';
+
 /**
  * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)을 동일 선상에 배치
  * (서버 코드의 구조가 더 깔끔하여 채택했습니다)
@@ -79,6 +82,9 @@ const App: React.FC = () => {
             
             {/* [수정] 내 작업물: 환경 체크 페이지 경로 추가 */}
             <Route path="/interview/check" element={<EnvironmentCheck />} />
+
+            {/* 인터뷰 리포트 페이지 경로 등록 */}
+            <Route path="/interview/report" element={<InterviewReport />} />
           </Routes>
         </div>
 
