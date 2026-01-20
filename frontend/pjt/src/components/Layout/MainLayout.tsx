@@ -8,6 +8,7 @@ const MainLayout: React.FC = () => {
   const [isChatVisible, setIsChatVisible] = useState<boolean>(true);
   const location = useLocation();
   const isMainPage = location.pathname === '/';
+  const isInterviewPage = location.pathname.startsWith('/interview');
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
@@ -24,6 +25,7 @@ const MainLayout: React.FC = () => {
           setIsOpen={setIsOpen} 
           isChatVisible={isChatVisible} 
           setIsChatVisible={setIsChatVisible} 
+          isInterviewPage={isInterviewPage} // Pass the new prop
         />
         <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
       </main>

@@ -8,14 +8,21 @@ interface HeaderProps {
   setIsOpen: (val: boolean) => void;
   isChatVisible: boolean; 
   setIsChatVisible: (val: boolean) => void; 
+  isInterviewPage: boolean; // New prop for conditional styling
 }
 
-const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isChatVisible, setIsChatVisible }) => {
+const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isChatVisible, setIsChatVisible, isInterviewPage }) => {
   const navigate = useNavigate();
 
+  // If it's an interview page, hide the header completely
+  if (isInterviewPage) {
+    return null;
+  }
+
+  const headerClasses = `absolute top-0 left-0 w-full px-12 py-10 flex justify-between items-start pointer-events-none z-[200]`;
+
   return (
-    /* fixed를 absolute로 변경하여 뷰포트 고정을 해제합니다. */
-    <header className="absolute top-0 left-0 w-full px-12 py-10 flex justify-between items-start pointer-events-none z-[200]">
+    <header className={headerClasses}>
       <div className="pointer-events-auto">
         <Logo className="text-white text-3xl" />
       </div>
