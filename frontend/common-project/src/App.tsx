@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 // 파일 위치가 바뀌었으므로 경로를 수정합니다.
 import LoginPage from './pages/LoginPage';
 import MainPage from './pages/MainPage';
-
+import GithubRedirect from './pages/GithubRedirect';
 function App() {
   return (
     <BrowserRouter>
@@ -15,6 +15,7 @@ function App() {
         {/* 페이지 라우팅 설정 */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/main" element={<MainPage />} />
+        <Route path="/oauth/github/redirect" element={<GithubRedirect />} />
       </Routes>
     </BrowserRouter>
   );
