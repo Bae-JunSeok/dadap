@@ -97,13 +97,13 @@ const StudyLog: React.FC = () => {
   return (
     <div
       className="relative w-full min-h-screen flex flex-col items-center py-12 px-4 overflow-hidden
-      bg-gradient-to-b from-[#050506] via-[#030304] to-[#020203]
+      bg-[#050505]
       text-white selection:bg-white/20 font-sans"
     >
       <style>{`
         /* [Logic 1] Visual Effects */
         .obsidian-card {
-          background: linear-gradient(180deg, rgba(18, 18, 22, 0.8), rgba(10, 10, 14, 0.9));
+          background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
           backdrop-filter: blur(20px);
           border: 1px solid rgba(255, 255, 255, 0.06);
           box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 18px 40px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.03);
@@ -158,11 +158,12 @@ const StudyLog: React.FC = () => {
       `}</style>
 
       {/* 배경 조명 효과 */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-indigo-500/10 rounded-full blur-[160px] pointer-events-none"></div>
-      <div className="absolute bottom-0 right-0 w-[700px] h-[350px] bg-blue-500/5 rounded-full blur-[140px] pointer-events-none"></div>
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-indigo-600/10 rounded-full blur-[160px] pointer-events-none"></div>
+      <div className="absolute bottom-0 right-0 w-[700px] h-[350px] bg-blue-600/5 rounded-full blur-[140px] pointer-events-none"></div>
 
-      {/* [수정 포인트] max-w-5xl -> max-w-4xl (전체 너비 축소) */}
-      <div className="relative z-10 w-full max-w-4xl flex flex-col gap-10">
+      {/* [수정 포인트] max-w-5xl -> max-w-4xl (전체 너비 축소) -> 다시 6xl로 복구하여 크기 통일 */}
+      <div className="relative z-10 w-full max-w-6xl flex flex-col gap-10">
         
         {/* --- Header --- */}
         <header className="flex flex-col md:flex-row justify-between items-end border-b border-white/5 pb-6">

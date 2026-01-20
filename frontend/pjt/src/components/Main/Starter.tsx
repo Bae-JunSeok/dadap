@@ -9,14 +9,14 @@ import Step3Final from '../starter-modals/Step3Final';
 import CSCategorySelect from '../starter-modals/CategorySelect';
 
 const STYLES = {
-  container: "relative flex flex-col items-center justify-center w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden",
+  container: "relative flex flex-col items-center justify-center w-full h-full bg-[#050505] text-white font-sans overflow-hidden",
   galaxyPoint: "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none",
-  cardWrapper: "relative z-10 grid w-full grid-cols-1 md:grid-cols-3 border-y border-white/10",
+  cardWrapper: "relative z-10 grid w-full max-w-7xl mx-auto grid-cols-1 md:grid-cols-3 gap-8 px-8",
   cardBase: `
-    group relative flex flex-col items-start justify-between p-12 h-[340px] 
-    transition-all duration-700 ease-in-out
-    border-r border-white/10 last:border-r-0
-    hover:bg-white/[0.02] overflow-hidden
+    group relative flex flex-col items-start justify-between p-8 h-[360px] 
+    transition-all duration-500 ease-out
+    border border-white/10 rounded-[2.5rem] bg-white/[0.02] backdrop-blur-sm
+    hover:bg-white/[0.05] hover:border-white/20 hover:-translate-y-2 hover:shadow-2xl overflow-hidden
   `,
 };
 
@@ -25,7 +25,7 @@ const CARD_DATA = [
     id: 'docs',
     tag: 'DOCUMENT BASED',
     title: '경험 면접',
-    desc: '준비된 서류 기반 맞춤형 질문',
+    desc: 'AI가 당신의 이력서와 포트폴리오를 분석하여, 개인화된 질문을 생성하고 깊이 있는 경험을 끌어냅니다.',
     color: 'from-blue-600/30',
     accent: 'text-blue-500',
     glow: 'bg-blue-500/20'
@@ -34,7 +34,7 @@ const CARD_DATA = [
     id: 'cs',
     tag: 'TECHNICAL',
     title: 'IT 기술 면접',
-    desc: 'CS 기초부터 심화까지 역량 진단',
+    desc: '네트워크, OS, DB 등 핵심 CS 지식을 RAG 기반 LLM이 심층적으로 질문하여 당신의 기술 역량을 정확히 진단합니다.',
     color: 'from-purple-600/30',
     accent: 'text-purple-500',
     glow: 'bg-purple-600/20'
@@ -43,7 +43,7 @@ const CARD_DATA = [
     id: 'archive',
     tag: 'PRACTICE',
     title: '학습 아카이브',
-    desc: '검증된 모범 답안과 합격 가이드',
+    desc: '다양한 유형의 모의 면접 질문과 검증된 모범 답안을 제공합니다. 꾸준한 연습으로 합격률을 높여보세요.',
     color: 'from-pink-600/30',
     accent: 'text-pink-500',
     glow: 'bg-pink-500/20'
@@ -79,6 +79,19 @@ const Starter = () => {
     <section className={STYLES.container}>
       <div className={STYLES.galaxyPoint} />
       <div className="absolute inset-0 opacity-10 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+
+      {/* Hero Headline */}
+      <div className="relative z-20 text-center mb-12 animate-fade-in-up">
+        <h1 className="text-6xl md:text-8xl font-black italic tracking-tighter text-white mb-4 drop-shadow-[0_0_25px_rgba(255,255,255,0.3)] flex flex-col md:block items-center gap-2">
+          ELEVATE YOUR{' '}
+          <span className="text-white/90 drop-shadow-xl relative inline-block">
+            DEV CAREER
+          </span>
+        </h1>
+        <p className="text-zinc-400 text-lg md:text-xl font-medium tracking-widest uppercase">
+          The Ultimate AI Coaching Platform for Developers
+        </p>
+      </div>
 
       <div className={STYLES.cardWrapper}>
         {CARD_DATA.map((card) => (
@@ -119,6 +132,18 @@ const Starter = () => {
           </button>
         ))}
       </div>
+
+      {/* Add marquee animation style inline or assumes it exists in index.css. 
+          I'll add a style block just in case to ensure it works immediately. */}
+      <style>{`
+        .animate-fade-in-up {
+          animation: fadeInUp 1s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
 
       <ModalFrame isOpen={activeModal === 'DOCS'} onClose={handleClose}>
         {(currentStep === 1 || currentStep === 2) && subMode === 'MAIN' && (

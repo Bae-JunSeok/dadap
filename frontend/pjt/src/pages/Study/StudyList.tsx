@@ -6,39 +6,38 @@ const StudyList: React.FC = () => {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
   
-  // [이미지 3 기준] 사이드바와 정확히 일치하는 카테고리 구성
   const categories = ['ALL', 'DB', 'OS', 'DSA', 'FE', 'BE', 'NW'];
-  
-  // 임시 데이터 (실제 데이터 연동 전 레이아웃 확인용)
   const posts = [1, 2, 3, 4, 5];
 
   return (
-    <div className="min-h-full w-full bg-[#F8F9FA] pb-20 font-sans">
-      {/* 1. 헤더 영역: 현재 카테고리 표시 */}
-      <div className="bg-white border-b border-zinc-100 pt-32 pb-16 px-10 text-center">
-        <h1 className="text-5xl font-black text-black tracking-tighter mb-4 uppercase">
-          {category ? category : 'CS STUDY'}
-        </h1>
-        <p className="text-zinc-400 font-medium tracking-tight">
-          탄탄한 기본기를 위한 지식 공유 커뮤니티
-        </p>
-      </div>
+    <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
+      {/* Background Effects */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
 
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        {/* 2. 카테고리 탭: 사이드바 메뉴와 동일한 순서 */}
-        <div className="flex items-center gap-2 mb-10 overflow-x-auto scrollbar-hide pb-2">
+      <div className="relative z-10 max-w-5xl mx-auto pt-32 px-6">
+        {/* 1. Hero Header */}
+        <div className="text-center mb-16">
+          <h1 className="text-7xl md:text-8xl font-black text-white tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
+            {category ? category : 'CS STUDY'}
+          </h1>
+          <p className="text-zinc-400 font-bold tracking-[0.2em] uppercase text-sm">
+            Knowledge Archive & Community
+          </p>
+        </div>
+
+        {/* 2. Category Tabs */}
+        <div className="flex justify-center flex-wrap gap-3 mb-16">
           {categories.map((cat) => {
-            // URL 파라미터와 카테고리 명칭 비교 (대소문자 무시)
             const isSelected = (category?.toUpperCase() === cat) || (!category && cat === 'ALL');
-            
             return (
               <button
                 key={cat}
                 onClick={() => navigate(cat === 'ALL' ? '/study' : `/study/${cat.toLowerCase()}`)}
-                className={`px-6 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all whitespace-nowrap border
+                className={`px-8 py-3 rounded-full text-xs font-black uppercase tracking-[0.15em] transition-all border backdrop-blur-md
                   ${isSelected 
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-200' 
-                    : 'bg-white text-zinc-400 border-zinc-100 hover:border-indigo-200 hover:text-indigo-400'
+                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-[0_0_20px_rgba(79,70,229,0.4)]' 
+                    : 'bg-white/[0.02] border-white/10 text-zinc-500 hover:bg-white/[0.05] hover:border-white/20 hover:text-white'
                   }`}
               >
                 {cat}
@@ -47,66 +46,64 @@ const StudyList: React.FC = () => {
           })}
         </div>
 
-        {/* 3. 게시글 리스트 영역 (이미지 4 디자인 고도화) */}
-        <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.02)] border border-zinc-100 overflow-hidden divide-y divide-zinc-50">
+        {/* 3. Post List (Glass Cards) */}
+        <div className="space-y-4">
           {posts.map((post) => (
-            <div key={post} className="p-8 hover:bg-zinc-50/50 transition-colors cursor-pointer group">
-              <div className="flex justify-between items-center">
+            <div key={post} className="group relative p-8 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-sm transition-all duration-300 hover:bg-white/[0.04] hover:border-white/10 hover:shadow-2xl cursor-pointer">
+              {/* Hover Glow Effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/0 via-indigo-500/0 to-indigo-500/0 opacity-0 group-hover:opacity-5 group-hover:via-indigo-500/10 transition-opacity rounded-3xl pointer-events-none" />
+              
+              <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-6">
-                  {/* 프로필 이미지(아바타) */}
-                  <div className="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center text-lg border border-zinc-200 text-zinc-400">
+                  {/* Avatar */}
+                  <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-white/10 flex items-center justify-center text-xl text-zinc-500 shadow-inner">
                     👤
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-zinc-900 group-hover:text-indigo-600 transition-colors mb-1">
-                      {category?.toUpperCase() || 'CS'} 학습의 핵심 개념 정리
-                    </h3>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold text-zinc-700 font-sans">나무물통</span>
-                      <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">2026.01.20</span>
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-black bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-wider">
+                        {category || 'CS'}
+                      </span>
+                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">2026.01.20</span>
                     </div>
+                    <h3 className="text-2xl font-bold text-zinc-200 group-hover:text-white transition-colors leading-tight">
+                      학습의 핵심 개념 정리 및 면접 대비 가이드
+                    </h3>
                   </div>
                 </div>
                 
-                {/* 액션 아이콘들 (메시지, 하트, 북마크) */}
-                <div className="flex items-center gap-6 text-zinc-300">
-                  <div className="flex items-center gap-1.5 hover:text-indigo-500 transition-colors">
+                {/* Actions */}
+                <div className="flex items-center gap-6 text-zinc-600">
+                  <div className="flex items-center gap-2 group-hover:text-zinc-400 transition-colors">
                     <MessageCircle size={18} />
                     <span className="text-xs font-bold font-sans">5</span>
                   </div>
-                  <div className="flex items-center gap-1.5 hover:text-rose-500 transition-colors">
+                  <div className="flex items-center gap-2 group-hover:text-rose-500 transition-colors">
                     <Heart size={18} />
                     <span className="text-xs font-bold font-sans">12</span>
                   </div>
-                  <Bookmark size={18} className="hover:text-amber-500 transition-colors" />
+                  <Bookmark size={18} className="group-hover:text-indigo-400 transition-colors" />
                 </div>
               </div>
             </div>
           ))}
         </div>
 
-        {/* 4. 페이지네이션 (이미지 4 하단 부분) */}
-        <div className="flex justify-center items-center gap-3 mt-16">
-          <button className="p-2 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:border-indigo-500 hover:text-indigo-500 transition-all">
-            <ChevronLeft size={20} />
+        {/* 4. Pagination */}
+        <div className="flex justify-center items-center gap-2 mt-20">
+          <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all">
+            <ChevronLeft size={18} />
           </button>
-          {[1, 2, 3, 4, 5].map(num => (
-            <button key={num} className={`w-10 h-10 rounded-xl font-bold transition-all text-xs ${num === 1 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'}`}>
+          {[1, 2, 3].map(num => (
+            <button key={num} className={`w-10 h-10 rounded-xl font-black text-xs transition-all border ${num === 1 ? 'bg-indigo-600 border-indigo-500 text-white shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-transparent border-transparent text-zinc-600 hover:text-white'}`}>
               {num}
             </button>
           ))}
-          <button className="p-2 rounded-xl bg-white border border-zinc-200 text-zinc-400 hover:border-indigo-500 hover:text-indigo-500 transition-all">
-            <ChevronRight size={20} />
+          <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all">
+            <ChevronRight size={18} />
           </button>
         </div>
       </div>
-
-      {/* 헤더 글자색 문제를 해결하기 위한 인라인 스타일 (임시) */}
-      <style>{`
-        header { color: black !important; }
-        header .text-white { color: black !important; }
-        header button { border-color: rgba(0,0,0,0.1) !important; }
-      `}</style>
     </div>
   );
 };

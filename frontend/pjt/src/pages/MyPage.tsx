@@ -4,9 +4,6 @@ import {
   FolderOpen, Heart, MessageSquare, ChevronRight, User 
 } from 'lucide-react'; 
 
-// [수정] MainLayout에서 이미 처리하므로 SideNavigation, GlobalNavigation, ChatBot 임포트 제거
-
-// 데이터 상수화
 const MENU_ITEMS = [
   { id: 'portfolio', icon: <FolderOpen size={18} />, label: "나의 포트폴리오" },
   { id: 'likes', icon: <Heart size={18} />, label: "좋아하는 글", color: "text-rose-500" },
@@ -23,81 +20,87 @@ const MyPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    // [수정] pt-24를 추가하여 Layout의 fixed Header 높이만큼 본문을 아래로 밀어냄
-    <div className="flex flex-col w-full h-full bg-black text-white font-sans overflow-hidden pt-24">
-      
-      {/* 1. 사이드바 및 전역 내비게이션 태그 삭제 (MainLayout에서 자동 주입) */}
+    <div className="relative flex flex-col w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden pt-24">
+      {/* Background Effects */}
+      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
 
-      {/* 2. 메인 콘텐츠 영역 */}
-      <div className="flex flex-1 p-10 gap-10 overflow-hidden relative">
+      <div className="relative z-10 flex flex-1 w-full max-w-7xl mx-auto p-8 gap-8">
         
-        {/* 좌측: 프로필 사이드바 */}
-        <aside className="w-72 flex flex-col border border-white/10 rounded-[1.5rem] p-8 bg-white/[0.03] shrink-0 shadow-xl">
-          <div className="flex flex-col items-center mb-10">
-            <div className="w-32 h-32 rounded-full border-2 border-white/10 overflow-hidden mb-5 bg-zinc-900 flex items-center justify-center">
-              <img src="/images/cat_mascot.png" alt="Profile" className="w-24 h-24 object-contain" />
+        {/* Left Sidebar */}
+        <aside className="w-80 flex flex-col border border-white/10 rounded-3xl p-8 bg-white/[0.02] backdrop-blur-md shrink-0 h-fit sticky top-32">
+          <div className="flex flex-col items-center mb-12">
+            <div className="w-32 h-32 rounded-full p-1 border border-white/10 mb-6 relative group cursor-pointer">
+              <div className="absolute inset-0 rounded-full bg-indigo-500/20 blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <img src="/images/cat_mascot.png" alt="Profile" className="w-full h-full object-contain rounded-full bg-zinc-900 relative z-10" />
             </div>
             <div className="text-center">
-              <h2 className="text-xl font-black italic">최재각</h2>
-              <p className="text-[10px] text-zinc-500 font-bold tracking-[0.2em] uppercase mt-1">Choi Jae Gak</p>
+              <h2 className="text-2xl font-black italic text-white tracking-tighter uppercase mb-1">Choi Jae Gak</h2>
+              <p className="text-xs text-zinc-500 font-bold tracking-[0.2em] uppercase">Senior Developer</p>
             </div>
           </div>
 
-          <nav className="w-full space-y-2">
+          <nav className="w-full space-y-2 mb-8">
             {MENU_ITEMS.map((item) => (
               <ProfileMenuItem key={item.id} {...item} />
             ))}
           </nav>
 
-          <div className="mt-auto pt-6 border-t border-white/5">
-            <ProfileMenuItem icon={<User size={18} />} label="정보 수정" />
+          <div className="mt-auto pt-8 border-t border-white/5">
+            <ProfileMenuItem icon={<User size={18} />} label="ACCOUNT SETTINGS" />
           </div>
         </aside>
 
-        {/* 우측: 섹션 리스트 */}
-        <main className="flex-1 border border-white/10 rounded-[1.5rem] p-12 space-y-10 overflow-y-auto scrollbar-hide bg-white/[0.01]">
-          {CONTENT_SECTIONS.map((section) => (
-            <ContentSection key={section.id} {...section} />
-          ))}
+        {/* Right Content Area */}
+        <main className="flex-1 flex flex-col gap-6">
+          <div className="p-10 border border-white/10 rounded-3xl bg-white/[0.02] backdrop-blur-md min-h-full">
+            <h3 className="text-xs font-bold text-zinc-500 tracking-[0.2em] uppercase mb-8">Dashboard Overview</h3>
+            
+            <div className="space-y-4">
+              {CONTENT_SECTIONS.map((section) => (
+                <ContentSection key={section.id} {...section} />
+              ))}
+            </div>
+          </div>
         </main>
       </div>
-
-      {/* [수정] ChatBot 태그 삭제 (MainLayout에서 자동 주입) */}
-
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </div>
   );
 };
 
-/* 하위 컴포넌트 */
+/* Sub Components */
 interface ProfileMenuItemProps {
   icon: React.ReactNode;
   label: string;
   color?: string;
 }
 
-const ProfileMenuItem: React.FC<ProfileMenuItemProps> = ({ icon, label, color = "text-white" }) => (
-  <button className="flex items-center gap-4 w-full hover:bg-white/5 p-3 rounded-xl transition-all group">
-    <span className="text-zinc-500 group-hover:text-white transition-colors">{icon}</span>
-    <span className={`text-sm font-bold ${color} opacity-70 group-hover:opacity-100 transition-all`}>
+const ProfileMenuItem: React.FC<ProfileMenuItemProps> = ({ icon, label, color = "text-zinc-400" }) => (
+  <button className="flex items-center gap-4 w-full p-4 rounded-xl transition-all group hover:bg-white/[0.05] border border-transparent hover:border-white/5">
+    <span className={`${color} group-hover:text-indigo-400 transition-colors`}>{icon}</span>
+    <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 group-hover:text-white transition-colors">
       {label}
     </span>
   </button>
 );
 
 const ContentSection: React.FC<{ title: string; description: string }> = ({ title, description }) => (
-  <section className="group cursor-pointer border-b border-white/5 pb-8 last:border-0 transition-all hover:pl-2">
-    <div className="flex justify-between items-center">
+  <section className="group relative p-8 border border-white/5 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10 transition-all cursor-pointer overflow-hidden">
+    <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/0 via-indigo-500/0 to-indigo-500/0 opacity-0 group-hover:opacity-5 group-hover:via-indigo-500/10 transition-opacity duration-500 pointer-events-none" />
+    
+    <div className="relative z-10 flex justify-between items-center">
       <div>
-        <h3 className="text-2xl font-black mb-1 tracking-tight group-hover:text-zinc-300 transition-all italic uppercase">
+        <h3 className="text-2xl font-black italic tracking-tighter text-zinc-300 group-hover:text-white transition-colors mb-2 uppercase">
           {title}
         </h3>
-        <p className="text-xs text-zinc-500 font-medium">{description}</p>
+        <p className="text-sm text-zinc-500 font-medium group-hover:text-zinc-400 transition-colors">
+          {description}
+        </p>
       </div>
-      <ChevronRight className="text-zinc-800 group-hover:text-white transition-all" size={24} />
+      <div className="w-12 h-12 rounded-full border border-white/5 flex items-center justify-center bg-white/[0.02] group-hover:bg-indigo-600 group-hover:border-indigo-500 group-hover:text-white transition-all text-zinc-600">
+        <ChevronRight size={20} />
+      </div>
     </div>
   </section>
 );

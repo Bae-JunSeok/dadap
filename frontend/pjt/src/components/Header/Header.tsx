@@ -11,7 +11,7 @@ interface HeaderProps {
   isInterviewPage: boolean; // New prop for conditional styling
 }
 
-const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isChatVisible, setIsChatVisible, isInterviewPage }) => {
+const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) => {
   const navigate = useNavigate();
 
   // If it's an interview page, hide the header completely
@@ -19,43 +19,48 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isChatVisible, setIs
     return null;
   }
 
-  const headerClasses = `absolute top-0 left-0 w-full px-12 py-10 flex justify-between items-start pointer-events-none z-[200]`;
+  const headerClasses = `absolute top-0 left-0 w-full px-12 py-10 flex justify-between items-center pointer-events-none z-[200]`;
+  const isLoggedIn = true; // Mock Auth State: Show buttons
 
   return (
     <header className={headerClasses}>
-      <div className="pointer-events-auto">
+      {/* Left: Sidebar Trigger & Logo */}
+      <div className="flex items-center gap-6 pointer-events-auto">
+        <SideNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
         <Logo className="text-white text-3xl" />
       </div>
 
-      <div className="flex flex-col items-end gap-6 pointer-events-auto">
-        <SideNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
+      {/* Center: About Link */}
+      <button 
+        onClick={() => navigate('/about')}
+        className="absolute left-1/2 -translate-x-1/2 pointer-events-auto text-sm font-black italic uppercase tracking-widest text-white/70 hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.5)] transition-all group"
+      >
+        <span className="group-hover:text-indigo-400 transition-colors">What is</span> DADAP?
+      </button>
 
-        <nav className="flex items-center gap-8 mt-1">
+      {/* Right: Auth Navigation */}
+      <div className="flex items-center gap-6 pointer-events-auto">
+        {isLoggedIn ? (
           <button 
-            onClick={() => setIsChatVisible(!isChatVisible)}
-            className={`text-[10px] font-black uppercase tracking-[0.2em] transition-all px-5 py-2.5 rounded-full border ${
-              isChatVisible 
-                ? 'text-zinc-500 border-white/10 hover:text-white hover:border-white/30' 
-                : 'text-white border-indigo-500 bg-indigo-600 shadow-[0_0_20px_rgba(79,70,229,0.5)] hover:bg-indigo-500 animate-pulse'
-            }`}
+            onClick={() => navigate('/mypage')}
+            className="w-10 h-10 rounded-full bg-zinc-800 border border-white/10 overflow-hidden hover:border-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)] transition-all group"
           >
-            {isChatVisible ? 'Hide AI Assistant' : 'Show AI Assistant'}
+            <img 
+              src="/images/cat_mascot.png" 
+              alt="Profile" 
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform" 
+            />
           </button>
-
-          <button 
-            onClick={() => navigate('/login')} 
-            className="text-[10px] font-black text-zinc-500 hover:text-white transition-all uppercase tracking-[0.2em]"
-          >
-            Login
-          </button>
-          
-          <button 
-            onClick={() => navigate('/signup')} 
-            className="px-8 py-2.5 bg-white text-black text-[10px] font-black rounded-full hover:bg-zinc-200 transition-all uppercase tracking-[0.15em] shadow-lg active:scale-95"
-          >
-            Sign Up
-          </button>
-        </nav>
+        ) : (
+          <nav className="flex items-center gap-6">
+            <button 
+              onClick={() => navigate('/login')} 
+              className="h-10 px-8 py-2.5 bg-white text-black text-[10px] font-black rounded-full hover:bg-zinc-200 transition-all uppercase tracking-[0.15em] shadow-lg active:scale-95 flex items-center justify-center"
+            >
+              Login
+            </button>
+          </nav>
+        )}
       </div>
     </header>
   );

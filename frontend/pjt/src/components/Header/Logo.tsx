@@ -13,7 +13,7 @@ const Logo: React.FC<LogoProps> = ({ className = "" }) => {
       onClick={() => navigate('/')}
       className={`text-2xl font-black tracking-tighter cursor-pointer hover:text-zinc-400 transition-all italic uppercase ${className}`}
     >
-      이름을 결정해주세요!!
+      DADAP
     </h1>
   );
 };

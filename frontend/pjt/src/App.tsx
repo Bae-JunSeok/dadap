@@ -7,6 +7,7 @@ import Main from './pages/Main';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import MyPage from './pages/MyPage';
+import AboutPage from './pages/About/AboutPage'; // Import AboutPage
 
 import StudyList from './pages/Study/StudyList';
 
@@ -23,6 +24,7 @@ const App: React.FC = () => {
         {/* [핵심] MainLayout을 모든 서비스 페이지의 부모 라우트로 설정 */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Main />} />
+          <Route path="/about" element={<AboutPage />} /> {/* Add About Route */}
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/mypage" element={<MyPage />} />
