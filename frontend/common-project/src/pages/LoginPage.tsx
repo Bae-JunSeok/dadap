@@ -88,6 +88,7 @@ const LoginPage = () => {
             <SocialButton 
               src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" 
               alt="GitHub" 
+              onClick={onGitHubLogin}
             />
             <SocialButton 
               src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" 
@@ -106,10 +107,20 @@ const LoginPage = () => {
 };
 
 // 재사용 가능한 소셜 버튼 컴포넌트 (선택사항)
-const SocialButton = ({ src, alt }: { src: string; alt: string }) => (
-  <button className={tailwindStyles.socialIconBtn}>
+const SocialButton = ({ src, alt, onClick }: { src: string; alt: string, onClick?: React.MouseEventHandler<HTMLButtonElement> }) => (
+  <button className={tailwindStyles.socialIconBtn} onClick={onClick}>
     <img src={src} className="w-8 h-8" alt={alt} />
   </button>
 );
+
+const githubUrl = "https://github.com/login/oauth/authorize";
+const githubClientId = "Ov23liVCxp2pb1pShjvk";
+const githubRedirectUrl = "http://localhost:5173/oauth/github/redirect";
+const githubScope = "read:user user:email"
+
+const onGitHubLogin = () => {
+  const authUri = `${githubUrl}?client_id=${githubClientId}&redirect_uri=${encodeURIComponent(githubRedirectUrl)}&scope=${encodeURIComponent(githubScope)}`;
+  window.location.href = authUri;
+};
 
 export default LoginPage;

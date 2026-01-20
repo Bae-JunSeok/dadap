@@ -40,7 +40,7 @@ public class User extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = true, length = 100)
     private String email;
 
     @Column(length = 255)
@@ -83,5 +83,10 @@ public class User extends BaseTimeEntity {
     public void softDelete() {
         this.deletedAt = LocalDateTime.now();
         this.status = UserStatus.INACTIVE;
+    }
+
+    public void linkSocial(String socialType, String socialId) {
+        this.socialType = socialType;
+        this.socialId = socialId;
     }
 }

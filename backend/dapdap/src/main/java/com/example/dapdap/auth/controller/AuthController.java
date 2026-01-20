@@ -1,13 +1,17 @@
 package com.example.dapdap.auth.controller;
 
 import com.example.dapdap.auth.domain.CustomUserDetails;
+import com.example.dapdap.auth.domain.Role;
+import com.example.dapdap.auth.domain.UserStatus;
 import com.example.dapdap.auth.dto.*;
 import com.example.dapdap.auth.jwt.JwtUtil;
 import com.example.dapdap.auth.service.AuthService;
+import com.example.dapdap.auth.service.GithubOauthService;
 import com.example.dapdap.global.exception.CustomException;
 import com.example.dapdap.global.exception.ErrorCode;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.users.entity.User;
+import com.example.dapdap.users.repository.UserRepository;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
@@ -28,6 +32,8 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtUtil jwtUtil;
+    private final GithubOauthService githubOauthService;
+    private final UserRepository userRepository;
 
     // ============================================================
     // 회원가입
@@ -187,4 +193,75 @@ public class AuthController {
         throw new CustomException(ErrorCode.UNAUTHORIZED, "리프레시 토큰이 없습니다.");
     }
 
+    @PostMapping("/github/doLogin")
+    public GlobalApiResponse<LoginResponse> githubLogin(@RequestBody RedirectDto redirectDto, HttpServletResponse response){
+        GithubAccessTokenDto accessTokenDto = githubOauthService.getAccessToken(redirectDto.getCode());
+        String accessToken = accessTokenDto.getAccess_token();
+
+        GithubProfileDto githubProfileDto = githubOauthService.getGithubProfile(accessToken);
+
+        String socialId = String.valueOf(githubProfileDto.getId());
+
+        String email = githubOauthService.getPrimaryEmail(accessToken);
+
+        if(email == null){
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "GitHub primary email 없음");
+        }
+
+        User user = userRepository.findBySocialTypeAndSocialId("GITHUB", socialId)
+                .orElseGet(() -> userRepository.findByEmail(email)
+                        .map(existing -> {
+                            existing.linkSocial("GITHUB", socialId);
+                            return userRepository.save(existing);
+                        })
+                        .orElseGet(() -> {
+                            String nickname = githubProfileDto.getLogin() != null ? githubProfileDto.getLogin() : "github_" + socialId;
+                            User newUser = User.builder()
+                                    .email(email)
+                                    .password(null)
+                                    .nickname(nickname)
+                                    .role(Role.USER)
+                                    .status(UserStatus.ACTIVE)
+                                    .socialType("GITHUB")
+                                    .socialId(socialId)
+                                    .profileImageUrl(githubProfileDto.getAvatar_url())
+                                    .build();
+                            return userRepository.save(newUser);
+                        })
+                );
+
+        String role = user.getRole().getAuthority();
+        String access = jwtUtil.createAccessToken(user.getEmail(), role);
+        String refresh = jwtUtil.createRefreshToken(user.getEmail(), role);
+        authService.saveRefreshToken(user.getEmail(), refresh);
+
+        Cookie cookie = new Cookie("refresh", refresh);
+        cookie.setHttpOnly(true);
+        cookie.setPath("/");
+        response.addCookie(cookie);
+        response.setHeader("Authorization", "Bearer " + access);
+
+        LoginResponse loginResponse = new LoginResponse(
+                user.getId(),
+                user.getEmail(),
+                user.getNickname(),
+                user.getRole().getAuthority(),
+                access,
+                user.getProfileImageUrl()
+        );
+
+        return GlobalApiResponse.ok(loginResponse);
+    }
+
+    @PostMapping("/google/doLogin")
+    public GlobalApiResponse<LoginResponse> googleLogin(@RequestBody RedirectDto redirectDto, HttpServletResponse response){
+
+
+
+
+        LoginResponse loginResponse = new LoginResponse(
+
+        )
+        return GlobalApiResponse.ok(LoginResponse());
+    }
 }
