@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import MainPage from './pages/MainPage';
 import GithubRedirect from './pages/GithubRedirect';
+import GoogleRedirect from './pages/GoogleRedirect';
 function App() {
   return (
     <BrowserRouter>
@@ -16,6 +17,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/main" element={<MainPage />} />
         <Route path="/oauth/github/redirect" element={<GithubRedirect />} />
+        <Route path="/oauth/google/redirect" element={<GoogleRedirect />} />
       </Routes>
     </BrowserRouter>
   );

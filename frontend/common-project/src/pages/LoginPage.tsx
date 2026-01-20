@@ -93,6 +93,7 @@ const LoginPage = () => {
             <SocialButton 
               src="https://www.gstatic.com/images/branding/product/1x/gsa_512dp.png" 
               alt="Google" 
+              onClick={onGoogleLogin}
             />
           </div>
         </section>
@@ -122,5 +123,16 @@ const onGitHubLogin = () => {
   const authUri = `${githubUrl}?client_id=${githubClientId}&redirect_uri=${encodeURIComponent(githubRedirectUrl)}&scope=${encodeURIComponent(githubScope)}`;
   window.location.href = authUri;
 };
+
+const googleUrl = "https://accounts.google.com/o/oauth2/v2/auth";
+const googleCliendId ="879162136324-dppiblulq3ivj46r823k5r0kd4pqkuep.apps.googleusercontent.com";
+const googleRedirectUrl = "http://localhost:5173/oauth/google/redirect";
+const googleScope = "openid email profile"
+
+
+const onGoogleLogin = () => {
+  const authUri = `${googleUrl}?client_id=${googleCliendId}&response_type=code&redirect_uri=${encodeURIComponent(googleRedirectUrl)}&scope=${encodeURIComponent(googleScope)}`;
+  window.location.href = authUri;
+}
 
 export default LoginPage;
