@@ -38,16 +38,16 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
         </button>
       )}
 
-      {/* 2. 배경 오버레이 (Z-index 110) */}
+      {/* 2. 배경 오버레이 (Z-index 60) */}
       <div 
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] transition-opacity duration-500 pointer-events-auto
+        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] transition-opacity duration-500 pointer-events-auto
           ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setIsOpen(false)}
       />
 
-      {/* 3. 우측 사이드바 본체 (Z-index 120) */}
+      {/* 3. 우측 사이드바 본체 (Z-index 70) */}
       <aside 
-        className={`fixed top-0 right-0 h-full w-[300px] bg-[#0A0A0A] border-l border-white/10 z-[120] transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-auto
+        className={`fixed top-0 right-0 h-full w-[300px] bg-[#0A0A0A] border-l border-white/10 z-[70] transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] pointer-events-auto
           ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="flex flex-col h-full py-16 px-10">

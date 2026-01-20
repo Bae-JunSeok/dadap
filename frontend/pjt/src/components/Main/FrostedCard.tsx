@@ -45,12 +45,6 @@ const Premium3DArchive: React.FC = () => {
         }
       `}</style>
 
-      <header className="p-16 z-[1000] relative">
-        <h1 className="text-3xl font-black italic tracking-tighter text-white/40 flex items-center gap-4">
-          PREMIUM_ARCHIVE <span className="h-[1px] w-20 bg-white/10"></span>
-        </h1>
-      </header>
-
       <main className="flex-1 flex items-center pl-[25vw] [perspective:4000px]">
         <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''}`}>
           {displayItems.map((item, index) => {
