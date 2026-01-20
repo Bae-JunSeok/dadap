@@ -1,29 +1,30 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 
-// 컴포넌트 및 페이지 임포트
+// ▼ [경로 수정] components/starter-modals 폴더 내부의 컴포넌트들
 import Starter from './components/Starter';
 import MainSlider from './components/MainSlider'; 
 import Slider from './components/Slider';
 import Studylog from './components/Studylog';
-import ChatBot from './components/ChatBot'; // 서버에서 추가된 챗봇
+import ChatBot from './components/ChatBot'; 
 
-// [수정] 내 작업물 (Interview 폴더)
+// ▼ [인터뷰 관련 컴포넌트]
 import EnvironmentCheck from './components/Interview/EnvironmentCheck'; 
+import PracticeMode from './components/Interview/PracticeMode'; 
+import RealMode from './components/Interview/RealMode'; // [추가됨] 실전 모드
 
+// ▼ [페이지]
 import Login from './pages/Login'; 
-import MyPage from './pages/MyPage'; // 서버에서 추가된 마이페이지
+import MyPage from './pages/MyPage'; 
 
 /**
- * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)을 동일 선상에 배치
- * (서버 코드의 구조가 더 깔끔하여 채택했습니다)
+ * Global Navigation: 로고(좌측)와 햄버거 버튼(우측)
  */
 const GlobalNavigation: React.FC<{ isOpen: boolean; setIsOpen: (open: boolean) => void }> = ({ isOpen, setIsOpen }) => {
   return (
-    // justify-between으로 양 끝 배치, items-center로 높이 정렬
     <nav className="fixed top-0 left-0 w-full z-[100] flex flex-row items-center justify-between p-8 pointer-events-none">
       
-      {/* 로고: 좌측 상단 (클릭 가능하도록 pointer-events-auto 추가) */}
+      {/* 로고: 좌측 상단 */}
       <Link 
         to="/" 
         className="text-3xl font-black tracking-tighter italic hover:text-zinc-400 transition-all pointer-events-auto"
@@ -31,7 +32,7 @@ const GlobalNavigation: React.FC<{ isOpen: boolean; setIsOpen: (open: boolean) =
         LOGO
       </Link>
 
-      {/* 햄버거 메뉴 버튼: 우측 상단 (클릭 가능하도록 pointer-events-auto 추가) */}
+      {/* 햄버거 메뉴 버튼: 우측 상단 */}
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
@@ -67,7 +68,7 @@ const App: React.FC = () => {
         {/* 사이드바 */}
         <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
 
-        {/* 전역 내비게이션 (로고 좌측, 버튼 우측) */}
+        {/* 전역 내비게이션 */}
         <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
 
         {/* 라우팅 영역 */}
@@ -77,12 +78,19 @@ const App: React.FC = () => {
             <Route path="/login" element={<Login />} />
             <Route path="/mypage" element={<MyPage />} />
             
-            {/* [수정] 내 작업물: 환경 체크 페이지 경로 추가 */}
+            {/* [면접 관련 경로] */}
+            {/* 1. 환경 체크 페이지 */}
             <Route path="/interview/check" element={<EnvironmentCheck />} />
+            
+            {/* 2. 연습 모드 */}
+            <Route path="/interview/practice" element={<PracticeMode />} />
+            
+            {/* 3. [추가됨] 실전 모드 */}
+            <Route path="/interview/real" element={<RealMode />} />
           </Routes>
         </div>
 
-        {/* 서버에서 추가된 챗봇 기능 */}
+        {/* 챗봇 기능 */}
         <ChatBot />
 
         <style>{`
