@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// 전역 컴포넌트 임포트
-import GlobalNavigation from '../components/GlobalNavigation';
-import MainSlider from '../components/MainSlider';
+
 
 const SignUp: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -24,9 +22,6 @@ const SignUp: React.FC = () => {
     // 1. 최상위 레이아웃: min-h-screen으로 하단 잘림 방지 및 중앙 정렬
     <div className="flex flex-col items-center w-full min-h-screen bg-white font-sans overflow-x-hidden">
       
-      {/* 2. 전역 인터페이스: 스크롤 흐름에 포함되어 페이지 하강 시 사라짐 */}
-      <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
-      <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
 
       {/* 3. 메인 콘텐츠 컨테이너: mt-32로 상단 겹침 방지 */}
       <main className="w-[90%] max-w-[500px] mt-32 px-6 flex-shrink-0 flex flex-col items-center">

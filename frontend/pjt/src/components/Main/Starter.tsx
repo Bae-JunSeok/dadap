@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import ModalFrame from './starter-modals/ModalFrame';
-import Step1DocumentType from './starter-modals/Step1DocumentType';
-import Step2UploadForm from './starter-modals/Step2UploadForm';
-import Step2HistoryList from './starter-modals/Step2HistoryList';
-import Step3Final from './starter-modals/Step3Final';
-// 새로 만든 기술 면접 카테고리 선택 컴포넌트
-import CSCategorySelect from './starter-modals/CategorySelect';
+// [교정] 사용자가 명시한 'Starter-modals' 대소문자 및 상위 경로(../) 적용
+import ModalFrame from '../Starter-modals/ModalFrame';
+import Step1DocumentType from '../Starter-modals/Step1DocumentType';
+import Step2UploadForm from '../Starter-modals/Step2UploadForm';
+import Step2HistoryList from '../Starter-modals/Step2HistoryList';
+import Step3Final from '../Starter-modals/Step3Final';
+import CSCategorySelect from '../Starter-modals/CategorySelect';
 
 const STYLES = {
   container: "relative flex flex-col items-center justify-center w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden",
@@ -50,10 +50,7 @@ const CARD_DATA = [
 ];
 
 const Starter = () => {
-  // 어떤 서비스 모달이 열려있는지 관리 ('NONE', 'DOCS', 'CS')
   const [activeModal, setActiveModal] = useState<'NONE' | 'DOCS' | 'CS'>('NONE');
-  
-  // 경험 면접(DOCS) 관련 상태
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [subMode, setSubMode] = useState<'MAIN' | 'NEW' | 'HISTORY'>('MAIN');
   const [resumeName, setResumeName] = useState<string | null>(null);
@@ -61,7 +58,6 @@ const Starter = () => {
 
   const docType = currentStep === 1 ? '자기소개서' : '포트폴리오';
 
-  // 모든 모달 닫기 및 상태 초기화
   const handleClose = () => {
     setActiveModal('NONE');
     setTimeout(() => {
@@ -70,7 +66,6 @@ const Starter = () => {
     }, 300);
   };
 
-  // 경험 면접 서류 저장 로직
   const handleSave = (fileName: string) => {
     if (currentStep === 1) setResumeName(fileName);
     else setPortfolioName(fileName);
@@ -95,14 +90,12 @@ const Starter = () => {
             }}
           >
             <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-1000 bg-gradient-to-tr ${card.color} via-transparent to-transparent`} />
-            
             <div className="relative z-20 w-full text-left">
               <div className="mb-3">
                 <span className={`text-[10px] font-bold tracking-[0.3em] uppercase opacity-70 group-hover:opacity-100 transition-opacity ${card.accent}`}>
                   {card.tag}
                 </span>
               </div>
-              
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white leading-tight">
                 {card.title}
               </h2>
@@ -110,7 +103,6 @@ const Starter = () => {
                 {card.desc}
               </p>
             </div>
-            
             <div className="relative z-20 flex items-center justify-between w-full mt-auto">
               <div className="flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-white opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-2 group-hover:translate-y-0">
                 START NOW
@@ -121,13 +113,11 @@ const Starter = () => {
                 </div>
               </div>
             </div>
-
             <div className={`absolute -right-12 -bottom-12 w-64 h-64 rounded-full opacity-0 group-hover:opacity-30 transition-opacity duration-1000 blur-[80px] ${card.glow}`} />
           </button>
         ))}
       </div>
 
-      {/* --- 1. 경험 면접(DOCS) 모달 레이어 --- */}
       <ModalFrame isOpen={activeModal === 'DOCS'} onClose={handleClose}>
         {(currentStep === 1 || currentStep === 2) && subMode === 'MAIN' && (
           <Step1DocumentType 
@@ -136,11 +126,8 @@ const Starter = () => {
             onNew={() => setSubMode('NEW')}
             onHistory={() => setSubMode('HISTORY')}
             onBack={() => {
-              if (currentStep === 1) {
-                handleClose();
-              } else {
-                setCurrentStep(1);
-              }
+              if (currentStep === 1) handleClose();
+              else setCurrentStep(1);
             }}
           />
         )}
@@ -171,13 +158,9 @@ const Starter = () => {
         )}
       </ModalFrame>
 
-      {/* --- 2. IT 기술 면접(CS) 모달 레이어 --- */}
       <ModalFrame isOpen={activeModal === 'CS'} onClose={handleClose}>
-        <CSCategorySelect 
-          onBack={handleClose}
-        />
+        <CSCategorySelect onBack={handleClose} />
       </ModalFrame>
-
     </section>
   );
 };

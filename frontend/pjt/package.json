@@ -16,6 +16,7 @@
     "@splinetool/runtime": "^1.12.36",
     "@tailwindcss/vite": "^4.1.18",
     "@types/three": "^0.182.0",
+    "framer-motion": "^12.27.1",
     "lucide-react": "^0.562.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.12.0",

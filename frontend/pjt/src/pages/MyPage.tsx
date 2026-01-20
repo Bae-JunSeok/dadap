@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FolderOpen, Heart, MessageSquare, ChevronRight, User 
 } from 'lucide-react'; 
 
-// 전역 컴포넌트 임포트
-import MainSlider from '../components/MainSlider';
-import GlobalNavigation from '../components/GlobalNavigation';
-import ChatBot from '../components/ChatBot';
+// [수정] MainLayout에서 이미 처리하므로 SideNavigation, GlobalNavigation, ChatBot 임포트 제거
 
 // 데이터 상수화
 const MENU_ITEMS = [
@@ -24,19 +21,14 @@ const CONTENT_SECTIONS = [
 
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
-  const [isOpen, setIsOpen] = useState<boolean>(false); // 사이드바 상태 추가
 
   return (
-    <div className="flex flex-col w-full h-screen bg-black text-white font-sans overflow-hidden">
+    // [수정] pt-24를 추가하여 Layout의 fixed Header 높이만큼 본문을 아래로 밀어냄
+    <div className="flex flex-col w-full h-full bg-black text-white font-sans overflow-hidden pt-24">
       
-      {/* 1. 사이드바 및 전역 내비게이션 통합 */}
-      <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
-      <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
+      {/* 1. 사이드바 및 전역 내비게이션 태그 삭제 (MainLayout에서 자동 주입) */}
 
-      {/* 2. 상단 헤더 영역: 고정 내비게이션 높이만큼 공간 확보 */}
-      <header className="w-full h-24 shrink-0 border-b border-white/5" />
-
-      {/* 3. 메인 콘텐츠 영역 */}
+      {/* 2. 메인 콘텐츠 영역 */}
       <div className="flex flex-1 p-10 gap-10 overflow-hidden relative">
         
         {/* 좌측: 프로필 사이드바 */}
@@ -70,7 +62,7 @@ const MyPage: React.FC = () => {
         </main>
       </div>
 
-      <ChatBot />
+      {/* [수정] ChatBot 태그 삭제 (MainLayout에서 자동 주입) */}
 
       <style>{`
         .scrollbar-hide::-webkit-scrollbar { display: none; }

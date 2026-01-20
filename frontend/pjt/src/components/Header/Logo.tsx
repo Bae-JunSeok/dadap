@@ -10,7 +10,7 @@ const Logo: React.FC<LogoProps> = ({ className = "" }) => {
 
   return (
     <h1 
-      onClick={() => navigate('/')} // 메인(Main.tsx) 경로로 이동
+      onClick={() => navigate('/')}
       className={`text-2xl font-black tracking-tighter cursor-pointer hover:text-zinc-400 transition-all italic uppercase ${className}`}
     >
       이름을 결정해주세요!!

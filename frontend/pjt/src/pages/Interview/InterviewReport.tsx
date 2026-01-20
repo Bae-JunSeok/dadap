@@ -3,9 +3,8 @@ import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Menu } fr
 import { useNavigate } from 'react-router-dom';
 
 // 컴포넌트 임포트
-import Logo from '../../components/Logo';
-import MainSlider from '../../components/MainSlider';
-import GlobalNavigation from '../../components/GlobalNavigation';
+import Logo from '../../components/Header/Logo';
+import SideNavigation from '../../components/Header/SideNavigation';
 
 const InterviewReport: React.FC = () => {
   const navigate = useNavigate();
@@ -41,8 +40,8 @@ const InterviewReport: React.FC = () => {
           - w-full은 새로고침 시 슬라이더가 반쯤 튀어나오는 좌표 계산 오류를 방지합니다.
       */}
       <div className="relative w-full" style={{ transform: 'translate(0, 0)' }}>
-        <MainSlider isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
-        <GlobalNavigation isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+        <SideNavigation isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+        <SideNavigation isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
         {/* [중요] Spacer: GlobalNavigation의 높이만큼 공간을 차지하여 창을 줄였을 때 본문이 겹치지 않게 아래로 밀어냅니다. */}
         <div className="h-24 w-full flex-shrink-0 print:hidden" />
