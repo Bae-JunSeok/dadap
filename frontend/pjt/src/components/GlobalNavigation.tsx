@@ -1,5 +1,4 @@
 import React from 'react';
-import Logo from './Logo';
 
 interface GlobalNavigationProps {
   isOpen: boolean;
@@ -8,11 +7,8 @@ interface GlobalNavigationProps {
 
 const GlobalNavigation: React.FC<GlobalNavigationProps> = ({ isOpen, setIsOpen }) => {
   return (
-    <nav className="fixed top-0 left-0 w-full z-[100] flex flex-row items-center justify-between p-8 pointer-events-none">
-      
-      {/* 분리된 로고 컴포넌트 사용 */}
-      <Logo className="hover:text-zinc-400" />
-
+    /* [수정] fixed, top-0, left-0, w-full, p-8을 모두 제거했습니다. */
+    <nav className="z-[100] flex items-center justify-end pointer-events-none">
       {!isOpen && (
         <button 
           onClick={() => setIsOpen(true)}
