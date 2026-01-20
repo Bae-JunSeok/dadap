@@ -26,7 +26,7 @@ const MainLayout: React.FC = () => {
       </div>
 
       {/* Layer 3: Main Content */}
-      <main className="relative z-0 flex-1 w-full h-full overflow-hidden">
+      <main className="relative z-0 flex-1 w-full h-full overflow-y-auto overflow-hidden">
         <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
       </main>
 
