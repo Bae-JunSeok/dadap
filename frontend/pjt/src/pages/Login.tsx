@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Logo from '../components/Logo'; // 분리한 Logo 컴포넌트
+import GlobalNavigation from '../components/GlobalNavigation'; // 분리한 GlobalNavigation 컴포넌트
+import MainSlider from '../components/MainSlider';
 
 const LoginPage: React.FC = () => {
   const [formData, setFormData] = useState({ id: '', password: '' });
+  const [isOpen, setIsOpen] = useState<boolean>(false); // 사이드바 상태 추가
   const navigate = useNavigate();
 
   const handleInputChange = (field: string, value: string) => {
@@ -11,37 +15,35 @@ const LoginPage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/'); // 메인 페이지로 이동
+    navigate('/'); 
   };
 
   return (
-    /* 1. Wrapper: 전체 컨테이너 (스크롤바 디자인 포함) */
     <div className="flex flex-col items-center w-full min-h-screen bg-white py-10 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-200">
       
-      {/* 2. Logo Area: 상단 로고 */}
-      <header className="self-start ml-[60px] flex items-center gap-[15px] shrink-0">
-        <h1 className="text-[3rem] font-[900] m-0 text-black">Service Name</h1>
-      </header>
+      {/* 1. 사이드바 및 전역 내비게이션 (로고 및 햄버거 버튼 통합) */}
+      <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
+      <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
 
-      {/* 3. Login Card: 중앙 폼 영역 */}
-      <main className="w-[90%] max-w-[550px] mt-5 px-10 py-[30px] bg-white shrink-0">
-        <h2 className="text-5xl font-black mb-10 text-center">Login</h2>
+      {/* 2. Login Card: 중앙 폼 영역 (상단 마진 조절로 네비게이션 공간 확보) */}
+      <main className="w-[90%] max-w-[550px] mt-24 px-10 py-[30px] bg-white shrink-0">
+        <h2 className="text-5xl font-black mb-10 text-center text-black">Login</h2>
         
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <div className="flex items-center gap-5 border-b-4 border-gray-100 focus-within:border-black py-2 transition-colors">
-            <span className="text-xl font-black w-12">ID :</span>
+            <span className="text-xl font-black w-12 text-black">ID :</span>
             <input 
               type="text" 
-              className="flex-1 outline-none text-2xl bg-transparent"
+              className="flex-1 outline-none text-2xl bg-transparent text-black"
               onChange={(e) => handleInputChange('id', e.target.value)} 
             />
           </div>
           
           <div className="flex items-center gap-5 border-b-4 border-gray-100 focus-within:border-black py-2 transition-colors">
-            <span className="text-xl font-black w-12">PW :</span>
+            <span className="text-xl font-black w-12 text-black">PW :</span>
             <input 
               type="password" 
-              className="flex-1 outline-none text-2xl bg-transparent"
+              className="flex-1 outline-none text-2xl bg-transparent text-black"
               onChange={(e) => handleInputChange('password', e.target.value)} 
             />
           </div>
@@ -81,8 +83,8 @@ const LoginPage: React.FC = () => {
         </section>
       </main>
 
-      {/* 4. Bottom Section: 하단 캐릭터 이미지 */}
-      <footer className="w-full flex justify-center mt-[10px] shrink-0">
+      {/* 3. Bottom Section: 하단 캐릭터 이미지 */}
+      <footer className="w-full flex justify-center mt-auto shrink-0">
         <img 
           src="/images/cat_mascot.png" 
           alt="Mascot" 

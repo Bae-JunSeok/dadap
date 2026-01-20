@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FolderOpen, Heart, MessageSquare, ChevronRight, User 
 } from 'lucide-react'; 
+
+// 전역 컴포넌트 임포트
+import MainSlider from '../components/MainSlider';
+import GlobalNavigation from '../components/GlobalNavigation';
 import ChatBot from '../components/ChatBot';
 
-// 1. 데이터 상수화: 메뉴 및 섹션 관리를 용이하게 함
+// 데이터 상수화
 const MENU_ITEMS = [
   { id: 'portfolio', icon: <FolderOpen size={18} />, label: "나의 포트폴리오" },
   { id: 'likes', icon: <Heart size={18} />, label: "좋아하는 글", color: "text-rose-500" },
@@ -20,16 +24,19 @@ const CONTENT_SECTIONS = [
 
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
+  const [isOpen, setIsOpen] = useState<boolean>(false); // 사이드바 상태 추가
 
   return (
     <div className="flex flex-col w-full h-screen bg-black text-white font-sans overflow-hidden">
       
-      {/* 상단 헤더 */}
-      <header className="w-full py-8 px-12 flex items-center border-b border-white/5 shrink-0">
+      {/* 1. 사이드바 및 전역 내비게이션 통합 */}
+      <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
+      <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
 
-      </header>
+      {/* 2. 상단 헤더 영역: 고정 내비게이션 높이만큼 공간 확보 */}
+      <header className="w-full h-24 shrink-0 border-b border-white/5" />
 
-      {/* 메인 콘텐츠 영역 */}
+      {/* 3. 메인 콘텐츠 영역 */}
       <div className="flex flex-1 p-10 gap-10 overflow-hidden relative">
         
         {/* 좌측: 프로필 사이드바 */}
