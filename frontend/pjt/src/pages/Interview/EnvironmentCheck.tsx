@@ -477,7 +477,7 @@ const EnvironmentCheck: React.FC = () => {
             </div>
             <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-red-200' : 'text-blue-200'}`}>
                 {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE ROOM...'}
-            </h2>
+            </h2>sz
         </div>
       )}
     </div>
