@@ -39,8 +39,8 @@ const RealMode: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isMicOn, setIsMicOn] = useState(true);
-  const [audioLevel, setAudioLevel] = useState(0); // 0 ~ 100
-  const [answerTime, setAnswerTime] = useState(0); // 답변 소요 시간 (초)
+  const [audioLevel, setAudioLevel] = useState(0); 
+  const [answerTime, setAnswerTime] = useState(0); 
 
   const [qStatuses, setQStatuses] = useState<QuestionStatus[]>(() => {
     const initial = new Array(QUESTIONS.length).fill('waiting');
@@ -48,7 +48,7 @@ const RealMode: React.FC = () => {
     return initial;
   });
 
-  // 미디어 정리 함수
+  // 미디어 정리 함수 (Cleanup)
   const stopMedia = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
@@ -59,7 +59,7 @@ const RealMode: React.FC = () => {
     setStream(null);
   };
 
-  // 1. 웹캠 및 오디오 분석 시작
+  // 1. 웹캠 연결 및 오디오 분석
   useEffect(() => {
     const startWebcam = async () => {
       try {
@@ -75,7 +75,7 @@ const RealMode: React.FC = () => {
           videoRef.current.srcObject = mediaStream;
         }
 
-        // 오디오 분석기 설정 (비주얼라이저용)
+        // 오디오 분석기 설정
         const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
         const audioContext = new AudioContextClass();
         const analyser = audioContext.createAnalyser();
@@ -95,8 +95,7 @@ const RealMode: React.FC = () => {
             sum += dataArray[i];
           }
           const avg = sum / dataArray.length;
-          // 값을 부드럽게 보정 (0~100)
-          setAudioLevel(prev => Math.max(5, avg * 0.8)); // 최소값 5
+          setAudioLevel(prev => Math.max(5, avg * 0.8)); 
           animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
         };
         updateAudioLevel();
@@ -110,7 +109,7 @@ const RealMode: React.FC = () => {
     return () => stopMedia();
   }, []);
 
-  // 2. 답변 타이머 (문제 바뀔 때 리셋)
+  // 2. 답변 타이머
   useEffect(() => {
     setAnswerTime(0);
     const timer = setInterval(() => {
@@ -119,7 +118,6 @@ const RealMode: React.FC = () => {
     return () => clearInterval(timer);
   }, [currentStep]);
 
-  // 마이크 토글
   const toggleMic = () => {
     if (streamRef.current) {
       const audioTrack = streamRef.current.getAudioTracks()[0];
@@ -130,7 +128,6 @@ const RealMode: React.FC = () => {
     }
   };
 
-  // 포맷팅 함수 (초 -> MM:SS)
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -173,25 +170,24 @@ const RealMode: React.FC = () => {
     }
   };
 
+  // ★ [핵심] 종료 시 리포트 페이지로 이동
   const finishInterview = () => {
     if(confirm("면접을 종료하시겠습니까?")) {
       stopMedia();
-      navigate('/');
+      navigate('/interview/report'); // 결과 리포트로 이동
     }
   };
 
   const handleExit = () => {
       stopMedia();
-      navigate('/');
+      navigate('/'); // 나가기는 메인으로
   };
 
   return (
     <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex">
       
-      {/* ================= 좌측 메인 영역 ================= */}
+      {/* 메인 영역 */}
       <div className="flex-1 flex flex-col relative border-r border-white/10">
-        
-        {/* 상단 헤더 */}
         <header className="p-5 flex items-center justify-between gap-4 bg-[#121212] z-10">
             <div className="flex items-center gap-4">
                 <Menu className="w-7 h-7 text-white cursor-pointer hover:text-red-400 transition-colors" />
@@ -199,208 +195,115 @@ const RealMode: React.FC = () => {
                     Real Mode
                 </h1>
             </div>
-            <button 
-                onClick={handleExit}
-                className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-400 text-xs font-bold hover:bg-red-900/50 hover:text-red-200 transition-colors"
-            >
+            <button onClick={handleExit} className="px-4 py-2 rounded-lg bg-zinc-800 text-zinc-400 text-xs font-bold hover:bg-red-900/50 hover:text-red-200 transition-colors">
                 나가기
             </button>
         </header>
 
-        {/* ★ [수정됨] 캠 화면 확대 (flex-1로 남은 공간 모두 차지) */}
-        <div className="flex-1 w-full px-6 pb-4 flex flex-col min-h-0">
-            
-            {/* 웹캠 프레임 */}
-            <div className="flex-1 relative w-full rounded-2xl overflow-hidden shadow-2xl shadow-red-900/20 border border-red-500/20 bg-zinc-900">
+        <div className="flex-1 w-full px-6 pb-6 flex flex-col min-h-0">
+            <div className="flex-1 relative w-full rounded-2xl overflow-hidden shadow-2xl shadow-red-900/10 border border-red-500/20 bg-zinc-900">
                 {stream ? (
-                    <video 
-                        ref={videoRef} 
-                        autoPlay 
-                        muted 
-                        className="w-full h-full object-cover transform scale-x-[-1]" 
-                    />
+                    <video ref={videoRef} autoPlay muted className="w-full h-full object-cover transform scale-x-[-1]" />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center text-red-400/60 animate-pulse">
-                        카메라 연결 중...
-                    </div>
+                    <div className="w-full h-full flex items-center justify-center text-red-400/60 animate-pulse">카메라 연결 중...</div>
                 )}
-                
-                {/* 녹화 중 표시 (좌측 상단) */}
                 <div className="absolute top-4 left-4 flex items-center gap-2 bg-black/60 backdrop-blur px-3 py-1.5 rounded-full border border-white/10">
                     <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_red]" />
                     <span className="text-xs font-bold text-white tracking-wider">REC</span>
                 </div>
             </div>
 
-            {/* ★ [수정됨] 하단 기능 바 (음성 비주얼라이저 & 타이머) */}
-            <div className="mt-4 h-16 w-full bg-[#1A1A1A] rounded-xl border border-white/10 flex items-center px-6 gap-6 shadow-lg relative overflow-hidden">
-                
-                {/* 배경 그라데이션 장식 */}
+            <div className="mt-4 h-20 w-full bg-[#1A1A1A] rounded-2xl border border-white/10 flex items-center px-6 gap-6 shadow-lg relative overflow-hidden flex-shrink-0">
                 <div className="absolute inset-0 bg-gradient-to-r from-red-900/10 via-transparent to-red-900/5 pointer-events-none" />
-
-                {/* 1. 타이머 영역 */}
-                <div className="flex items-center gap-3 w-32 flex-shrink-0">
-                    <div className="p-2 rounded-lg bg-black/40 border border-white/5">
-                        <Timer className="w-4 h-4 text-zinc-400" />
-                    </div>
+                <div className="flex items-center gap-3 w-32 flex-shrink-0 border-r border-white/10 pr-6">
+                    <div className="p-2 rounded-lg bg-black/40 border border-white/5"><Timer className="w-5 h-5 text-zinc-400" /></div>
                     <div className="flex flex-col">
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Answer Time</span>
-                        <span className="text-lg font-mono font-bold text-white leading-none">
-                            {formatTime(answerTime)}
-                        </span>
+                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Time</span>
+                        <span className="text-xl font-mono font-bold text-white leading-none">{formatTime(answerTime)}</span>
                     </div>
                 </div>
-
-                {/* 2. 중앙 음성 비주얼라이저 (기능 수행) */}
-                <div className="flex-1 flex flex-col justify-center gap-1.5">
+                <div className="flex-1 flex flex-col justify-center gap-2">
                     <div className="flex justify-between items-end text-[10px] font-bold text-zinc-500 px-1">
-                        <span>VOICE INPUT</span>
-                        <span className={isMicOn ? "text-green-500" : "text-red-500"}>
-                            {isMicOn ? "DETECTING" : "MUTED"}
-                        </span>
+                        <span>VOICE LEVEL</span>
+                        <span className={isMicOn ? "text-green-500" : "text-red-500"}>{isMicOn ? "DETECTING..." : "MIC OFF"}</span>
                     </div>
-                    {/* 볼륨 막대 그래프 */}
-                    <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden flex items-center">
-                        <div 
-                            className={`h-full transition-all duration-100 ease-out rounded-full shadow-[0_0_15px_currentColor] 
-                                ${!isMicOn ? 'w-0 bg-zinc-700' : 
-                                  audioLevel > 80 ? 'bg-red-500' : 
-                                  audioLevel > 50 ? 'bg-yellow-400' : 'bg-green-500'
-                                }`}
-                            style={{ width: isMicOn ? `${audioLevel}%` : '0%' }}
-                        />
+                    <div className="h-3 w-full bg-zinc-800 rounded-full overflow-hidden flex items-center p-[2px]">
+                        <div className={`h-full rounded-full transition-all duration-100 ease-out shadow-[0_0_15px_currentColor] ${!isMicOn ? 'w-0 bg-zinc-700' : audioLevel > 80 ? 'bg-red-500' : audioLevel > 50 ? 'bg-yellow-400' : 'bg-green-500'}`} style={{ width: isMicOn ? `${audioLevel}%` : '0%' }} />
                     </div>
                 </div>
-
-                {/* 3. 마이크 제어 버튼 */}
-                <button 
-                    onClick={toggleMic}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-all active:scale-95
-                        ${isMicOn 
-                            ? 'bg-zinc-800 text-white border-zinc-700 hover:bg-zinc-700' 
-                            : 'bg-red-500/20 text-red-200 border-red-500/50 hover:bg-red-500/30 animate-pulse'
-                        }`}
-                >
-                    {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-                    <span className="text-xs font-bold w-12 text-center">
-                        {isMicOn ? "Mute" : "Unmute"}
-                    </span>
+                <button onClick={toggleMic} className={`flex items-center justify-center gap-2 px-5 py-3 rounded-xl border transition-all active:scale-95 flex-shrink-0 ${isMicOn ? 'bg-zinc-800 text-white border-zinc-700 hover:bg-zinc-700' : 'bg-red-500/20 text-red-200 border-red-500/50 hover:bg-red-500/30 animate-pulse'}`}>
+                    {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+                    <span className="text-sm font-bold w-14 text-center">{isMicOn ? "ON" : "OFF"}</span>
                 </button>
-
             </div>
         </div>
 
-        {/* 하단 버튼 3개 */}
-        <div className="flex-shrink-0 p-6 pt-2 flex justify-center gap-6">
-            <button 
-                onClick={handlePrev}
-                disabled={currentStep === 0}
-                className={`px-8 py-3 rounded-xl font-bold text-lg min-w-[140px] transition-all border
-                    ${currentStep === 0 
-                        ? 'bg-zinc-900 text-zinc-600 border-zinc-800 cursor-not-allowed' 
-                        : 'bg-zinc-800 text-white border-zinc-700 hover:bg-red-950/30 hover:border-red-500/80 hover:text-red-100'
-                    }`}
-            >
-                이전문제
-            </button>
-
-            <button 
-                onClick={handleSkip}
-                className="px-8 py-3 rounded-xl bg-zinc-800 text-zinc-300 font-bold text-lg min-w-[140px] hover:bg-red-950/30 hover:text-red-100 transition-all border border-zinc-700 hover:border-red-500/80"
-            >
-                모르겠어요
-            </button>
-
-            <button 
-                onClick={handleNext}
-                className="px-8 py-3 rounded-xl bg-red-600 text-white font-bold text-lg min-w-[140px] hover:bg-red-500 transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] border border-red-600"
-            >
-                {currentStep === QUESTIONS.length - 1 ? '종료하기' : '다음문제'}
-            </button>
+        <div className="flex-shrink-0 px-6 pb-6 pt-2 flex justify-center gap-4">
+            <button onClick={handlePrev} disabled={currentStep === 0} className={`px-8 py-3 rounded-xl font-bold text-lg flex-1 transition-all border ${currentStep === 0 ? 'bg-zinc-900 text-zinc-600 border-zinc-800 cursor-not-allowed' : 'bg-zinc-800 text-white border-zinc-700 hover:bg-red-950/30 hover:border-red-500/80 hover:text-red-100'}`}>이전문제</button>
+            <button onClick={handleSkip} className="px-8 py-3 rounded-xl bg-zinc-800 text-zinc-300 font-bold text-lg flex-1 hover:bg-red-950/30 hover:text-red-100 transition-all border border-zinc-700 hover:border-red-500/80">모르겠어요</button>
+            <button onClick={handleNext} className="px-8 py-3 rounded-xl bg-red-600 text-white font-bold text-lg flex-1 hover:bg-red-500 transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] border border-red-600">{currentStep === QUESTIONS.length - 1 ? '종료하기' : '다음문제'}</button>
         </div>
       </div>
 
-
-      {/* ================= 우측 사이드바 (분할형) ================= */}
-      <div className="w-96 flex bg-[#121212] border-l border-white/5">
-          
-          {/* 1. 질문 리스트 영역 */}
+      {/* 우측 사이드바 */}
+      <div className="w-80 flex bg-[#121212] border-l border-white/5">
           <div className="flex-1 flex flex-col p-6 overflow-hidden">
-              <h2 className="text-xl font-bold mb-6 text-white flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-red-500" />
-                  진행률
-              </h2>
-              
+              <h2 className="text-lg font-bold mb-6 text-white flex items-center gap-2"><Activity className="w-5 h-5 text-red-500" />면접 진행 상황</h2>
               <div className="flex-1 overflow-y-auto space-y-6 custom-scrollbar pr-2">
                   {QUESTIONS.map((q, idx) => {
                       const status = qStatuses[idx];
                       const isCurrent = status === 'current';
-                      
-                      let statusText = "답을 기다리는 중";
-                      let titleColor = "text-zinc-500"; 
-                      let textColor = "text-zinc-600";
-                      let bulletColor = "bg-zinc-700";
+                      let statusText = "대기 중";
+                      let titleColor = "text-zinc-600"; 
+                      let textColor = "text-zinc-700";
+                      let bulletColor = "bg-zinc-800";
                       
                       if (status === 'completed') {
-                          statusText = "대답완료";
-                          titleColor = "text-zinc-600 line-through";
-                          textColor = "text-zinc-700";
-                          bulletColor = "bg-zinc-800";
+                          statusText = "답변 완료";
+                          titleColor = "text-zinc-500 line-through decoration-zinc-700";
+                          textColor = "text-zinc-600";
+                          bulletColor = "bg-zinc-700";
                       } else if (isCurrent) {
-                          statusText = "답변 녹음 중...";
+                          statusText = "답변 중...";
                           titleColor = "text-red-400"; 
                           textColor = "text-red-300";
                           bulletColor = "bg-red-500 animate-pulse";
                       } else if (status === 'skipped') {
                           statusText = "건너뜀";
+                          titleColor = "text-zinc-500";
                           textColor = "text-zinc-600";
                       }
 
                       return (
-                          <div key={q.id} className="flex flex-col gap-1">
-                              <p className={`text-base font-bold leading-snug transition-colors ${titleColor}`}>
-                                  {isCurrent && <span className="text-red-500 mr-1">(현재)</span>}
-                                  {idx + 1}. {q.text}
-                              </p>
+                          <div key={q.id} className="flex flex-col gap-2">
+                              <p className={`text-sm font-bold leading-snug transition-colors ${titleColor}`}><span className="mr-1 opacity-50">Q{idx + 1}.</span> {q.text}</p>
                               <div className="flex items-center gap-2">
                                   <div className={`w-1.5 h-1.5 rounded-full transition-colors ${bulletColor}`} />
-                                  <span className={`text-xs font-bold transition-colors ${textColor}`}>
-                                      {statusText}
-                                  </span>
+                                  <span className={`text-[10px] font-bold transition-colors ${textColor}`}>{statusText}</span>
                               </div>
                           </div>
                       );
                   })}
               </div>
           </div>
-
-          {/* 2. 아이콘 툴바 영역 */}
-          <div className="w-20 border-l border-white/5 flex flex-col items-center py-6 gap-8 bg-black/20">
-              
+          <div className="w-16 border-l border-white/5 flex flex-col items-center py-6 gap-6 bg-black/20">
               <div className="flex flex-col items-center gap-1 group cursor-pointer">
-                  <CheckSquare className="w-8 h-8 text-zinc-500 group-hover:text-red-400 group-hover:scale-110 transition-all" strokeWidth={1.5} />
-                  <span className="text-[10px] font-bold text-zinc-600 group-hover:text-red-300 transition-colors">진행률</span>
+                  <div className="p-3 rounded-xl hover:bg-white/5 transition-colors group-hover:text-red-400 text-zinc-500"><CheckSquare className="w-6 h-6" strokeWidth={1.5} /></div>
+                  <span className="text-[9px] font-bold text-zinc-600 group-hover:text-red-400/80">진행</span>
               </div>
-
               <div className="flex flex-col items-center gap-1 group cursor-pointer">
-                  <FileText className="w-8 h-8 text-zinc-500 group-hover:text-red-400 group-hover:scale-110 transition-all" strokeWidth={1.5} />
-                  <span className="text-[10px] font-bold text-zinc-600 group-hover:text-red-300 transition-colors">노트</span>
+                  <div className="p-3 rounded-xl hover:bg-white/5 transition-colors group-hover:text-red-400 text-zinc-500"><FileText className="w-6 h-6" strokeWidth={1.5} /></div>
+                  <span className="text-[9px] font-bold text-zinc-600 group-hover:text-red-400/80">노트</span>
               </div>
-
               <div className="flex flex-col items-center gap-1 group cursor-pointer">
-                  <HelpCircle className="w-8 h-8 text-zinc-500 group-hover:text-red-400 group-hover:scale-110 transition-all" strokeWidth={1.5} />
-                  <span className="text-[10px] font-bold text-zinc-600 group-hover:text-red-300 transition-colors">도움말</span>
+                  <div className="p-3 rounded-xl hover:bg-white/5 transition-colors group-hover:text-red-400 text-zinc-500"><HelpCircle className="w-6 h-6" strokeWidth={1.5} /></div>
+                  <span className="text-[9px] font-bold text-zinc-600 group-hover:text-red-400/80">도움</span>
               </div>
-
               <div className="mt-auto">
-                 <div className="w-10 h-10 rounded-full border-2 border-white/10 flex items-center justify-center p-1 cursor-pointer hover:bg-zinc-800 hover:border-red-500 transition-all">
-                    <User className="w-5 h-5 text-zinc-400 group-hover:text-white" />
-                 </div>
+                 <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center p-1 cursor-pointer hover:bg-zinc-800 hover:border-red-500 transition-all"><User className="w-5 h-5 text-zinc-400 group-hover:text-white" /></div>
               </div>
-
           </div>
       </div>
-
     </div>
   );
 };

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// 컴포넌트 임포트
+// 컴포넌트 임포트 (경로 수정됨)
 import Logo from '../components/Logo';
 import MainSlider from '../components/MainSlider';
 import GlobalNavigation from '../components/GlobalNavigation';
-import Starter from '../components/Starter';
-import FrostedCard from '../components/FrostedCard'; // Slider에서 명칭 변경
+import Starter from '../components/Starter'; // ★ 경로 확인: starter-modals 폴더 내부
+import FrostedCard from '../components/FrostedCard';
 import Studylog from '../components/Studylog';
 
 const Main: React.FC = () => {
@@ -16,23 +16,23 @@ const Main: React.FC = () => {
   return (
     <div className="relative h-full w-full bg-black overflow-hidden flex flex-col">
       
-      {/* 1. 최상위 레이어드 헤더: pointer-events-none으로 배경 스크롤 방해 금지 */}
+      {/* 1. 최상위 레이어드 헤더 */}
       <header className="fixed top-0 left-0 w-full z-[150] px-12 py-10 flex justify-between items-start pointer-events-none">
         
         {/* [좌측 끝] 로고 영역 */}
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto cursor-pointer" onClick={() => navigate('/')}>
           <Logo className="text-white text-4xl" />
         </div>
 
-        {/* [우측 끝 그룹] 햄버거 버튼과 그 아래 인증 버튼 수직 정렬 */}
+        {/* [우측 끝 그룹] */}
         <div className="flex flex-col items-end gap-6 pointer-events-auto">
           
-          {/* (1층) 최상단 우측 끝: GlobalNavigation (햄버거 버튼) */}
+          {/* (1층) 햄버거 버튼 */}
           <div className="flex justify-end">
             <GlobalNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
           </div>
 
-          {/* (2층) 햄버거 버튼 바로 하단: 로그인 / 회원가입 */}
+          {/* (2층) 로그인 / 회원가입 */}
           <nav className="flex items-center gap-8 mr-2">
             <button 
               onClick={() => navigate('/login')}
@@ -50,10 +50,10 @@ const Main: React.FC = () => {
         </div>
       </header>
 
-      {/* 2. 사이드바 인터페이스 (오른쪽에서 나타남) */}
+      {/* 2. 사이드바 인터페이스 */}
       <MainSlider isOpen={isOpen} setIsOpen={setIsOpen} />
 
-      {/* 3. 메인 콘텐츠 (스냅 스크롤 섹션) */}
+      {/* 3. 메인 콘텐츠 */}
       <main className="h-full w-full overflow-y-auto snap-y snap-mandatory scrollbar-hide flex flex-col">
         
         {/* 섹션 1: 시작 화면 */}
@@ -61,7 +61,7 @@ const Main: React.FC = () => {
           <Starter />
         </section>
 
-        {/* 섹션 2: 서비스 소개 (FrostedCard 명칭 적용) */}
+        {/* 섹션 2: 서비스 소개 */}
         <section className="h-full w-full flex-shrink-0 snap-start flex items-center justify-center">
           <FrostedCard />
         </section>
