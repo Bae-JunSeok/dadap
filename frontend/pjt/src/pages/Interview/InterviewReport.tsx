@@ -1,24 +1,29 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useReactToPrint } from 'react-to-print';
 
 // 컴포넌트 임포트
 import Logo from '../../components/Header/Logo';
-import SideNavigation from '../../components/Header/SideNavigation';
 
 const InterviewReport: React.FC = () => {
   const navigate = useNavigate();
   const reportRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   
-  // 사이드바 메뉴 열림 상태
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  
+  // 사이드바 상태 관리 로직 유지
+  // const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [analysisRange, setAnalysisRange] = useState(85);
   
   const questions = Array.from({ length: 10 }, (_, i) => i + 1);
+
+  const handleDownloadPDF = useReactToPrint({
+    contentRef: reportRef,
+    documentTitle: `Interview_Report_${currentQuestion}`,
+
+  });
 
   useEffect(() => {
     const activeBtn = scrollRef.current?.querySelector(`[data-question="${currentQuestion}"]`);
@@ -32,21 +37,16 @@ const InterviewReport: React.FC = () => {
   }, [currentQuestion]);
 
   return (
-    // 1. 최상위 레이아웃: text-zinc-100으로 글씨를 밝게 설정하고 overflow-y-auto로 전체 스크롤 관리
+    // 1. 최상위 레이아웃 
     <div className="absolute inset-0 z-[50] bg-[#050505] overflow-y-auto font-sans text-zinc-100 scrollbar-hide pb-20">
       
-      {/* 2. 내비게이션 및 슬라이더 격리 컨테이너
-          - transform: translate(0,0)은 내부 fixed 요소들이 이 div를 따라가게 만들어 스크롤 시 함께 사라지게 합니다.
-          - w-full은 새로고침 시 슬라이더가 반쯤 튀어나오는 좌표 계산 오류를 방지합니다.
-      */}
+      {/* 2. 내비게이션 및 슬라이더 격리 컨테이너 */}
       <div className="relative w-full" style={{ transform: 'translate(0, 0)' }}>
-        <SideNavigation isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
-        <SideNavigation isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
-
-        {/* [중요] Spacer: GlobalNavigation의 높이만큼 공간을 차지하여 창을 줄였을 때 본문이 겹치지 않게 아래로 밀어냅니다. */}
+        
+        {/* [중요] Spacer */}
         <div className="h-24 w-full flex-shrink-0 print:hidden" />
 
-        {/* --- 상단 컨트롤 바 (기존 CSS 및 구조 100% 보존) --- */}
+        {/* --- 상단 컨트롤 바 --- */}
         <div className="max-w-4xl mx-auto my-8 px-4 flex justify-between items-center print:hidden w-full">
           <div className="flex items-center gap-6">
             <button 
@@ -55,13 +55,7 @@ const InterviewReport: React.FC = () => {
             >
               <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 메인으로
             </button>
-            
-            <button 
-              onClick={() => setIsSidebarOpen(true)}
-              className="text-zinc-500 hover:text-white transition-all"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
+
           </div>
           
           <div className="flex gap-4">
@@ -79,20 +73,20 @@ const InterviewReport: React.FC = () => {
             </button>
 
             <button 
-              onClick={() => window.print()}
+              onClick={handleDownloadPDF}            
               className="flex items-center gap-2 px-6 py-3 bg-gradient-to-br from-indigo-500/40 via-purple-500/40 to-blue-500/40 backdrop-blur-xl border border-white/20 text-white rounded-xl font-black shadow-[0_0_25px_rgba(99,102,241,0.3)] hover:shadow-[0_0_35px_rgba(168,85,247,0.5)] hover:from-indigo-500/60 hover:to-blue-500/60 transition-all active:scale-95"
-            >
+              >
               <Download className="w-5 h-5" /> PDF 저장
             </button>
           </div>
         </div>
 
-        {/* --- 리포트 본문 (기존 CSS 및 구조 100% 보존, 내부 글씨만 다시 text-slate-900 지정) --- */}
+        {/* --- 리포트 본문 (reportRef로 지정된 이 영역만 PDF에 담깁니다) --- */}
         <div 
           ref={reportRef}
-          className="max-w-4xl mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-16 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
+          className="print-root max-w-4xl mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-16 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
         >
-          {/* 로고 클릭 시 메인 이동 기능 추가 */}
+          {/* 로고 */}
           <div onClick={() => navigate('/')} className="cursor-pointer inline-block mb-8">
             <Logo className="text-slate-900" />
           </div>
@@ -130,7 +124,7 @@ const InterviewReport: React.FC = () => {
           <div className="grid grid-cols-3 gap-16">
             <div className="col-span-1">
               <div className="flex flex-col items-center">
-                <div className="w-full relative aspect-[3/4] bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
+                <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
                   <video className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700">
                     <source src="interview_sample.mp4" type="video/mp4" />
                   </video>
@@ -161,7 +155,7 @@ const InterviewReport: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-10 p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
+              <div className="mt-10 p-3 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-mono">Overall Score</p>
                 <p className="text-6xl font-black text-indigo-600 tracking-tighter">99<span className="text-xl text-indigo-300 ml-1 italic font-light">/100</span></p>
               </div>
@@ -257,10 +251,8 @@ const InterviewReport: React.FC = () => {
         </div>
       </div>
 
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
+
+
     </div>
   );
 };
