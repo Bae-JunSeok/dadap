@@ -468,14 +468,14 @@ const EnvironmentCheck: React.FC = () => {
       {isTransitioning && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
             <div className="relative">
-                <div className={`absolute inset-0 rounded-full animate-ping duration-1000 ${mode === 'real' ? 'bg-purple-500/30' : 'bg-blue-500/30'}`} />
-                <div className={`relative flex items-center justify-center w-40 h-40 rounded-full border-4 bg-black shadow-[0_0_50px_rgba(0,0,0,0.5)] ${mode === 'real' ? 'border-purple-500 shadow-purple-500/50' : 'border-blue-500 shadow-blue-500/50'}`}>
+                <div className={`absolute inset-0 rounded-full animate-ping duration-1000 ${mode === 'real' ? 'bg-red-600/30' : 'bg-blue-500/30'}`} />
+                <div className={`relative flex items-center justify-center w-40 h-40 rounded-full border-4 bg-black shadow-[0_0_50px_rgba(0,0,0,0.5)] ${mode === 'real' ? 'border-red-600 shadow-red-600/50' : 'border-blue-500 shadow-blue-500/50'}`}>
                     <span key={countdown} className="text-8xl font-black text-white animate-in zoom-in slide-in-from-bottom-5 duration-300">
                         {countdown}
                     </span>
                 </div>
             </div>
-            <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-purple-200' : 'text-blue-200'}`}>
+            <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-red-200' : 'text-blue-200'}`}>
                 {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE ROOM...'}
             </h2>
         </div>
