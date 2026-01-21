@@ -19,7 +19,7 @@ interface CategorySelectProps {
 }
 
 // 카테고리 데이터
-const CATEGORIES = [
+export const CATEGORIES = [
   { id: 'os', name: '운영체제', icon: <Cpu className="w-8 h-8" />, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30' },
   { id: 'network', name: '네트워크', icon: <Globe className="w-8 h-8" />, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30' },
   { id: 'ds', name: '자료구조/알고리즘', icon: <Layers className="w-8 h-8" />, color: 'text-pink-400', bg: 'bg-pink-400/10', border: 'border-pink-400/30' },

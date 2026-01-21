@@ -158,9 +158,9 @@ const StudyLog: React.FC = () => {
       `}</style>
 
       {/* 배경 조명 효과 */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-indigo-600/10 rounded-full blur-[160px] pointer-events-none"></div>
-      <div className="absolute bottom-0 right-0 w-[700px] h-[350px] bg-blue-600/5 rounded-full blur-[140px] pointer-events-none"></div>
+
+
+
 
       {/* [수정 포인트] max-w-5xl -> max-w-4xl (전체 너비 축소) -> 다시 6xl로 복구하여 크기 통일 */}
       <div className="relative z-10 w-full max-w-6xl flex flex-col gap-10">

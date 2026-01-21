@@ -77,8 +77,8 @@ const Starter = () => {
 
   return (
     <section className={STYLES.container}>
-      <div className={STYLES.galaxyPoint} />
-      <div className="absolute inset-0 opacity-10 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+
+
 
       {/* Hero Headline */}
       <div className="relative z-20 text-center mb-12 animate-fade-in-up">
