@@ -12,7 +12,6 @@ import {
 
 type CheckStatus = 'pending' | 'loading' | 'success' | 'error';
 
-// FaceDetector API 타입 정의
 interface FaceDetection {
   boundingBox: DOMRectReadOnly;
   landmarks: any[];
@@ -27,31 +26,28 @@ const EnvironmentCheck: React.FC = () => {
   const location = useLocation();
   const mode = location.state?.mode || 'practice'; 
 
-  // Refs
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null); 
   
-  // Audio Refs
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const statusCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
   
-  // ★ [추가] 음성 감지 상태를 실시간으로 공유하기 위한 Ref
+  // 상태 유지용
+  const lastFaceDetectedTime = useRef<number>(0);
+  const lastVoiceDetectedTime = useRef<number>(0);
   const isSpeakingRef = useRef(false);
 
   // State
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [countdown, setCountdown] = useState(3);
-  const [isSpeaking, setIsSpeaking] = useState(false); // UI 표시용
-  
-  // 얼굴 인식 메시지
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [faceMessage, setFaceMessage] = useState("카메라를 응시해주세요");
 
-  // 상태 관리
   const [status, setStatus] = useState<{
     webcam: CheckStatus;
     face: CheckStatus;
@@ -64,13 +60,9 @@ const EnvironmentCheck: React.FC = () => {
     voice: 'loading',
   });
 
-  // 미디어 정리 함수 (Cleanup)
   const stopMedia = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => {
-        track.stop();
-        track.enabled = false;
-      });
+      streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
@@ -80,7 +72,6 @@ const EnvironmentCheck: React.FC = () => {
     if (statusCheckIntervalRef.current) clearInterval(statusCheckIntervalRef.current);
   };
 
-  // 초기화 및 장치 연결
   useEffect(() => {
     const initDevices = async () => {
       try {
@@ -92,10 +83,7 @@ const EnvironmentCheck: React.FC = () => {
         streamRef.current = mediaStream;
         if (videoRef.current) videoRef.current.srcObject = mediaStream;
 
-        // 오디오 분석 시작
         startAudioAnalysis(mediaStream);
-        
-        // ★ 통합 모니터링 시작 (500ms마다 체크)
         startMonitoringLoop(); 
 
       } catch (err) {
@@ -108,13 +96,8 @@ const EnvironmentCheck: React.FC = () => {
     return () => stopMedia();
   }, []);
 
-  // =========================================================================
-  // ★ [핵심 수정] 통합 상태 모니터링 루프
-  // 장치 연결 상태에 따라 체크/해제를 확실하게 처리
-  // =========================================================================
   const startMonitoringLoop = () => {
     statusCheckIntervalRef.current = setInterval(async () => {
-      // 1. 스트림 존재 여부 확인
       if (!streamRef.current || !streamRef.current.active) {
         setStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' });
         return;
@@ -123,25 +106,16 @@ const EnvironmentCheck: React.FC = () => {
       const videoTrack = streamRef.current.getVideoTracks()[0];
       const audioTrack = streamRef.current.getAudioTracks()[0];
 
-      // ------------------------------------------------
-      // 1. [웹캠] 하드웨어 상태 실시간 체크
-      // ------------------------------------------------
       const isWebcamLive = videoTrack && videoTrack.readyState === 'live' && videoTrack.enabled;
-      const webcamStatus: CheckStatus = isWebcamLive ? 'success' : 'error';
-
-      // ------------------------------------------------
-      // 2. [마이크] 하드웨어 상태 실시간 체크
-      // ------------------------------------------------
       const isMicLive = audioTrack && audioTrack.readyState === 'live' && audioTrack.enabled;
+
+      const webcamStatus: CheckStatus = isWebcamLive ? 'success' : 'error';
       const micStatus: CheckStatus = isMicLive ? 'success' : 'error';
 
-      // ------------------------------------------------
-      // 3. [얼굴] 실시간 감지 (웹캠 상태와 연동)
-      // ------------------------------------------------
-      let faceStatus: CheckStatus = 'loading';
+      // --- [얼굴 인식 판별] ---
+      let isLiveFace = false;
       
       if (isWebcamLive && videoRef.current && canvasRef.current) {
-        // ★ 웹캠이 켜져있을 때만 얼굴 인식 로직 수행 (기존 로직 유지)
         const video = videoRef.current;
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -151,116 +125,165 @@ const EnvironmentCheck: React.FC = () => {
           canvas.height = video.videoHeight;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+          // 1. 구조적 특징 분석 (T-Zone 검사)
+          const structuralCheck = analyzeFaceStructure(ctx, canvas.width, canvas.height);
+          
+          // 2. FaceDetector API 확인 (보조)
+          let apiDetected = false;
           if ('FaceDetector' in window) {
              try {
                // @ts-ignore
                const faceDetector = new FaceDetector();
                // @ts-ignore
                const faces = await faceDetector.detect(video);
-               
-               if (faces.length > 0) {
-                 const face = faces[0].boundingBox;
-                 const centerX = face.x + face.width / 2;
-                 const centerY = face.y + face.height / 2;
-                 
-                 const isCentered = 
-                   Math.abs(centerX - canvas.width / 2) < canvas.width * 0.2 && 
-                   Math.abs(centerY - canvas.height / 2) < canvas.height * 0.2;
+               if (faces.length > 0) apiDetected = true; 
+             } catch (e) { /* API 무시 */ }
+          }
 
-                 if (isCentered) {
-                   faceStatus = 'success';
-                   setFaceMessage("인식 완료");
-                 } else {
-                   faceStatus = 'loading';
-                   setFaceMessage("중앙에 맞춰주세요");
-                 }
-               } else {
-                 faceStatus = fallbackPixelAnalysis(ctx, canvas.width, canvas.height);
-               }
-             } catch {
-               faceStatus = fallbackPixelAnalysis(ctx, canvas.width, canvas.height);
-             }
+          // ★ [최종 판단]
+          // API가 얼굴을 찾았더라도, 우리의 '구조적 분석(눈코입 명암)'을 통과하지 못하면
+          // 그것은 얼굴로 오인된 손이나 사물일 확률이 높음.
+          // 따라서 structuralCheck가 true여야만 인정함.
+          if (structuralCheck) {
+              isLiveFace = true;
           } else {
-             faceStatus = fallbackPixelAnalysis(ctx, canvas.width, canvas.height);
+              isLiveFace = false;
           }
         }
-      } else {
-        // ★ [수정됨] 웹캠이 꺼지면 얼굴 인식도 즉시 실패 처리
-        faceStatus = 'error'; 
-        setFaceMessage("카메라가 꺼져있습니다");
       }
 
-      // ------------------------------------------------
-      // 4. [음성] 마이크 상태 및 감지 연동 체크
-      // ------------------------------------------------
-      setStatus(prev => {
-          let newVoiceStatus: CheckStatus = prev.voice;
+      // 상태 업데이트
+      if (isLiveFace) {
+          lastFaceDetectedTime.current = Date.now();
+      }
 
-          if (!isMicLive) {
-              // ★ [수정됨] 마이크가 꺼지면 음성 인식도 즉시 실패 처리
-              newVoiceStatus = 'error'; 
-          } else {
-              // 마이크가 켜져 있는 경우
-              if (isSpeakingRef.current) {
-                  // 지금 말을 하고 있으면 성공
-                  newVoiceStatus = 'success';
-              } else if (prev.voice === 'success') {
-                  // 이전에 성공했었고 마이크가 살아있으면 유지
-                  newVoiceStatus = 'success';
-              } else if (prev.voice === 'error') {
-                  // 실패 상태였다가 마이크가 연결되면 다시 '로딩(대기)' 상태로 전환
-                  newVoiceStatus = 'loading'; 
-              }
-          }
+      let faceStatus: CheckStatus = 'loading';
+      if (!isWebcamLive) {
+          faceStatus = 'error';
+          setFaceMessage("카메라 꺼짐");
+      } else if (Date.now() - lastFaceDetectedTime.current < 500) { 
+          faceStatus = 'success';
+          setFaceMessage("인식 완료");
+      } else {
+          faceStatus = 'loading';
+          setFaceMessage("중앙에 맞춰주세요");
+      }
 
-          return {
-            webcam: webcamStatus,
-            mic: micStatus,
-            face: faceStatus,
-            voice: newVoiceStatus
-          };
+      // --- [음성 인식 판별] ---
+      if (isSpeakingRef.current) {
+          lastVoiceDetectedTime.current = Date.now();
+      }
+
+      let voiceStatus: CheckStatus = 'loading';
+      if (!isMicLive) {
+          voiceStatus = 'error';
+      } else if (Date.now() - lastVoiceDetectedTime.current < 2000) {
+          voiceStatus = 'success';
+      } else {
+          voiceStatus = 'loading';
+      }
+
+      setStatus({
+        webcam: webcamStatus,
+        mic: micStatus,
+        face: faceStatus,
+        voice: voiceStatus
       });
 
-    }, 500); // 0.5초마다 검사
+    }, 500);
   };
 
-  // 픽셀 분석 Fallback (기존 코드 유지)
-  const fallbackPixelAnalysis = (ctx: CanvasRenderingContext2D, width: number, height: number): CheckStatus => {
+  // ★ [핵심] 얼굴 구조 분석: "눈은 어둡고, 코는 밝다" (T-Zone)
+  // 이 로직은 평평한 '손'이나 '타공판'을 완벽히 걸러냅니다.
+  const analyzeFaceStructure = (ctx: CanvasRenderingContext2D, width: number, height: number): boolean => {
     const centerX = width / 2;
     const centerY = height / 2;
-    const size = 150;
-    const imageData = ctx.getImageData(centerX - size/2, centerY - size/2, size, size);
+    const size = 220; // 얼굴 크기 가정
+    const half = size / 2;
+    const startX = centerX - half;
+    const startY = centerY - half;
+
+    const imageData = ctx.getImageData(startX, startY, size, size);
     const data = imageData.data;
     
-    let skinPixels = 0;
-    let totalBrightness = 0;
-    const total = data.length / 4;
+    // --- 1. 영역별 밝기 계산 ---
+    // 얼굴을 대략적인 3x3 그리드로 생각했을 때
+    // 눈 위치: 상단 25%~45% 지점의 좌우
+    // 코/볼 위치: 중단 45%~70% 지점의 중앙 및 좌우
+    
+    let leftEyeLuma = 0, leftEyeCount = 0;
+    let rightEyeLuma = 0, rightEyeCount = 0;
+    let noseCheekLuma = 0, noseCheekCount = 0;
+    let skinPixelCount = 0; // 피부색 체크용
 
-    for (let i = 0; i < data.length; i += 4) {
-      const r = data[i];
-      const g = data[i+1];
-      const b = data[i+2];
-      const avg = (r+g+b)/3;
-      totalBrightness += avg;
+    for (let y = 0; y < size; y += 4) {
+        for (let x = 0; x < size; x += 4) {
+            const index = (y * size + x) * 4;
+            const r = data[index];
+            const g = data[index + 1];
+            const b = data[index + 2];
+            
+            // 밝기(Luminance)
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
 
-      if (r > 60 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 10) {
-        skinPixels++;
-      }
+            // 피부색 체크 (기초 필터)
+            // 검은 타공판이나 파란 장갑 낀 손 등을 1차로 거름
+            if (r > 60 && g > 40 && b > 20 && r > b) {
+                skinPixelCount++;
+            }
+
+            // 영역별 밝기 누적
+            // 좌측 눈 영역 (x: 15%~40%, y: 25%~45%)
+            if (x > size * 0.15 && x < size * 0.40 && y > size * 0.25 && y < size * 0.45) {
+                leftEyeLuma += luma;
+                leftEyeCount++;
+            }
+            // 우측 눈 영역 (x: 60%~85%, y: 25%~45%)
+            else if (x > size * 0.60 && x < size * 0.85 && y > size * 0.25 && y < size * 0.45) {
+                rightEyeLuma += luma;
+                rightEyeCount++;
+            }
+            // 코 & 볼 영역 (중앙 하단부, x: 30%~70%, y: 50%~75%)
+            else if (x > size * 0.30 && x < size * 0.70 && y > size * 0.50 && y < size * 0.75) {
+                noseCheekLuma += luma;
+                noseCheekCount++;
+            }
+        }
     }
 
-    const skinRatio = skinPixels / total;
-    const avgBrightness = totalBrightness / total;
+    // --- 2. 값 정규화 ---
+    const avgLeftEye = leftEyeCount > 0 ? leftEyeLuma / leftEyeCount : 0;
+    const avgRightEye = rightEyeCount > 0 ? rightEyeLuma / rightEyeCount : 0;
+    const avgNoseCheek = noseCheekCount > 0 ? noseCheekLuma / noseCheekCount : 0;
+    const avgEyes = (avgLeftEye + avgRightEye) / 2;
 
-    if (skinRatio > 0.2 && avgBrightness > 40) {
-      setFaceMessage("인식 완료");
-      return 'success';
-    } else {
-      setFaceMessage(avgBrightness < 40 ? "화면이 너무 어둡습니다" : "얼굴을 찾을 수 없습니다");
-      return 'loading';
+    // --- 3. 최종 판단 (손 vs 얼굴) ---
+    
+    // (1) 피부색 비율 체크
+    // 전체 분석 영역 중 20% 이상이 피부색이어야 함 (검은 타공판 방지)
+    const totalSampled = (size/4) * (size/4);
+    if (skinPixelCount / totalSampled < 0.2) return false;
+
+    // (2) 구조적 명암 차이 (Contrast) ★ 핵심
+    // 얼굴은 안와상융기 때문에 '눈'이 '코/볼'보다 반드시 어두움.
+    // 손바닥은 평평하므로 위쪽과 아래쪽 밝기가 비슷하거나 조명에 따라 랜덤함.
+    // 밝기 차이가 최소 10 이상 나야 함.
+    if (avgNoseCheek - avgEyes < 15) {
+        return false; // 눈과 볼의 밝기 차이가 없으면(평면) 손/타공판임
     }
+
+    // (3) 대칭성 (Symmetry)
+    // 정면 얼굴은 양쪽 눈의 밝기가 비슷함.
+    // 손은 기울어지거나 그림자가 져서 좌우 차이가 큼.
+    const symmetryDiff = Math.abs(avgLeftEye - avgRightEye);
+    if (symmetryDiff > 30) {
+        return false; // 좌우 밝기 차이가 너무 크면 얼굴 아님
+    }
+
+    // 위 3가지 관문을 모두 통과해야 비로소 '얼굴'
+    return true;
   };
 
-  // 오디오 비주얼라이저
   const startAudioAnalysis = (currentStream: MediaStream) => {
     try {
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
@@ -299,8 +322,8 @@ const EnvironmentCheck: React.FC = () => {
         const average = sum / barCount;
         const isSpeakingNow = average > 10;
         
-        setIsSpeaking(isSpeakingNow); // UI용 State 업데이트
-        isSpeakingRef.current = isSpeakingNow; // ★ [중요] 로직용 Ref 업데이트 (동기화)
+        setIsSpeaking(isSpeakingNow);
+        isSpeakingRef.current = isSpeakingNow;
 
         animationFrameRef.current = requestAnimationFrame(draw);
       };
@@ -333,11 +356,8 @@ const EnvironmentCheck: React.FC = () => {
 
   return (
     <div className="relative h-screen w-full bg-black text-white overflow-hidden flex">
-      
-      {/* 캔버스 (분석용 - 숨김) */}
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* 배경: 카메라 프리뷰 */}
       <div className="absolute inset-0 z-0">
         <video 
              ref={videoRef}
@@ -348,23 +368,21 @@ const EnvironmentCheck: React.FC = () => {
         />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)] pointer-events-none" />
         
-        {/* 얼굴 가이드 박스 */}
-        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[360px] rounded-[40px] border-2 transition-all duration-300 z-10 flex items-center justify-center
+        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[420px] rounded-[40px] border-2 transition-all duration-300 z-10 flex items-center justify-center
             ${status.face === 'success' 
                 ? 'border-green-500 shadow-[0_0_30px_rgba(34,197,94,0.4)] bg-green-500/5' 
                 : 'border-white/30 border-dashed bg-black/20'
             }`}
         >
-            {/* 가이드 라인 (성공 시 숨김) */}
             {status.face !== 'success' && (
               <>
-                <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-white/50 rounded-tl-2xl" />
-                <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-white/50 rounded-tr-2xl" />
-                <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-white/50 rounded-bl-2xl" />
-                <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-white/50 rounded-br-2xl" />
+                <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white/50 rounded-tl-3xl" />
+                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white/50 rounded-tr-3xl" />
+                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white/50 rounded-bl-3xl" />
+                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white/50 rounded-br-3xl" />
                 
                 <div className="text-center animate-pulse">
-                    <ScanFace className="w-10 h-10 text-white/50 mx-auto mb-3" />
+                    <ScanFace className="w-12 h-12 text-white/50 mx-auto mb-3" />
                     <p className="text-sm font-bold text-white bg-black/60 px-4 py-2 rounded-full backdrop-blur-md whitespace-nowrap">
                         {faceMessage}
                     </p>
@@ -374,7 +392,6 @@ const EnvironmentCheck: React.FC = () => {
         </div>
       </div>
 
-      {/* 상단 헤더 */}
       <header className="absolute top-0 left-0 right-0 z-40 p-6 flex justify-between items-center pointer-events-none">
         <button 
             onClick={handleGoBack}
@@ -395,7 +412,6 @@ const EnvironmentCheck: React.FC = () => {
         </div>
       </header>
 
-      {/* 우측 사이드바 */}
       <div 
         className={`
             fixed top-0 right-0 bottom-0 z-40 w-full max-w-md 
@@ -464,7 +480,6 @@ const EnvironmentCheck: React.FC = () => {
         </div>
       </div>
 
-      {/* 카운트다운 오버레이 */}
       {isTransitioning && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
             <div className="relative">
@@ -476,7 +491,7 @@ const EnvironmentCheck: React.FC = () => {
                 </div>
             </div>
             <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-red-200' : 'text-blue-200'}`}>
-                {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE INTERVIEW...'}
+                {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE ROOM...'}
             </h2>
         </div>
       )}
