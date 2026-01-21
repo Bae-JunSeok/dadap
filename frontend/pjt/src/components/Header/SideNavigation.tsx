@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, User, LogOut, Home, BookOpen, Mic, Info } from 'lucide-react'; // 아이콘 추가
+import Logo from './Logo';
 
 interface Props {
   isOpen: boolean;
@@ -54,7 +55,7 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
       >
         {/* 사이드바 헤더 */}
         <div className="flex items-center justify-between p-10 border-b border-white/5 bg-white/[0.01]">
-          <h2 onClick={() => handleNav('/')} className="text-3xl font-black italic text-white cursor-pointer uppercase tracking-tighter hover:text-indigo-400 transition-colors drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">DADAP</h2>
+          <Logo />
           <button onClick={() => setIsOpen(false)} className="text-white/40 hover:text-white transition-colors bg-white/5 p-2 rounded-full hover:bg-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.2)]"><X size={20} /></button>
         </div>
 
