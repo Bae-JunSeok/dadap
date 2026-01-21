@@ -10,9 +10,14 @@ const Main: React.FC = () => {
     // MainLayout의 Outlet 위치에 렌더링되므로 fixed 요소 없이 본문 구조만 유지
     <div className="w-full bg-black flex flex-col snap-y snap-mandatory min-h-screen overflow-y-auto">
       
-      {/* 섹션 1: Starter (히어로 섹션) */}
-      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center relative">
-        <Starter />
+      {/* 섹션 1: Starter & Studylog (히어로 섹션) */}
+      <section className="min-h-screen w-full flex-shrink-0 snap-start flex flex-row items-center justify-center relative p-4 gap-4">
+        <div className="w-1/2 flex items-center justify-center">
+          <Starter />
+        </div>
+        <div className="w-1/2 flex items-center justify-center">
+          <Studylog />
+        </div>
       </section>
 
       {/* 섹션 2: FrostedCard (3D 아카이브) */}
@@ -20,13 +25,6 @@ const Main: React.FC = () => {
         <FrostedCard />
       </section>
 
-      {/* 섹션 3: Studylog (학습 로그) */}
-      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center">
-        <Studylog />
-      </section>
-
     </div>
   );
 };
-
-export default Main;

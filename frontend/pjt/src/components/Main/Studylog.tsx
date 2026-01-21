@@ -96,7 +96,7 @@ const StudyLog: React.FC = () => {
 
   return (
     <div
-      className="relative w-full min-h-screen flex flex-col items-center py-12 px-4 overflow-hidden
+      className="relative flex flex-col items-center py-12 px-4 overflow-hidden
       bg-[#050505]
       text-white selection:bg-white/20 font-sans"
     >

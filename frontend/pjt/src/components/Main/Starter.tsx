@@ -9,7 +9,7 @@ import Step3Final from '../starter-modals/Step3Final';
 import CSCategorySelect from '../starter-modals/CategorySelect';
 
 const STYLES = {
-  container: "relative flex flex-col items-center justify-center w-full h-full bg-[#050505] text-white font-sans overflow-hidden",
+  container: "relative flex flex-col items-center justify-center bg-[#050505] text-white font-sans overflow-hidden",
   galaxyPoint: "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none",
   cardWrapper: "relative z-10 grid w-full max-w-7xl mx-auto grid-cols-1 md:grid-cols-3 gap-8 px-8",
   cardBase: `
