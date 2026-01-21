@@ -3,7 +3,6 @@ import React from 'react';
 import Starter from '../components/Main/Starter';
 import FrostedCard from '../components/Main/FrostedCard';
 import Studylog from '../components/Main/Studylog';
-import ServiceIntro from '../components/Main/ServiceIntro';
 
 const Main: React.FC = () => {
   return (

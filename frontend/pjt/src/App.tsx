@@ -5,14 +5,17 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import MainLayout from './components/Layout/MainLayout';
 import Main from './pages/Main';
 import Login from './pages/Login';
+import EmailLogin from './pages/EmailLogin';
 import SignUp from './pages/SignUp';
+import EmailSignUp from './pages/EmailSignUp';
 import MyPage from './pages/MyPage';
-import AboutPage from './pages/About/AboutPage'; // Import AboutPage
+import AboutPage from './pages/About/AboutPage';
 
+// 학습 커뮤니티 페이지 임포트
 import StudyList from './pages/Study/StudyList';
 import StudyDetail from './pages/Study/StudyDetail';
 
-// Interview 페이지 임포트
+// 면접 도메인 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
 import RealMode from './pages/Interview/RealMode';
 import PracticeMode from './pages/Interview/PracticeMode';
@@ -22,22 +25,33 @@ const App: React.FC = () => {
   return (
     <Router>
       <Routes>
-        {/* [핵심] MainLayout을 모든 서비스 페이지의 부모 라우트로 설정 */}
+        {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Main />} />
-          <Route path="/about" element={<AboutPage />} /> {/* Add About Route */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignUp />} />
+          <Route path="/about" element={<AboutPage />} />
+
+          {/* 로그인 도메인: 소셜 및 이메일 로그인 그룹화 */}
+          <Route path="/login">
+            <Route index element={<Login />} />
+            <Route path="email" element={<EmailLogin />} />
+          </Route>
+
+          {/* 회원가입 도메인: 소셜 및 이메일 가입 그룹화 */}
+          <Route path="/signup">
+            <Route index element={<SignUp />} />
+            <Route path="email" element={<EmailSignUp />} />
+          </Route>
+
           <Route path="/mypage" element={<MyPage />} />
         
-        {/* [수정] 학습 커뮤니티 경로 수정 */}
+          {/* 학습 커뮤니티 도메인 */}
           <Route path="/study">
             <Route index element={<Navigate to="/study/category/all" replace />} />
             <Route path="category/:category" element={<StudyList />} />
             <Route path="post/:id" element={<StudyDetail />} />
           </Route>          
 
-          {/* 면접 도메인 경로 그룹화 */}
+          {/* 면접 시스템 도메인 */}
           <Route path="/interview">
             <Route index element={<Navigate to="/interview/check" replace />} />
             <Route path="check" element={<EnvironmentCheck />} />
@@ -47,10 +61,9 @@ const App: React.FC = () => {
           </Route>
         </Route>
         
-        {/* 정의되지 않은 경로 접근 시 리다이렉트 (Layout 외부) */}
+        {/* 정의되지 않은 모든 경로는 메인으로 리다이렉트 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-
     </Router>
   );
 }
