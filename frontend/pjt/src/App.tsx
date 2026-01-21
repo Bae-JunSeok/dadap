@@ -10,6 +10,7 @@ import MyPage from './pages/MyPage';
 import AboutPage from './pages/About/AboutPage'; // Import AboutPage
 
 import StudyList from './pages/Study/StudyList';
+import StudyDetail from './pages/Study/StudyDetail';
 
 // Interview 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
@@ -29,10 +30,11 @@ const App: React.FC = () => {
           <Route path="/signup" element={<SignUp />} />
           <Route path="/mypage" element={<MyPage />} />
         
-        {/* [수정 2] 학습 커뮤니티 경로 추가 */}
+        {/* [수정] 학습 커뮤니티 경로 수정 */}
           <Route path="/study">
-            <Route index element={<StudyList />} />
-            <Route path=":category" element={<StudyList />} />
+            <Route index element={<Navigate to="/study/category/all" replace />} />
+            <Route path="category/:category" element={<StudyList />} />
+            <Route path="post/:id" element={<StudyDetail />} />
           </Route>          
 
           {/* 면접 도메인 경로 그룹화 */}
