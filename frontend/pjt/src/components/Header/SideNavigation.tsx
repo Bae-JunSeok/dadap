@@ -65,7 +65,16 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
               <div className="flex items-center gap-4 text-white/50 group-hover:text-white transition-colors">
                 <span className="text-xs font-black text-indigo-500 tracking-widest drop-shadow-[0_0_8px_rgba(99,102,241,0.5)]">{group.index}</span>
                 <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent"></div>
-                <div className="flex items-center gap-2 text-white/80">
+                <div 
+                  className="flex items-center gap-2 text-white/80 cursor-pointer"
+                  onClick={() => {
+                    if (group.title === 'STUDY') {
+                      handleNav('/study/category', 'all');
+                    } else {
+                      handleNav(group.path);
+                    }
+                  }}
+                >
                     {group.icon}
                     <span className="text-sm font-black tracking-widest uppercase text-shadow-sm">{group.title}</span>
                 </div>
@@ -74,7 +83,15 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
                 {group.items.map((item, i) => (
                   <li
                     key={i}
-                    onClick={() => handleNav(group.path)}
+                    onClick={() => {
+                      if (group.title === 'STUDY') {
+                        // STUDY의 서브메뉴일 경우 카테고리 경로로 이동
+                        handleNav('/study/category', item);
+                      } else {
+                        // 다른 메뉴는 기존 경로로 이동
+                        handleNav(group.path);
+                      }
+                    }}
                     className="text-base font-medium text-zinc-400 hover:text-white cursor-pointer transition-all flex items-center gap-3 group/item py-1 hover:translate-x-1 hover:bg-white/[0.02] rounded-r-lg pl-2"
                   >
                     <div className="w-1.5 h-1.5 rounded-full bg-zinc-700 group-hover/item:bg-indigo-500 group-hover/item:shadow-[0_0_8px_rgba(99,102,241,0.8)] transition-all" />

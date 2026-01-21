@@ -1,35 +1,48 @@
 import React from 'react';
-import { MessageCircle, Heart, Bookmark } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MessageCircle, Heart } from 'lucide-react';
 
-const PostItem: React.FC = () => {
+interface PostItemProps {
+  id: string;
+  title: string;
+  author: string;
+  date: string;
+  category: string;
+  comments: number;
+  likes: number;
+}
+
+const PostItem: React.FC<PostItemProps> = ({ id, title, author, date, category, comments, likes }) => {
   return (
-    <div className="p-8 hover:bg-zinc-50/50 transition-colors cursor-pointer group">
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <h3 className="text-xl font-bold text-zinc-900 group-hover:text-indigo-600 transition-colors mb-2">
-            HTML의 개념이란?
-          </h3>
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded-full bg-zinc-200 overflow-hidden" />
-            <span className="text-sm font-bold text-zinc-600">나무물통</span>
-            <span className="text-xs text-zinc-400 font-medium">2026.01.15</span>
+    <Link 
+      to={`/study/post/${id}`} 
+      className="block bg-zinc-900/50 border-b border-zinc-800/50 p-6 transition-all duration-300 hover:bg-zinc-900"
+    >
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+        <div className="flex-1">
+          <div className="flex items-center gap-3 mb-3">
+            <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 text-[10px] font-bold rounded-full border border-indigo-500/20 uppercase">
+              {category}
+            </span>
           </div>
+          <h3 className="text-lg font-bold text-white">
+            {title}
+          </h3>
         </div>
         
-        {/* 액션 아이콘들 */}
-        <div className="flex items-center gap-4 text-zinc-300">
-          <div className="flex items-center gap-1 hover:text-blue-500 transition-colors">
-            <MessageCircle size={18} />
-            <span className="text-xs font-bold">5</span>
+        <div className="flex items-center gap-6 text-zinc-500 text-xs font-medium mt-2 sm:mt-0 w-full sm:w-auto justify-between">
+          <div className="flex items-center gap-2">
+            <img src="/images/cat_logo.png" alt="Author" className="w-6 h-6 rounded-full bg-zinc-800" />
+            <span>{author}</span>
           </div>
-          <div className="flex items-center gap-1 hover:text-rose-500 transition-colors">
-            <Heart size={18} />
-            <span className="text-xs font-bold">12</span>
+          <span className="hidden sm:block">{date}</span>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5"><MessageCircle size={14} /> {comments}</span>
+            <span className="flex items-center gap-1.5"><Heart size={14} /> {likes}</span>
           </div>
-          <Bookmark size={18} className="hover:text-amber-500 transition-colors" />
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 
