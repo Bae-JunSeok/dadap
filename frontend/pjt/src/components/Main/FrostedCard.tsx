@@ -1,21 +1,21 @@
 import React, { useState, useMemo } from 'react';
 
 const DATA_POOL = [
-  { category: "OS", title: "MUTEX", desc: "공유 자원에 대한 접근을 제어하는 동기화 객체입니다. 오직 하나의 프로세스만 점유 가능합니다." },
-  { category: "NETWORK", title: "HTTP3", desc: "UDP 기반의 QUIC 프로토콜을 사용하여 연결 설정 시간을 단축한 차세대 통신 규격입니다." },
-  { category: "DATABASE", title: "NOSQL", desc: "비정형 데이터 처리에 최적화된 유연한 스키마를 가진 데이터베이스 시스템입니다." },
-  { category: "ALGORITHM", title: "QUICK", desc: "분할 정복 방식을 사용하는 정렬 알고리즘으로, 평균적으로 매우 뛰어난 성능을 보입니다." },
-  { category: "STRUCTURE", title: "STACK", desc: "나중에 들어온 데이터가 먼저 나가는 후입선출(LIFO) 원칙의 자료구조입니다." },
-  { category: "SECURITY", title: "OAUTH", desc: "비밀번호 노출 없이 타 서비스의 자원 접근 권한을 안전하게 위임받는 프로토콜입니다." },
+  { category: "os", title: "MUTEX", desc: "공유 자원에 대한 접근을 제어하는 동기화 객체입니다. 오직 하나의 프로세스만 점유 가능합니다." },
+  { category: "network", title: "HTTP3", desc: "UDP 기반의 QUIC 프로토콜을 사용하여 연결 설정 시간을 단축한 차세대 통신 규격입니다." },
+  { category: "db", title: "NOSQL", desc: "비정형 데이터 처리에 최적화된 유연한 스키마를 가진 데이터베이스 시스템입니다." },
+  { category: "ds", title: "QUICK", desc: "분할 정복 방식을 사용하는 정렬 알고리즘으로, 평균적으로 매우 뛰어난 성능을 보입니다." },
+  { category: "ds", title: "STACK", desc: "나중에 들어온 데이터가 먼저 나가는 후입선출(LIFO) 원칙의 자료구조입니다." },
+  { category: "os", title: "OAUTH", desc: "비밀번호 노출 없이 타 서비스의 자원 접근 권한을 안전하게 위임받는 프로토콜입니다." },
 ];
 
 const THEMES: Record<string, { main: string; dark: string; light: string }> = {
-  OS: { main: '#3b82f6', dark: '#1e40af', light: '#93c5fd' },
-  NETWORK: { main: '#ef4444', dark: '#991b1b', light: '#fca5a5' },
-  DATABASE: { main: '#10b981', dark: '#065f46', light: '#6ee7b7' },
-  ALGORITHM: { main: '#f59e0b', dark: '#92400e', light: '#fcd34d' },
-  STRUCTURE: { main: '#8b5cf6', dark: '#5b21b6', light: '#c4b5fd' },
-  SECURITY: { main: '#6366f1', dark: '#3730a3', light: '#a5b4fc' },
+  os: { main: '#60A5FA', dark: '#1E40AF', light: '#93C5FD' }, // blue-400, blue-800, blue-200
+  network: { main: '#C084FC', dark: '#6B21A8', light: '#E9D5FF' }, // purple-400, purple-800, purple-200
+  ds: { main: '#F472B6', dark: '#9D174D', light: '#FBCFE8' }, // pink-400, pink-800, pink-200
+  db: { main: '#FACC15', dark: '#A16207', light: '#FEF08A' }, // yellow-400, yellow-800, yellow-200
+  // backend, frontend, security는 DATA_POOL에 없으므로 일단 제외
+  // Security는 os로 통합되었으므로, 여기서 'security' 테마는 제거
 };
 
 const Premium3DArchive: React.FC = () => {
@@ -30,8 +30,8 @@ const Premium3DArchive: React.FC = () => {
   return (
     <div className="h-full w-full bg-[#050505] text-white overflow-hidden flex flex-col font-sans selection:bg-white/20 relative">
       {/* Background Effects */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none" />
+
+
       
       {/* Header Section */}
       <div className="relative z-20 text-center pt-24 mb-[-40px] pointer-events-none">
@@ -65,7 +65,7 @@ const Premium3DArchive: React.FC = () => {
       <main className="flex-1 flex items-center pl-[25vw] [perspective:4000px]">
         <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''}`}>
           {displayItems.map((item, index) => {
-            const theme = THEMES[item.category] || THEMES.OS;
+            const theme = THEMES[item.category] || THEMES.os;
             
             return (
               <div
@@ -89,12 +89,12 @@ const Premium3DArchive: React.FC = () => {
                   <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
                 </div>
 
-                {/* 2. 내부 종이 (제목: 가독성 중심 우측 정렬) */}
-                <div className="absolute inset-x-5 bottom-5 h-[200px] bg-[#fdfdfd] rounded-lg shadow-2xl 
+                {/* 2. 내부 종이 (제목: 가독성 중심 우측 정렬) - 글래스모피즘 효과 재적용 */}
+                <div className="absolute inset-x-5 bottom-5 h-[200px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl 
                                 flex flex-col items-end justify-center p-10 transition-all duration-500 ease-out
-                                [transform:translateZ(25px)] group-hover:-translate-y-44 z-[2] border-b-[6px] border-black/5">
-                  <span className="text-gray-400 text-[9px] font-bold uppercase mb-4 tracking-[0.3em] border-b border-gray-100 pb-1">Verified Document</span>
-                  <h3 className="readable-overlap text-black text-6xl font-black italic leading-none text-right transition-all group-hover:scale-105">
+                                [transform:translateZ(25px)] group-hover:-translate-y-44 z-[2] border-b border-white/20">
+                  <span className="text-white/60 text-[9px] font-bold uppercase mb-4 tracking-[0.3em] border-b border-white/10 pb-1">Verified Document</span>
+                  <h3 className="readable-overlap text-white text-6xl font-black italic leading-none text-right transition-all group-hover:scale-105">
                     {item.title}
                   </h3>
                 </div>
@@ -124,22 +124,24 @@ const Premium3DArchive: React.FC = () => {
 
       {/* 상세 모달 */}
       {selected && (
-        <div className="fixed inset-0 z-[10000] bg-black/95 backdrop-blur-3xl flex justify-center items-center p-6 animate-in fade-in duration-300"
+        <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xl flex justify-center items-center p-6 animate-in fade-in duration-300"
              onClick={() => setSelected(null)}>
-          <div className="bg-white text-black w-full max-w-2xl rounded-[40px] shadow-2xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out"
+          <div className="bg-white/[0.08] backdrop-blur-2xl text-white w-full max-w-2xl rounded-3xl shadow-3xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out border border-white/10"
                onClick={e => e.stopPropagation()}>
             <div className="h-4" style={{ backgroundColor: THEMES[selected.category].main }} />
             <div className="p-16">
               <div className="flex justify-between items-start mb-12">
                 <div className="space-y-2">
-                  <span className="text-xs font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-full uppercase tracking-widest">{selected.category}</span>
+                  <span className="text-xs font-black text-blue-300 bg-blue-500/20 px-3 py-1 rounded-full uppercase tracking-widest border border-blue-400/30">{selected.category}</span>
                   <h2 className="text-7xl font-black italic tracking-tighter leading-none">{selected.title}</h2>
                 </div>
-                <button onClick={() => setSelected(null)} className="text-4xl font-light hover:rotate-90 transition-transform p-2">&times;</button>
+                <button onClick={() => setSelected(null)} className="text-4xl font-light text-white/60 hover:text-white transition-transform p-2">&times;</button>
               </div>
-              <p className="text-2xl font-medium leading-[1.6] text-gray-600 border-t border-gray-100 pt-10">
-                {selected.desc}
-              </p>
+              <div className="max-h-[300px] overflow-y-auto custom-scrollbar border-t border-white/10 pt-10 pr-2">
+                <p className="text-lg font-medium leading-[1.6] text-zinc-300">
+                  {selected.desc}
+                </p>
+              </div>
               <div className="mt-12 flex justify-between items-center text-[10px] font-bold text-gray-300 tracking-[0.2em] uppercase">
                 <span>Access Granted: 2026-01-18</span>
                 <span>Archive Security: High</span>
