@@ -74,6 +74,7 @@ const StudyLog: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [pulsedId, setPulsedId] = useState<string | null>(null);
   const [mousePos, setMousePos] = useState({ x: -9999, y: -9999 });
+  const [showMonthPicker, setShowMonthPicker] = useState<boolean>(false); // 달력 팝업 상태 추가
   const userName = 'Cristiano Ronaldo';
 
   const formatDate = (date: Date) => {
@@ -104,27 +105,44 @@ const StudyLog: React.FC = () => {
     return days;
   }, [selectedDate]);
 
+  const monthCalendarDays = useMemo(() => {
+    const year = selectedDate.getFullYear();
+    const month = selectedDate.getMonth();
+    const firstDayOfMonth = new Date(year, month, 1).getDay();
+    const numDaysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const days: (Date | null)[] = [];
+    for (let i = 0; i < firstDayOfMonth; i++) {
+      days.push(null);
+    }
+    for (let i = 1; i <= numDaysInMonth; i++) {
+      days.push(new Date(year, month, i));
+    }
+    return days;
+  }, [selectedDate]);
+
   return (
     <div
-      className="relative flex flex-col items-center py-12 px-4 overflow-hidden
+      className="relative flex flex-col overflow-hidden h-full w-full px-6
       bg-[#050505]
       text-white selection:bg-white/20 font-sans"
     >
       <style>{`
         /* [Logic 1] Visual Effects */
         .obsidian-card {
-          background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
-          backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.06);
-          box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 18px 40px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-          transition: all 0.35s ease;
+          background: rgba(255, 255, 255, 0.12);
+          backdrop-filter: blur(60px);
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          box-shadow: none;
+          border-radius: 3rem; /* rounded-3xl */
+          transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
           position: relative;
           overflow: hidden;
         }
         .obsidian-card:hover {
-          background: rgba(255, 255, 255, 0.03);
-          transform: translateY(-4px) scale(1.01);
-          box-shadow: 0 0 30px -20px rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.5);
+          transform: translateY(-8px);
+          box-shadow: none;
         }
         .neon-btn { position: relative; background: transparent; transition: all 0.25s ease; }
         .neon-btn.active {
@@ -169,10 +187,10 @@ const StudyLog: React.FC = () => {
 
       {/* 배경 조명 효과 */}
 
-      <div className="relative z-10 w-full max-w-6xl flex flex-col gap-10">
+      <div className="relative z-10 w-full flex flex-col gap-6">
         
         {/* --- Header --- */}
-        <header className="flex flex-col md:flex-row justify-between items-end border-b border-white/5 pb-6">
+        <header className="flex flex-col items-start border-b border-white/5 pb-6">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
@@ -181,25 +199,31 @@ const StudyLog: React.FC = () => {
               Archive
             </h1>
             <p className="text-white/40 text-sm">Welcome back, <span className="text-white font-semibold">{userName}</span>. Logic modules ready.</p>
-          </div>
 
-          <div className="flex gap-4">
-            <div className="obsidian-card px-5 py-3 rounded-xl flex flex-col items-end min-w-[120px]">
-              <span className="text-[10px] text-white/40 font-mono uppercase mb-1">Avg Score</span>
-              <span className="text-2xl font-bold text-indigo-400 font-mono">{averageScore > 0 ? averageScore : '--'}</span>
-            </div>
-            <div className="obsidian-card px-5 py-3 rounded-xl flex flex-col items-end min-w-[120px]">
-              <span className="text-[10px] text-white/40 font-mono uppercase mb-1">Tasks</span>
-              <span className="text-2xl font-bold text-white">{currentLogs.length}</span>
+            {/* Avg Score / Tasks 카드 */}
+            <div className="flex gap-2 mt-4">
+              <div className="obsidian-card px-3 py-1 rounded-3xl flex flex-col items-center justify-center min-w-[90px]">
+                <span className="text-lg font-bold text-indigo-400 font-mono">{averageScore > 0 ? averageScore : '--'}</span>
+                <span className="text-[9px] text-white/40 font-mono uppercase">Avg Score</span>
+              </div>
+              <div className="obsidian-card px-3 py-1 rounded-3xl flex flex-col items-center justify-center min-w-[90px]">
+                <span className="text-lg font-bold text-white">{currentLogs.length}</span>
+                <span className="text-[9px] text-white/40 font-mono uppercase">Tasks</span>
+              </div>
             </div>
           </div>
         </header>
 
         {/* --- Calendar Section --- */}
-        <section className="w-full space-y-6">
+        <section className="w-full space-y-2 relative">
           <div className="flex justify-between items-center px-2">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/60"><CalendarIcon size={22} /></div>
+              <div 
+                className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/60 cursor-pointer hover:bg-white/10 transition-colors"
+                onClick={() => setShowMonthPicker(!showMonthPicker)}
+              >
+                <CalendarIcon size={22} />
+              </div>
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-wide">{selectedDate.toLocaleString('default', { month: 'long' })}</h2>
                 <span className="text-white/30 font-mono text-sm tracking-widest">// {selectedDate.getFullYear()} SEASON</span>
@@ -211,6 +235,71 @@ const StudyLog: React.FC = () => {
               <button onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate() + 1); setSelectedDate(d); }} className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 hover:bg-white/10 hover:border-white/30 transition-all text-white/60 hover:text-white active:scale-95"><ChevronRight size={18} /></button>
             </div>
           </div>
+
+          {/* 월 선택기 팝업 (플로팅) */}
+          {showMonthPicker && (
+            <div 
+              className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-zinc-950/80 backdrop-blur-lg border border-white/20 p-6 rounded-3xl shadow-xl w-80"
+            >
+              <div className="flex justify-between items-center mb-4">
+                <button 
+                  onClick={() => {
+                    const d = new Date(selectedDate);
+                    d.setMonth(d.getMonth() - 1);
+                    setSelectedDate(d);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/10 transition-all text-white/60 hover:text-white active:scale-95"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <h3 className="text-lg font-bold text-white tracking-wide">
+                  {selectedDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                </h3>
+                <button 
+                  onClick={() => {
+                    const d = new Date(selectedDate);
+                    d.setMonth(d.getMonth() + 1);
+                    setSelectedDate(d);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/10 transition-all text-white/60 hover:text-white active:scale-95"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-2 text-center text-xs">
+                {['S','M','T','W','T','F','S'].map((day, index) => (
+                  <div key={index} className="text-white/40 font-bold uppercase mb-2">{day}</div>
+                ))}
+                {monthCalendarDays.map((day, index) => {
+                  if (!day) {
+                    return <div key={`empty-${index}`} className="h-8"></div>;
+                  }
+                  
+                  const isSelected = formatDate(day) === formatDate(selectedDate);
+                  const hasData = MOCK_LOGS.some((log) => log.date === formatDate(day));
+
+                  return (
+                    <button 
+                      key={day.toISOString()} 
+                      onClick={() => { 
+                        setSelectedDate(day);
+                        setShowMonthPicker(false);
+                      }}
+                      className={`relative w-8 h-8 flex items-center justify-center rounded-lg transition-all 
+                        ${isSelected ? 'bg-indigo-500 text-white shadow-md' : 'text-white/80 hover:bg-white/10'}
+                      `}
+                    >
+                      {day.getDate()}
+                      {hasData && !isSelected && (
+                        <div className="absolute bottom-1 w-1 h-1 rounded-full bg-white/50"></div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-7 gap-3">
             {calendarDays.map((date, index) => {
@@ -237,13 +326,13 @@ const StudyLog: React.FC = () => {
 
         {/* --- Log List Section --- */}
         <section className="w-full">
-          <div className="flex items-center gap-3 mb-6 px-2">
+          <div className="flex items-center gap-3 mb-4 px-2">
             <ScanLine size={18} className="text-white/60" />
             <span className="text-sm font-bold text-white/80 uppercase tracking-widest">Detected Logs <span className="ml-2 px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/5 text-xs font-mono">{currentLogs.length.toString().padStart(2, '0')}</span></span>
           </div>
 
           {currentLogs.length > 0 ? (
-            <div className="h-[500px] overflow-y-auto pr-4 custom-scrollbar">
+            <div className="h-[350px] overflow-y-auto pr-4 custom-scrollbar">
               <div className="grid grid-cols-1 gap-4 pb-4">
                 {currentLogs.map((log) => {
                   const CategoryInfo = CATEGORY_STYLE[log.category];
@@ -258,7 +347,7 @@ const StudyLog: React.FC = () => {
                       }}
                       onMouseLeave={() => setMousePos({ x: -9999, y: -9999 })}
                       onClick={() => { setPulsedId(log.id); setTimeout(() => setPulsedId(null), 600); }}
-                      className={`obsidian-card rounded-2xl p-6 group cursor-pointer ${pulsedId === log.id ? 'pulse' : ''}`}
+                      className={`obsidian-card rounded-3xl p-3 group cursor-pointer ${pulsedId === log.id ? 'pulse' : ''}`}
                     >
                       {/* Interactive Cursor Glow */}
                       <div className="cursor-glow" style={{ left: `${mousePos.x}px`, top: `${mousePos.y}px` }}></div>
@@ -266,25 +355,25 @@ const StudyLog: React.FC = () => {
                       {/* Accent Bar */}
                       <div className={`absolute left-0 top-0 bottom-0 w-[3px] ${CategoryInfo.bg.replace('/10', '')} opacity-0 group-hover:opacity-100 transition-opacity`}></div>
 
-                      <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
+                      <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-4">
                         
                         {/* Icon Block */}
-                        <div className={`relative w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center border ${CategoryInfo.border} ${CategoryInfo.bg} group-hover:bg-opacity-20 transition-all duration-300`}>
-                            <Icon size={28} className={CategoryInfo.color} />
+                        <div className={`relative w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center border ${CategoryInfo.border} ${CategoryInfo.bg} group-hover:bg-opacity-20 transition-all duration-300`}>
+                            <Icon size={24} className={CategoryInfo.color} />
                             <div className="absolute inset-0 rounded-2xl opacity-20 group-hover:opacity-40 transition-opacity" style={{ boxShadow: `inset 0 0 20px ${CategoryInfo.glow}` }}></div>
                         </div>
 
                         {/* Content Block */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
+                          <div className="flex items-center gap-2 mb-0.5">
                             <span className={`text-[10px] font-black tracking-[0.2em] uppercase px-2 py-0.5 rounded ${CategoryInfo.bg} ${CategoryInfo.color} bg-opacity-10 border ${CategoryInfo.border} border-opacity-30`}>
                               {log.category}
                             </span>
                             <span className="text-[10px] text-white/20 font-mono">ID: {log.id}</span>
                           </div>
-                          <h3 className="text-xl font-bold text-white group-hover:text-indigo-100 transition-colors truncate">{log.title}</h3>
+                          <h3 className="text-lg font-bold text-white group-hover:text-indigo-100 transition-colors truncate">{log.title}</h3>
                           
-                          <div className="flex items-center gap-4 mt-3">
+                          <div className="flex items-center gap-4 mt-2">
                             <div className="flex items-center gap-2">
                                 {log.status === 'PASS' && (<span className="text-emerald-400/80 font-bold text-xs flex items-center gap-1.5 bg-emerald-400/10 px-2 py-0.5 rounded-full"><CheckCircle2 size={12} /> PASS</span>)}
                                 {log.status === 'FAIL' && (<span className="text-rose-400/80 font-bold text-xs flex items-center gap-1.5 bg-rose-400/10 px-2 py-0.5 rounded-full"><XCircle size={12} /> FAIL</span>)}
@@ -297,7 +386,7 @@ const StudyLog: React.FC = () => {
                         <div className="flex flex-row md:flex-col items-end gap-1 md:gap-0 mt-2 md:mt-0 w-full md:w-auto justify-between md:justify-center border-t md:border-t-0 border-white/5 pt-3 md:pt-0">
                             <span className="text-[10px] text-white/20 uppercase tracking-wider block md:mb-1">Score</span>
                             <div className="flex items-baseline gap-1">
-                                <span className={`text-4xl font-mono font-black italic leading-none tracking-tighter ${log.score ? 'text-white' : 'text-white/10'} group-hover:text-white transition-colors`}>
+                                <span className={`text-3xl font-mono font-black italic leading-none tracking-tighter ${log.score ? 'text-white' : 'text-white/10'} group-hover:text-white transition-colors`}>
                                     {log.score !== null ? log.score : '--'}
                                 </span>
                                 <span className="text-xs text-white/30 font-medium hidden md:inline">pts</span>
