@@ -9,6 +9,7 @@ import com.example.dapdap.interview.repository.InterviewTurnRepository;
 import com.example.dapdap.question.entity.Category;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.CategoryRepository;
+import com.example.dapdap.question.repository.QuestionRepository;
 import com.example.dapdap.users.entity.User;
 import com.example.dapdap.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class InterviewService {
     private final UserRepository userRepository;
 
     private final CategoryRepository categoryRepository;
-    private final com.example.dapdap.questions.repository.QuestionRepository questionRepository;
+    private final QuestionRepository questionRepository;
 
     @Transactional
     public InterviewCreateResponse createInterview(Long userId, InterviewCreateRequest req) {

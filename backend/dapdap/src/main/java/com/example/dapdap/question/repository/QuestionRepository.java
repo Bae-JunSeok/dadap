@@ -1,6 +1,8 @@
-package com.example.dapdap.questions.repository;
+package com.example.dapdap.question.repository;
 
 import com.example.dapdap.question.entity.Question;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface QuestionRepository extends JpaRepository<Question, Long> {
+    Page<Question> findByCategory_Id(Long categoryId, Pageable pageable);
 
     // MySQL 전용: ORDER BY RAND() (MVP 용)
     @Query(value = """

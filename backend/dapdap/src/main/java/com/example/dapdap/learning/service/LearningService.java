@@ -4,8 +4,8 @@ package com.example.dapdap.learning.service;
 import com.example.dapdap.learning.dto.PageResponse;
 import com.example.dapdap.learning.dto.QuestionDetailResponse;
 import com.example.dapdap.learning.dto.QuestionListItemResponse;
-import com.example.dapdap.learning.entity.Question;
-import com.example.dapdap.learning.repository.QuestionRepository;
+import com.example.dapdap.question.entity.Question;
+import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,14 +25,14 @@ public class LearningService {
 
     public PageResponse<QuestionListItemResponse> getQuestionByCategory(Long categoryId, int page, int size){
         Sort sort = Sort.by(
-                Sort.Order.asc("questionId")
+                Sort.Order.asc("id")
         );
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Page<Question> result = (categoryId == null)
                 ? questionRepository.findAll(pageable)
-                :questionRepository.findByCategory_CategoryId(categoryId, pageable);
+                : questionRepository.findByCategory_Id(categoryId, pageable);
 
         List<QuestionListItemResponse> items = result.getContent()
                 .stream()
@@ -54,9 +54,9 @@ public class LearningService {
                         new IllegalArgumentException("Question not found: " + questionId));
 
         return new QuestionDetailResponse(
-                q.getQuestionId(),
+                q.getId(),
                 q.getDifficulty(),
-                q.getParent() == null ? null : q.getParent().getQuestionId(),
+                q.getParent() == null ? null : q.getParent().getId(),
                 q.getContent(),
                 q.getModelAnswer()
         );
@@ -64,10 +64,10 @@ public class LearningService {
 
     private QuestionListItemResponse toListItem(Question q){
         return new QuestionListItemResponse(
-                q.getQuestionId(),
+                q.getId(),
                 makeTitle(q.getContent()),
                 q.getDifficulty(),
-                q.getParent() == null ? null :q.getParent().getQuestionId()
+                q.getParent() == null ? null : q.getParent().getId()
         );
     }
 
