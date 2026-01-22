@@ -33,11 +33,11 @@ const Premium3DArchive: React.FC = () => {
     <div className="h-full w-full bg-[#050505] text-white overflow-hidden flex flex-col font-sans selection:bg-white/20 relative">
       <div className="relative z-20 text-center pt-24 mb-[-40px] pointer-events-none">
         <h2 className="text-5xl md:text-7xl font-black italic tracking-tighter text-white uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] flex flex-col md:block items-center gap-2">
-          EXPLORE{' '}
-          <span className="text-white/90 drop-shadow-xl relative z-10">KNOWLEDGE</span>
+          ELEVATE YOUR DEV CAREER{' '}
+          <span className="text-white/90 drop-shadow-xl relative z-10"></span>
         </h2>
         <p className="text-zinc-500 font-bold tracking-[0.3em] uppercase mt-4 text-xs md:text-sm">
-          Curated CS Archive & Interview Data
+          엄선된 CS 지식과 면접 자료로 개발자 커리어를 한 단계 업그레이드하세요. 지금 바로 탐색해보세요!
         </p>
       </div>
 
