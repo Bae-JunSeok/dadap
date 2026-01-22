@@ -25,13 +25,14 @@ public class LearningService {
 
     public PageResponse<QuestionListItemResponse> getQuestionByCategory(Long categoryId, int page, int size){
         Sort sort = Sort.by(
-                Sort.Order.asc("parent").nullsFirst(),
                 Sort.Order.asc("questionId")
         );
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<Question> result = questionRepository.findByCategory_CategoryId(categoryId, pageable);
+        Page<Question> result = (categoryId == null)
+                ? questionRepository.findAll(pageable)
+                :questionRepository.findByCategory_CategoryId(categoryId, pageable);
 
         List<QuestionListItemResponse> items = result.getContent()
                 .stream()
