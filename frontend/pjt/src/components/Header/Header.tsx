@@ -19,13 +19,24 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
     return null;
   }
 
-  const headerClasses = `fixed top-0 left-0 w-full px-12 py-6 flex justify-between items-center z-[200] bg-black/80 backdrop-blur-lg`;
+  const headerClasses = `fixed top-0 left-0 w-full px-12 py-6 flex justify-between items-center z-[200] bg-transparent`;
   const isLoggedIn = true; // Mock Auth State: Show buttons
 
   return (
     <header className={headerClasses}>
       {/* Left: Sidebar Trigger & Logo */}
       <div className="flex items-center gap-6 pointer-events-auto">
+        {/* Header에서 햄버거 버튼 직접 렌더링 및 SideNavigation 제어 */}
+        <button 
+          onClick={() => setIsOpen(true)}
+          className="p-2 bg-white/5 border border-white/10 hover:bg-white/10 transition-all rounded-lg group pointer-events-auto backdrop-blur-md"
+        >
+          <div className="space-y-1.5">
+            <div className="w-6 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors rounded-full" />
+            <div className="w-6 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors rounded-full" />
+            <div className="w-4 h-0.5 bg-white group-hover:bg-indigo-400 transition-colors ml-auto rounded-full" />
+          </div>
+        </button>
         <SideNavigation isOpen={isOpen} setIsOpen={setIsOpen} />
         <Logo className="text-white text-3xl" />
       </div>

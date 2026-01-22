@@ -15,6 +15,7 @@ import {
   Hash,
   Code2,
 } from 'lucide-react';
+import GitHubCalendar from 'react-github-calendar'; // Added import for GitHubCalendar
 
 // --- [Logic 1] 날짜 유틸리티 ---
 const getFormattedDate = (offset = 0) => {
@@ -71,6 +72,58 @@ const generateMockLogs = (): LogData[] => [
 ];
 
 const MOCK_LOGS = generateMockLogs();
+
+// --- [Logic 3] 학습 스트릭 계산 유틸리티 ---
+const calculateCurrentStreak = (contributions: { date: string, count: number }[]): number => {
+  if (contributions.length === 0) return 0;
+
+  // Make sure contributions are sorted in descending order by date for easier processing
+  const sortedContributions = [...contributions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  let currentStreak = 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Find the most recent day with a contribution (today or yesterday)
+  let latestContributionIndex = -1;
+  for (let i = 0; i < sortedContributions.length; i++) {
+    const contributionDate = new Date(sortedContributions[i].date);
+    contributionDate.setHours(0, 0, 0, 0);
+
+    const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+    yesterday.setHours(0, 0, 0, 0);
+
+    if (sortedContributions[i].count > 0 && 
+        (contributionDate.getTime() === today.getTime() || contributionDate.getTime() === yesterday.getTime())) {
+      latestContributionIndex = i;
+      break;
+    }
+  }
+
+  if (latestContributionIndex === -1) return 0; // No recent contributions to start a streak
+
+  // Start building the streak from the latest contributing day found
+  let previousDate = new Date(sortedContributions[latestContributionIndex].date);
+  previousDate.setHours(0, 0, 0, 0);
+  currentStreak = 1;
+
+  for (let i = latestContributionIndex + 1; i < sortedContributions.length; i++) {
+    const currentDate = new Date(sortedContributions[i].date);
+    currentDate.setHours(0, 0, 0, 0);
+
+    const oneDayBeforePrevious = new Date(previousDate.getTime() - 24 * 60 * 60 * 1000);
+    oneDayBeforePrevious.setHours(0, 0, 0, 0);
+
+    if (currentDate.getTime() === oneDayBeforePrevious.getTime() && sortedContributions[i].count > 0) {
+      currentStreak++;
+      previousDate = currentDate;
+    } else if (currentDate.getTime() < oneDayBeforePrevious.getTime()) {
+      break; // Gap found, streak broken
+    }
+  }
+
+  return currentStreak;
+};
 
 const StudyLog: React.FC = () => {
   // --- [Logic 1] 상태 관리 ---
@@ -131,23 +184,31 @@ const StudyLog: React.FC = () => {
       dataMap.set(log.date, currentCount + (log.score !== null ? 1 : 0));
     });
 
-    const contributions: { date: string, count: number }[] = [];
+    const contributions: { date: string, count: number, level: number }[] = [];
     const today = new Date();
-    // Get the date 364 days ago (to include today for a full year)
-    const oneYearAgo = new Date(today);
-    oneYearAgo.setDate(today.getDate() - 364); 
+    today.setHours(0, 0, 0, 0); // Normalize today to start of day
 
-    let currentDate = oneYearAgo;
+    // Get the date 6 months ago
+    const sixMonthsAgo = new Date(today);
+    sixMonthsAgo.setMonth(today.getMonth() - 6);
+    sixMonthsAgo.setHours(0, 0, 0, 0); // Normalize sixMonthsAgo to start of day
+
+    let currentDate = new Date(sixMonthsAgo); // Start from 6 months ago
     while (currentDate <= today) {
       const formattedDate = currentDate.toISOString().slice(0, 10);
       contributions.push({
         date: formattedDate,
-        count: dataMap.get(formattedDate) || 0
+        count: dataMap.get(formattedDate) || 0,
+        level: (dataMap.get(formattedDate) || 0) > 0 ? 1 : 0 // Add level for GitHubCalendar
       });
       currentDate.setDate(currentDate.getDate() + 1);
     }
     return contributions;
   }, [MOCK_LOGS]);
+
+  const currentStreak = useMemo(() => {
+    return calculateCurrentStreak(dailyContributions);
+  }, [dailyContributions]);
 
 
   return (
@@ -216,7 +277,7 @@ const StudyLog: React.FC = () => {
 
       {/* 배경 조명 효과 */}
 
-      <div className="relative z-10 w-full flex flex-col gap-6">
+      <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col gap-6">
         
         {/* --- Header --- */}
         <header className="flex flex-col items-start border-b border-white/5 pb-6">
@@ -235,7 +296,12 @@ const StudyLog: React.FC = () => {
               </div>
               <div className="obsidian-card px-3 py-1 rounded-3xl flex flex-col items-center justify-center min-w-[90px]">
                 <span className="text-lg font-bold text-white">{currentLogs.length}</span>
-                <span className="text-[9px] text-white/40 font-mono uppercase">Tasks</span>
+                <span className="text-[9px] text-white/40 font-400 uppercase">Tasks</span>
+              </div>
+              {/* Learning Streak Card */}
+              <div className="obsidian-card px-3 py-1 rounded-3xl flex flex-col items-center justify-center min-w-[90px]">
+                <span className="text-lg font-bold text-emerald-400 font-mono">{currentStreak}</span>
+                <span className="text-[9px] text-white/40 font-mono uppercase">Streak</span>
               </div>
             </div>
           </div>
@@ -347,13 +413,38 @@ const StudyLog: React.FC = () => {
 
                 </button>
               );
-
-
-
-
-        {/* --- Log List Section --- */}
-        <section className="w-full">
-          <div className="flex items-center gap-3 mb-4 px-2">
+            })}
+          </div>
+                </section>
+        
+        
+                {/* --- 잔디심기 Section (Contribution Graph) --- */}
+                <section className="w-full space-y-2 relative">
+                  <div className="flex items-center gap-3 mb-4 px-2">
+                    <ScanLine size={18} className="text-white/60" />
+                    <span className="text-sm font-bold text-white/80 uppercase tracking-widest">
+                      Contribution Graph
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-3xl w-full flex items-center justify-center">
+                    <GitHubCalendar
+                      username="user" // Placeholder, actual data is passed via `data` prop
+                      data={dailyContributions}
+                      colorScheme="dark"
+                                    blockSize={10}
+                                    blockMargin={2}                      fontSize={12}
+                      showWeekdayLabels
+                      weekStart={0} // Sunday
+                                    theme={{
+                                      light: ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'], // Keep light theme as default GitHub green for contrast or potential light mode
+                                      dark: ['#161b22', '#312e81', '#4338ca', '#6366f1', '#818cf8'], // Indigo shades for dark theme
+                                    }}                    />
+                  </div>
+                </section>
+        
+        
+                {/* --- Log List Section --- */}
+                <section className="w-full">          <div className="flex items-center gap-3 mb-4 px-2">
             <ScanLine size={18} className="text-white/60" />
             <span className="text-sm font-bold text-white/80 uppercase tracking-widest">Detected Logs <span className="ml-2 px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/5 text-xs font-mono">{currentLogs.length.toString().padStart(2, '0')}</span></span>
           </div>
