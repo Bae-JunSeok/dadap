@@ -59,11 +59,11 @@ const Starter = () => {
 
       {/* 헤드라인 */}
       <div className="relative z-20 text-center mb-4 animate-fade-in-up">
-        <h1 className="text-5xl md:text-6xl font-black italic tracking-tighter text-white mb-4 drop-shadow-[0_0_40px_rgba(255,255,255,0.4)]">
-          ELEVATE YOUR <br /><span className="opacity-40">DEV CAREER</span>
+        <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white mb-4">
+          AI와 함께, 당신의 커리어를 완성하세요 <br /><span className="opacity-40"></span>
         </h1>
         <p className="text-zinc-500 text-xs md:text-sm font-bold tracking-[0.5em] uppercase">
-          Precision AI Interview Architecture
+          인공지능이 분석하는 맞춤형 면접 솔루션
         </p>
       </div>
 
