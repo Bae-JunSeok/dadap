@@ -284,7 +284,7 @@ const StudyLog: React.FC = () => {
           <div className="flex flex-col gap-3">
 
             <h1 className="text-5xl font-black tracking-tight text-white flex items-center gap-3">
-              스트릭
+              STREAK
             </h1>
             <p className="text-white/40 text-sm">Welcome back, <span className="text-white font-semibold">{userName}</span>. Logic modules ready.</p>
 
