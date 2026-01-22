@@ -44,21 +44,27 @@ const CATEGORY_STYLE = {
   DS: { icon: Code2, color: 'text-rose-400', glow: 'rgba(251, 113, 133, 0.5)', bg: 'bg-rose-500/10', border: 'border-rose-500/20' },
 };
 
-// --- [Logic 2 + 1] 목업 데이터 (22일에 8개 집중 배치) ---
+// --- [Logic 2 + 1] 목업 데이터 (날짜 분산 배치) ---
 const generateMockLogs = (): LogData[] => [
-  // [22일 (오늘)] - 데이터 8개 (스크롤 테스트용)
+  // [오늘] 2개
   { id: '1', title: 'Virtual Memory & Paging', category: 'OS', date: getFormattedDate(0), score: 92, status: 'PASS' },
   { id: '2', title: 'TCP/IP 3-Way Handshake', category: 'NETWORK', date: getFormattedDate(0), score: 85, status: 'PASS' },
-  { id: '3', title: 'B-Tree Index Strategy', category: 'DATABASE', date: getFormattedDate(0), score: 45, status: 'FAIL' },
-  { id: '4', title: 'Dijkstra Algorithm', category: 'ALGORITHM', date: getFormattedDate(0), score: null, status: 'PENDING' },
-  { id: '5', title: 'Process Scheduling', category: 'OS', date: getFormattedDate(0), score: 88, status: 'PASS' },
-  { id: '6', title: 'Normalization Forms', category: 'DATABASE', date: getFormattedDate(0), score: 96, status: 'PASS' },
-  { id: '7', title: 'Graph Traversal (DFS/BFS)', category: 'ALGORITHM', date: getFormattedDate(0), score: null, status: 'PENDING' },
-  { id: '8', title: 'HTTP vs HTTPS', category: 'NETWORK', date: getFormattedDate(0), score: 100, status: 'PASS' },
 
-  // [다른 요일] - 비교용 데이터 (간단하게 유지)
-  { id: '9', title: 'Red-Black Tree', category: 'DS', date: getFormattedDate(-1), score: 70, status: 'PASS' }, // 어제
-  { id: '10', title: 'Docker Containerization', category: 'OS', date: getFormattedDate(1), score: null, status: 'PENDING' }, // 내일
+  // [어제] 2개
+  { id: '3', title: 'B-Tree Index Strategy', category: 'DATABASE', date: getFormattedDate(-1), score: 45, status: 'FAIL' },
+  { id: '4', title: 'Dijkstra Algorithm', category: 'ALGORITHM', date: getFormattedDate(-1), score: null, status: 'PENDING' },
+
+  // [내일] 1개
+  { id: '5', title: 'Process Scheduling', category: 'OS', date: getFormattedDate(1), score: 88, status: 'PASS' },
+
+  // [2일 뒤] 1개
+  { id: '6', title: 'Normalization Forms', category: 'DATABASE', date: getFormattedDate(2), score: 96, status: 'PASS' },
+  
+  // [3일 전] 1개
+  { id: '7', title: 'Graph Traversal (DFS/BFS)', category: 'ALGORITHM', date: getFormattedDate(-3), score: null, status: 'PENDING' },
+  
+  // [2일 전] 1개
+  { id: '8', title: 'HTTP vs HTTPS', category: 'NETWORK', date: getFormattedDate(-2), score: 100, status: 'PASS' },
 ];
 
 const MOCK_LOGS = generateMockLogs();
@@ -216,7 +222,7 @@ const StudyLog: React.FC = () => {
                   <span className={`text-[10px] font-bold uppercase tracking-widest mb-1.5 transition-colors ${isSelected ? 'text-white/60' : 'text-white/30 group-hover:text-white/60'}`}>{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()]}</span>
                   <span className={`day-num text-2xl font-mono font-bold transition-all ${isSelected ? 'scale-110 text-white' : 'text-white/70 group-hover:text-white'}`}>{date.getDate()}</span>
                   
-                  {/* 점이 없어도 공간을 차지하도록 유지 (투명 div) */}
+                  {/* 점이 없어도 공간을 차지하도록 수정 (투명한 div 렌더링) */}
                   <div className={`mt-3 h-1 rounded-full transition-all duration-300 ${
                     hasData 
                       ? (isSelected ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)] w-5' : 'bg-white/20 group-hover:bg-white/50 w-1') 
