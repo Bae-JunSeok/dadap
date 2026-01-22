@@ -16,18 +16,9 @@ import java.time.LocalDateTime;
 @Table(
         name = "users",
         uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_users_email",
-                        columnNames = "email"
-                ),
-                @UniqueConstraint(
-                        name = "uk_users_nickname",
-                        columnNames = "nickname"
-                ),
-                @UniqueConstraint(
-                        name = "uk_users_social",
-                        columnNames = {"social_type", "social_id"}
-                )
+                @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
+                @UniqueConstraint(name = "uk_users_nickname", columnNames = "nickname"),
+                @UniqueConstraint(name = "uk_users_social", columnNames = {"social_type", "social_id"})
         }
 )
 @Getter
@@ -38,6 +29,7 @@ public class User extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_id")
     private Long id;
 
     @Column(nullable = true, length = 100)
@@ -60,11 +52,11 @@ public class User extends BaseTimeEntity {
     @Column(name = "social_type", length = 20)
     private String socialType;
 
-    @Column(name = "social_id", length = 100)
+    @Column(name = "social_id", length = 255)
     private String socialId;
 
-    @Column(name = "profile_image_url", length = 255)
-    private String profileImageUrl;
+    @Column(name = "profile_url", length = 500)
+    private String profileUrl;
 
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;

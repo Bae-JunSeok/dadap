@@ -19,55 +19,42 @@ repositories {
 }
 
 dependencies {
-    // =========================
-    // Spring Web / Validation
-    // =========================
+    // Web / Validation
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-    // =========================
-    // Spring Security
-    // =========================
+    // Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
 
-    // =========================
-    // JPA (Hibernate)
-    // =========================
+    // JPA
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
-    // =========================
-    // MySQL Driver
-    // =========================
+    // MySQL
     runtimeOnly 'com.mysql:mysql-connector-j'
 
-    // =========================
-    // JWT (jjwt)
-    // =========================
+    // JWT
     implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
 
-    // =========================
-    // Mail (Gmail / Naver SMTP)
-    // =========================
+    // Mail
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // =========================
-    // Configuration Properties (권장)
-    // =========================
+    // AWS S3 (Presigned URL)
+    implementation platform('software.amazon.awssdk:bom:2.25.66')
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:s3-presigner'
+
+    // Config Properties
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
-    // =========================
     // Lombok
-    // =========================
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
 
-    // =========================
     // Test
-    // =========================
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
