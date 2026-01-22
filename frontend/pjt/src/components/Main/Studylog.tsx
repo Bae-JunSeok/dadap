@@ -44,17 +44,21 @@ const CATEGORY_STYLE = {
   DS: { icon: Code2, color: 'text-rose-400', glow: 'rgba(251, 113, 133, 0.5)', bg: 'bg-rose-500/10', border: 'border-rose-500/20' },
 };
 
-// --- [Logic 2 + 1] 목업 데이터 ---
+// --- [Logic 2 + 1] 목업 데이터 (22일에 8개 집중 배치) ---
 const generateMockLogs = (): LogData[] => [
+  // [22일 (오늘)] - 데이터 8개 (스크롤 테스트용)
   { id: '1', title: 'Virtual Memory & Paging', category: 'OS', date: getFormattedDate(0), score: 92, status: 'PASS' },
   { id: '2', title: 'TCP/IP 3-Way Handshake', category: 'NETWORK', date: getFormattedDate(0), score: 85, status: 'PASS' },
   { id: '3', title: 'B-Tree Index Strategy', category: 'DATABASE', date: getFormattedDate(0), score: 45, status: 'FAIL' },
   { id: '4', title: 'Dijkstra Algorithm', category: 'ALGORITHM', date: getFormattedDate(0), score: null, status: 'PENDING' },
-  // 스크롤 테스트를 위한 더미 데이터 추가
   { id: '5', title: 'Process Scheduling', category: 'OS', date: getFormattedDate(0), score: 88, status: 'PASS' },
   { id: '6', title: 'Normalization Forms', category: 'DATABASE', date: getFormattedDate(0), score: 96, status: 'PASS' },
   { id: '7', title: 'Graph Traversal (DFS/BFS)', category: 'ALGORITHM', date: getFormattedDate(0), score: null, status: 'PENDING' },
   { id: '8', title: 'HTTP vs HTTPS', category: 'NETWORK', date: getFormattedDate(0), score: 100, status: 'PASS' },
+
+  // [다른 요일] - 비교용 데이터 (간단하게 유지)
+  { id: '9', title: 'Red-Black Tree', category: 'DS', date: getFormattedDate(-1), score: 70, status: 'PASS' }, // 어제
+  { id: '10', title: 'Docker Containerization', category: 'OS', date: getFormattedDate(1), score: null, status: 'PENDING' }, // 내일
 ];
 
 const MOCK_LOGS = generateMockLogs();
@@ -159,10 +163,6 @@ const StudyLog: React.FC = () => {
 
       {/* 배경 조명 효과 */}
 
-
-
-
-      {/* [수정 포인트] max-w-5xl -> max-w-4xl (전체 너비 축소) -> 다시 6xl로 복구하여 크기 통일 */}
       <div className="relative z-10 w-full max-w-6xl flex flex-col gap-10">
         
         {/* --- Header --- */}
@@ -215,7 +215,14 @@ const StudyLog: React.FC = () => {
                 <button key={index} onClick={() => setSelectedDate(date)} className={`neon-btn relative flex flex-col items-center justify-center py-5 rounded-2xl group ${isSelected ? 'active' : 'border border-white/5 hover:bg-white/5 hover:border-white/20'}`}>
                   <span className={`text-[10px] font-bold uppercase tracking-widest mb-1.5 transition-colors ${isSelected ? 'text-white/60' : 'text-white/30 group-hover:text-white/60'}`}>{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()]}</span>
                   <span className={`day-num text-2xl font-mono font-bold transition-all ${isSelected ? 'scale-110 text-white' : 'text-white/70 group-hover:text-white'}`}>{date.getDate()}</span>
-                  {hasData && (<div className={`mt-3 rounded-full transition-all duration-300 ${isSelected ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)] w-5 h-1' : 'bg-white/20 group-hover:bg-white/50 w-1 h-1'}`}></div>)}
+                  
+                  {/* 점이 없어도 공간을 차지하도록 유지 (투명 div) */}
+                  <div className={`mt-3 h-1 rounded-full transition-all duration-300 ${
+                    hasData 
+                      ? (isSelected ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)] w-5' : 'bg-white/20 group-hover:bg-white/50 w-1') 
+                      : 'bg-transparent w-1'
+                  }`}></div>
+
                 </button>
               );
             })}
@@ -230,7 +237,6 @@ const StudyLog: React.FC = () => {
           </div>
 
           {currentLogs.length > 0 ? (
-            /* [수정 포인트] h-[600px] -> h-[500px] (리스트 높이 축소) */
             <div className="h-[500px] overflow-y-auto pr-4 custom-scrollbar">
               <div className="grid grid-cols-1 gap-4 pb-4">
                 {currentLogs.map((log) => {
@@ -304,7 +310,6 @@ const StudyLog: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* [수정 포인트] h-[400px] -> h-[300px] (빈 화면 높이도 같이 축소) */
             <div className="h-[300px] w-full flex flex-col items-center justify-center border border-dashed border-white/10 rounded-2xl bg-white/[0.02] group">
               <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500">
                 <BookOpen className="w-6 h-6 text-white/20" />
