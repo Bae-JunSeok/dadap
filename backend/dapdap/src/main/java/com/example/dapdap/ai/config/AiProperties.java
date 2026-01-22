@@ -16,4 +16,6 @@ public class AiProperties {
     private long responseTimeoutMillis = 15000;
 
     private boolean mock = false;
+
+    private String reportPath = "/report";
 }
