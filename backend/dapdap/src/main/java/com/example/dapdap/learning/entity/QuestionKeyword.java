@@ -1,5 +1,6 @@
 package com.example.dapdap.learning.entity;
 
+import com.example.dapdap.question.entity.Question;
 import jakarta.persistence.*;
 import lombok.*;
 
