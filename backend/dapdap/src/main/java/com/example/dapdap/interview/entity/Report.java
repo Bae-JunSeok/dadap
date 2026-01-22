@@ -27,8 +27,9 @@ public class Report extends BaseTimeEntity {
     @JoinColumn(name = "interview_id", nullable = false)
     private Interview interview;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status; // PENDING/RUNNING/DONE/FAILED (원하면 Enum화)
+    private ReportStatus status;
 
     @Column(name = "total_score", nullable = false)
     private int totalScore;
@@ -45,4 +46,20 @@ public class Report extends BaseTimeEntity {
 
     @Column(name = "summary_json", columnDefinition = "json")
     private String summaryJson;
+
+    public void markRunning() {
+        this.status = ReportStatus.RUNNING;
+    }
+
+    public void markDone(int totalScore, String totalFeedback, String summaryJson) {
+        this.status = ReportStatus.DONE;
+        this.totalScore = totalScore;
+        this.totalFeedback = totalFeedback;
+        this.summaryJson = summaryJson;
+    }
+
+    public void markFailed() {
+        this.status = ReportStatus.FAILED;
+    }
+
 }

@@ -20,4 +20,5 @@ public interface InterviewTurnRepository extends JpaRepository<InterviewTurn, Lo
           and t.question is not null
     """)
     List<Long> findUsedQuestionIds(Long interviewId);
+
 }
