@@ -19,7 +19,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
     return null;
   }
 
-  const headerClasses = `absolute top-0 left-0 w-full px-12 py-10 flex justify-between items-center pointer-events-none z-[200]`;
+  const headerClasses = `fixed top-0 left-0 w-full px-12 py-6 flex justify-between items-center z-[200] bg-black/80 backdrop-blur-lg`;
   const isLoggedIn = true; // Mock Auth State: Show buttons
 
   return (

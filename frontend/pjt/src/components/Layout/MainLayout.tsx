@@ -24,15 +24,15 @@ const MainLayout: React.FC = () => {
         <ScrollToTop />
       </div>
 
+      <Header 
+        isOpen={isOpen} 
+        setIsOpen={setIsOpen} 
+        isChatVisible={isChatVisible} 
+        setIsChatVisible={setIsChatVisible} 
+        isInterviewPage={isInterviewPage} 
+      />
       {/* Layer 3: Main Content - flex-1과 overflow-y-auto로 해당 영역 내부에서만 스크롤 발생 */}
       <main className={`relative z-0 flex-1 overflow-y-auto scrollbar-hide ${isMainPage ? 'snap-y snap-mandatory scroll-smooth' : ''}`}>
-        <Header 
-          isOpen={isOpen} 
-          setIsOpen={setIsOpen} 
-          isChatVisible={isChatVisible} 
-          setIsChatVisible={setIsChatVisible} 
-          isInterviewPage={isInterviewPage} 
-        />
         <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
         {!isInterviewPage && (
           <div className={isMainPage ? 'snap-start' : ''}>

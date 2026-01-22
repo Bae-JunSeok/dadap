@@ -9,15 +9,15 @@ import CSCategorySelect from '../starter-modals/CategorySelect';
 
 const STYLES = {
   // 배경색 및 장식 요소 제거, 레이아웃 구조 유지
-  container: "relative flex flex-col items-center justify-center text-white font-sans overflow-hidden min-h-screen",
-  cardWrapper: "relative z-10 grid w-full max-w-7xl mx-auto grid-cols-1 md:grid-cols-3 gap-10 px-8",
+  container: "relative flex flex-col items-center text-white font-sans overflow-hidden h-full", // min-h-screen 제거, justify-center 제거
+  cardWrapper: "relative z-10 flex flex-col w-full max-w-4xl mx-auto gap-10 px-8", // grid -> flex flex-col, max-w 변경, gap 변경
   
   cardBase: `
-    group relative flex flex-col items-start justify-between p-10 h-[400px] 
+    group relative flex flex-col items-start justify-between p-8 h-auto
     transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]
-    rounded-[3rem] backdrop-blur-[60px]
+    rounded-3xl backdrop-blur-[60px]
     bg-white/[0.12] border border-white/[0.25] 
-    hover:border-white/[0.5] hover:-translate-y-4
+    hover:border-white/[0.5] hover:-translate-y-2
     appearance-none outline-none focus:outline-none select-none overflow-hidden
   `,
 };
@@ -58,16 +58,16 @@ const Starter = () => {
       {/* 배경 장식 레이어 제거됨 */}
 
       {/* 헤드라인 */}
-      <div className="relative z-20 text-center mb-16 animate-fade-in-up">
-        <h1 className="text-6xl md:text-8xl font-black italic tracking-tighter text-white mb-6 drop-shadow-[0_0_40px_rgba(255,255,255,0.4)]">
-          ELEVATE YOUR <span className="opacity-40">DEV CAREER</span>
+      <div className="relative z-20 text-center mb-4 animate-fade-in-up">
+        <h1 className="text-5xl md:text-6xl font-black italic tracking-tighter text-white mb-4 drop-shadow-[0_0_40px_rgba(255,255,255,0.4)]">
+          ELEVATE YOUR <br /><span className="opacity-40">DEV CAREER</span>
         </h1>
-        <p className="text-zinc-500 text-sm md:text-base font-bold tracking-[0.5em] uppercase">
+        <p className="text-zinc-500 text-xs md:text-sm font-bold tracking-[0.5em] uppercase">
           Precision AI Interview Architecture
         </p>
       </div>
 
-      {/* 대시보드 카드 그리드 */}
+      {/* 대시보드 카드 스택 */}
       <div className={STYLES.cardWrapper}>
         {CARD_DATA.map((card) => (
           <button 
@@ -82,29 +82,27 @@ const Starter = () => {
             <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none" />
             
             <div className="relative z-20 w-full text-left">
-              <div className="mb-6">
+              <div className="flex justify-between items-center w-full mb-4">
                 <span className={`text-[10px] font-black tracking-[0.4em] uppercase ${card.accent} px-3 py-1 rounded bg-white/10 border border-white/20`}>
                   {card.tag}
                 </span>
+                <div className="flex items-center gap-5 text-xs font-black tracking-[0.3em] text-white/70 group-hover:text-white transition-all duration-500">
+                  START
+                  <div className="w-8 h-8 rounded-full border-2 border-white/40 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500 shadow-2xl">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-              <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white leading-tight mb-5 drop-shadow-md">
+              <h2 className="text-2xl font-bold tracking-tight text-white leading-tight mb-2 drop-shadow-md">
                 {card.title}
               </h2>
-              <p className="text-zinc-200 text-base font-medium leading-relaxed group-hover:text-white transition-colors duration-500">
+              <p className="text-zinc-200 text-sm font-medium leading-relaxed group-hover:text-white transition-colors duration-500">
                 {card.desc}
               </p>
             </div>
-
-            <div className="relative z-20 flex items-center justify-between w-full mt-auto">
-              <div className="flex items-center gap-5 text-xs font-black tracking-[0.3em] text-white/70 group-hover:text-white transition-all duration-500">
-                START PROCESS
-                <div className="w-12 h-12 rounded-full border-2 border-white/40 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500 shadow-2xl">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                  </svg>
-                </div>
-              </div>
-            </div>
+            
             <div className="absolute inset-0 bg-white/[0.04] pointer-events-none" />
           </button>
         ))}
