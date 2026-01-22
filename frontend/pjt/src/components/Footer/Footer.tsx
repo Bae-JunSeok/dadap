@@ -7,7 +7,8 @@ const Footer: React.FC = () => {
 
   return (
     <footer className="w-full bg-[#050505] border-t border-white/5 py-16 px-12 relative overflow-hidden">
-
+      {/* Background Glow */}
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 relative z-10">
         
