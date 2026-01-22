@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTheme } from '../../context/ThemeContext';
 
 const CATEGORY_COLOR_MAP: Record<string, { name: string; mainHex: string; darkHex: string; lightHex: string; colorClass: string; bgClass: string; borderClass: string }> = {
   os: { name: 'OS', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE', colorClass: 'text-white', bgClass: 'bg-blue-400/10', borderClass: 'border-blue-400/30' },
@@ -25,17 +24,13 @@ const Premium3DArchive: React.FC = () => {
   const [selected, setSelected] = useState<typeof DATA_POOL[0] | null>(null);
   const [isPaused, setIsPaused] = useState(false);
 
-  const { theme } = useTheme();
-  const bgColorClass = theme === 'light' ? 'bg-white' : 'bg-[#050505]';
-  const textColorClass = theme === 'light' ? 'text-black' : 'text-white';
-
   const displayItems = useMemo(() => {
     const shuffled = [...DATA_POOL].sort(() => Math.random() - 0.5);
     return [...shuffled, ...shuffled, ...shuffled];
   }, []);
 
   return (
-    <div className={`h-full w-full ${bgColorClass} ${textColorClass} overflow-hidden flex flex-col font-sans selection:bg-white/20 relative`}>
+    <div className="h-full w-full bg-[#050505] text-white overflow-hidden flex flex-col font-sans selection:bg-white/20 relative">
       <div className="relative z-20 text-center pt-24 mb-[-40px] pointer-events-none">
         <h2 className="text-5xl md:text-7xl font-black italic tracking-tighter text-white uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] flex flex-col md:block items-center gap-2">
           EXPLORE{' '}
