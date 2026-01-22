@@ -37,9 +37,9 @@ const Premium3DArchive: React.FC = () => {
   return (
     <div className={`h-full w-full ${bgColorClass} ${textColorClass} overflow-hidden flex flex-col font-sans selection:bg-white/20 relative`}>
       <div className="relative z-20 text-center pt-24 mb-[-40px] pointer-events-none">
-        <h2 className="text-5xl md:text-7xl font-black italic tracking-tighter text-white uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] flex flex-col md:block items-center gap-2">
+        <h2 className={`text-5xl md:text-7xl font-black italic tracking-tighter ${textColorClass} uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.2)] flex flex-col md:block items-center gap-2`}>
           EXPLORE{' '}
-          <span className="text-white/90 drop-shadow-xl relative z-10">KNOWLEDGE</span>
+          <span className={`${textColorClass}/90 drop-shadow-xl relative z-10`}>KNOWLEDGE</span>
         </h2>
         <p className="text-zinc-500 font-bold tracking-[0.3em] uppercase mt-4 text-xs md:text-sm">
           Curated CS Archive & Interview Data
@@ -102,7 +102,7 @@ const Premium3DArchive: React.FC = () => {
                                 flex flex-col items-end justify-center p-10 transition-all duration-500 ease-out
                                 [transform:translateZ(25px)] group-hover:-translate-y-44 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-xs font-bold uppercase mb-4 tracking-[0.3em] border-b border-white/10 pb-1">Verified Document</span>
-                  <h3 className="single-line-truncate readable-overlap text-white text-3xl md:text-4xl font-black italic leading-none text-right transition-all group-hover:scale-105">
+                  <h3 className={`single-line-truncate readable-overlap ${textColorClass} text-3xl md:text-4xl font-black italic leading-none text-right transition-all group-hover:scale-105`}>
                     {item.title}
                   </h3>
                 </div>
@@ -117,7 +117,7 @@ const Premium3DArchive: React.FC = () => {
                       {currentCategory.name}
                     </h4>
                   </div>
-                  <div className="absolute top-6 left-8 font-mono text-[10px] text-white/30 tracking-widest vertical-rl">
+                  <div className={`absolute top-6 left-8 font-mono text-[10px] ${textColorClass}/30 tracking-widest vertical-rl`}>
                     REF-NO: {2026 + index} / DEPT: {item.category.slice(0,3)}
                   </div>
                 </div>
@@ -131,14 +131,14 @@ const Premium3DArchive: React.FC = () => {
       {selected && (
         <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xl flex justify-center items-center p-6 animate-in fade-in duration-300"
              onClick={() => setSelected(null)}>
-          <div className="bg-white/[0.08] backdrop-blur-2xl text-white w-full max-w-2xl rounded-3xl shadow-3xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out border border-white/10"
+          <div className={`bg-white/[0.08] backdrop-blur-2xl ${textColorClass} w-full max-w-2xl rounded-3xl shadow-3xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out border border-white/10`}
                onClick={e => e.stopPropagation()}>
             <div className="h-4" style={{ backgroundColor: CATEGORY_COLOR_MAP[selected.category]?.mainHex || CATEGORY_COLOR_MAP.os.mainHex }} />
             <div className="p-20">
               <div className="flex justify-between items-start mb-12">
                 <div className="space-y-2">
                   <span className={`text-xs font-black ${CATEGORY_COLOR_MAP[selected.category]?.colorClass || 'text-blue-300'} ${CATEGORY_COLOR_MAP[selected.category]?.bgClass.replace('/10', '/20') || 'bg-blue-500/20'} px-3 py-1 rounded-full uppercase tracking-widest ${CATEGORY_COLOR_MAP[selected.category]?.borderClass || 'border-blue-400/30'}`}>{CATEGORY_COLOR_MAP[selected.category]?.name || selected.category}</span>
-                  <h2 className="text-6xl md:text-8xl font-black italic tracking-tighter leading-none">{selected.title}</h2>
+                  <h2 className={`text-6xl md:text-8xl font-black italic tracking-tighter leading-none ${textColorClass}`}>{selected.title}</h2>
                 </div>
                 <button onClick={() => setSelected(null)} className="text-4xl font-light text-white/60 hover:text-white transition-transform p-2">&times;</button>
               </div>
