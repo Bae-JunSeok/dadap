@@ -347,65 +347,9 @@ const StudyLog: React.FC = () => {
 
                 </button>
               );
-            })}
-          </div>
-        </section>
 
-        {/* --- Contribution Graph Section --- */}
-        <section className="w-full mt-6 pb-6">
-          <div className="flex items-center gap-3 mb-4 px-2">
-            <CalendarIcon size={18} className="text-white/60" />
-            <span className="text-sm font-bold text-white/80 uppercase tracking-widest">
-              Learning Streak
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-[2px] p-2 bg-white/5 rounded-lg border border-white/10">
-            {dailyContributions.map((day, index) => {
-              const colorClass = 
-                day.count === 0 ? 'bg-zinc-800' : // No contributions
-                day.count === 1 ? 'bg-emerald-600/30' : // 1 contribution
-                day.count <= 3 ? 'bg-emerald-600/60' : // 2-3 contributions
-                day.count <= 5 ? 'bg-emerald-600/80' : // 4-5 contributions
-                'bg-emerald-600'; // 6+ contributions
 
-              return (
-                <div 
-                  key={index}
-                  className={`w-3 h-3 rounded-[2px] ${colorClass}`}
-                  title={`${day.date}: ${day.count} contributions`}
-                ></div>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* --- Contribution Graph Section --- */}
-        <section className="w-full mt-6 pb-6">
-          <div className="flex items-center gap-3 mb-4 px-2">
-            <CalendarIcon size={18} className="text-white/60" />
-            <span className="text-sm font-bold text-white/80 uppercase tracking-widest">
-              Learning Streak
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-[2px] p-2 bg-white/5 rounded-lg border border-white/10">
-            {dailyContributions.map((day, index) => {
-              const colorClass = 
-                day.count === 0 ? 'bg-zinc-800' : // No contributions
-                day.count === 1 ? 'bg-emerald-600/30' : // 1 contribution
-                day.count <= 3 ? 'bg-emerald-600/60' : // 2-3 contributions
-                day.count <= 5 ? 'bg-emerald-600/80' : // 4-5 contributions
-                'bg-emerald-600'; // 6+ contributions
-
-              return (
-                <div 
-                  key={index}
-                  className={`w-3 h-3 rounded-[2px] ${colorClass}`}
-                  title={`${day.date}: ${day.count} contributions`}
-                ></div>
-              );
-            })}
-          </div>
-        </section>
 
         {/* --- Log List Section --- */}
         <section className="w-full">
