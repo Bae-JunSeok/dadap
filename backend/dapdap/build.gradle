@@ -18,6 +18,12 @@ repositories {
     mavenCentral()
 }
 
+dependencyManagement {
+    imports {
+        mavenBom "software.amazon.awssdk:bom:2.25.66"
+    }
+}
+
 dependencies {
     // Web / Validation
     implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -40,10 +46,8 @@ dependencies {
     // Mail
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // AWS S3 (Presigned URL)
-    implementation platform('software.amazon.awssdk:bom:2.25.66')
+    // AWS S3 (dependencyManagement 설정 덕분에 implementation platform 없이 선언 가능)
     implementation 'software.amazon.awssdk:s3'
-    implementation 'software.amazon.awssdk:s3-presigner'
 
     // Config Properties
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
