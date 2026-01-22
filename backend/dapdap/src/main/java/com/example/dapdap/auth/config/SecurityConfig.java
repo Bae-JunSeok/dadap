@@ -69,6 +69,7 @@ public class SecurityConfig {
                 // 인증 없이 허용할 경로(임시)
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/test/**").permitAll()
+                .requestMatchers("/learning/**").permitAll()
 
                 // 나머지는 인증 필요
                 .anyRequest().authenticated()

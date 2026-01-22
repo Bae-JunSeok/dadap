@@ -15,7 +15,7 @@ public class LearningController {
     private final LearningService learningService;
 
     @GetMapping("/questions")
-    public PageResponse<QuestionListItemResponse> getQuestions(@RequestParam Long categoryId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size){
+    public PageResponse<QuestionListItemResponse> getQuestions(@RequestParam(required = false) Long categoryId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size){
         return learningService.getQuestionByCategory(categoryId, page, size);
     }
 
@@ -23,5 +23,4 @@ public class LearningController {
     public QuestionDetailResponse getQuestionDetail(@PathVariable Long questionId){
         return learningService.getQuestionDetail(questionId);
     }
-
 }
