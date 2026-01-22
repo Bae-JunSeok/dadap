@@ -83,4 +83,23 @@ public class InterviewTurn extends BaseTimeEntity {
         this.videoKey = videoKey;
     }
 
+    public void markAnalysisRunning() {
+        this.analysisStatus = AnalysisStatus.RUNNING;
+    }
+
+    public void markAnalysisDone() {
+        this.analysisStatus = AnalysisStatus.DONE;
+    }
+
+    public void markAnalysisFailed() {
+        this.analysisStatus = AnalysisStatus.FAILED;
+    }
+
+    public void applyAnalysisResult(String answerText, String feedbackText, String feedbackJson, Integer score) {
+        this.answerText = answerText;
+        this.feedbackText = feedbackText;
+        this.feedbackJson = feedbackJson;
+        this.sttScore = score;
+    }
+
 }

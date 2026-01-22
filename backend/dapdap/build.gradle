@@ -46,8 +46,18 @@ dependencies {
     // Mail
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // AWS S3 (dependencyManagement 설정 덕분에 implementation platform 없이 선언 가능)
+    // AWS S3
     implementation 'software.amazon.awssdk:s3'
+
+    // WebClient
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
+    // WebClient timeout/connection 제어 (Reactor Netty)
+    implementation 'io.projectreactor.netty:reactor-netty-http'
+
+    // AI 호출 재시도
+    implementation 'org.springframework.retry:spring-retry'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
 
     // Config Properties
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
