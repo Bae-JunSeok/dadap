@@ -74,4 +74,13 @@ public class InterviewTurn extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "analysis_status", nullable = false, length = 20)
     private AnalysisStatus analysisStatus;
+
+    public void updateAudioKey(String audioKey) {
+        this.audioKey = audioKey;
+    }
+
+    public void updateVideoKey(String videoKey) {
+        this.videoKey = videoKey;
+    }
+
 }
