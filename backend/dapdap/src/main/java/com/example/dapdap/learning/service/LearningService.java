@@ -2,6 +2,7 @@ package com.example.dapdap.learning.service;
 
 
 import com.example.dapdap.learning.dto.PageResponse;
+import com.example.dapdap.learning.dto.QuestionDetailResponse;
 import com.example.dapdap.learning.dto.QuestionListItemResponse;
 import com.example.dapdap.learning.entity.Question;
 import com.example.dapdap.learning.repository.QuestionRepository;
@@ -46,5 +47,35 @@ public class LearningService {
         );
     }
 
-    public QuestionRes 
+    public QuestionDetailResponse getQuestionDetail(Long questionId){
+        Question q = questionRepository.findById(questionId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Question not found: " + questionId));
+
+        return new QuestionDetailResponse(
+                q.getQuestionId(),
+                q.getDifficulty(),
+                q.getParent() == null ? null : q.getParent().getQuestionId(),
+                q.getContent(),
+                q.getModelAnswer()
+        );
+    }
+
+    private QuestionListItemResponse toListItem(Question q){
+        return new QuestionListItemResponse(
+                q.getQuestionId(),
+                makeTitle(q.getContent()),
+                q.getDifficulty(),
+                q.getParent() == null ? null :q.getParent().getQuestionId()
+        );
+    }
+
+    private String makeTitle(String content){
+        if(content == null) return "";
+        String oneLine = content.replace("\n", " ").replace("\r", " ").trim();
+        int max = 60;
+        return oneLine.length() <= max
+                ? oneLine
+                : oneLine.substring(0, max) + "...";
+    }
 }
