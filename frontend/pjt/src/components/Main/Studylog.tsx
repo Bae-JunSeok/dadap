@@ -121,6 +121,32 @@ const StudyLog: React.FC = () => {
     return days;
   }, [selectedDate]);
 
+  const dailyContributions = useMemo(() => {
+    const dataMap = new Map<string, number>();
+    MOCK_LOGS.forEach(log => {
+      const currentCount = dataMap.get(log.date) || 0;
+      dataMap.set(log.date, currentCount + (log.score !== null ? 1 : 0));
+    });
+
+    const contributions: { date: string, count: number }[] = [];
+    const today = new Date();
+    // Get the date 364 days ago (to include today for a full year)
+    const oneYearAgo = new Date(today);
+    oneYearAgo.setDate(today.getDate() - 364); 
+
+    let currentDate = oneYearAgo;
+    while (currentDate <= today) {
+      const formattedDate = currentDate.toISOString().slice(0, 10);
+      contributions.push({
+        date: formattedDate,
+        count: dataMap.get(formattedDate) || 0
+      });
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    return contributions;
+  }, [MOCK_LOGS]);
+
+
   return (
     <div
       className="relative flex flex-col overflow-hidden h-full w-full px-6
@@ -192,11 +218,9 @@ const StudyLog: React.FC = () => {
         {/* --- Header --- */}
         <header className="flex flex-col items-start border-b border-white/5 pb-6">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
-            </div>
+
             <h1 className="text-5xl font-black tracking-tight text-white flex items-center gap-3">
-              Archive
+              스트릭
             </h1>
             <p className="text-white/40 text-sm">Welcome back, <span className="text-white font-semibold">{userName}</span>. Logic modules ready.</p>
 
@@ -415,6 +439,34 @@ const StudyLog: React.FC = () => {
               </button>
             </div>
           )}
+        </section>
+
+        {/* --- Contribution Graph Section --- */}
+        <section className="w-full mt-6 pb-6">
+          <div className="flex items-center gap-3 mb-4 px-2">
+            <CalendarIcon size={18} className="text-white/60" />
+            <span className="text-sm font-bold text-white/80 uppercase tracking-widest">
+              학습 잔디
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-[2px] p-2 bg-white/5 rounded-lg border border-white/10">
+            {dailyContributions.map((day, index) => {
+              const colorClass = 
+                day.count === 0 ? 'bg-zinc-800' : // No contributions
+                day.count === 1 ? 'bg-emerald-600/30' : // 1 contribution
+                day.count <= 3 ? 'bg-emerald-600/60' : // 2-3 contributions
+                day.count <= 5 ? 'bg-emerald-600/80' : // 4-5 contributions
+                'bg-emerald-600'; // 6+ contributions
+
+              return (
+                <div 
+                  key={index}
+                  className={`w-3 h-3 rounded-[2px] ${colorClass}`}
+                  title={`${day.date}: ${day.count} contributions`}
+                ></div>
+              );
+            })}
+          </div>
         </section>
       </div>
     </div>
