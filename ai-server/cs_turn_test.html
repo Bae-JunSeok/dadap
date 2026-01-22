@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>FastAPI CS Turn 테스트</title>
+</head>
+<body>
+  <h1>CS Turn 테스트</h1>
+  <small>CS 턴 테스트 (오디오 입력)</small>
+  <form id="csForm" enctype="multipart/form-data">
+    <label>Interview ID: <input type="text" name="interview_id" value="abc123" /></label><br />
+    <label>Question ID: <input type="number" name="question_id" value="2" /></label><br />
+    <label>Audio File: <input type="file" name="file" accept="audio/*" /></label><br />
+    <button type="submit">CS 턴 전송</button>
+  </form>
+  <hr />
+  <section>
+    <small>Vision 분석 테스트 (영상 업로드)</small>
+    <form id="visionForm" enctype="multipart/form-data">
+      <label>Interview ID: <input type="text" name="interview_id" value="abc123" /></label><br />
+      <label>Question ID: <input type="number" name="question_id" value="2" /></label><br />
+      <input type="hidden" name="session_id" value="test-session" />
+      <label>Video File: <input type="file" name="file" accept="video/*" /></label><br />
+      <button type="submit">Vision 전송</button>
+    </form>
+  </section>
+  <section>
+    <small>Vision 녹화 테스트</small><br />
+    <video id="preview" muted playsinline width="320" height="240" style="border:1px solid #aaa"></video><br />
+    <button id="startRec">녹화 시작</button>
+    <button id="stopRec" disabled>녹화 종료</button>
+    <p id="recordStatus">녹화되지 않음</p>
+  </section>
+  <pre id="result"></pre>
+  <script>
+    const csForm = document.getElementById("csForm");
+    const visionForm = document.getElementById("visionForm");
+    const result = document.getElementById("result");
+
+    async function postForm(form, endpoint) {
+      const data = new FormData(form);
+      const response = await fetch(`http://127.0.0.1:8000${endpoint}`, {
+        method: "POST",
+        body: data,
+      });
+      if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
+      return await response.json();
+    }
+
+    csForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      result.textContent = "로딩 중...";
+      try {
+        const json = await postForm(csForm, "/api/cs/turn");
+        result.textContent = "CS Turn 결과:\n" + JSON.stringify(json, null, 2);
+      } catch (err) {
+        result.textContent = err.message;
+      }
+    });
+
+    visionForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      result.textContent = "로딩 중...";
+      try {
+        const json = await postForm(visionForm, "/api/vision/coach");
+        result.textContent = "Vision 결과:\n" + JSON.stringify(json, null, 2);
+      } catch (err) {
+        result.textContent = err.message;
+      }
+    });
+
+    const startButton = document.getElementById("startRec");
+    const stopButton = document.getElementById("stopRec");
+    const preview = document.getElementById("preview");
+    const recordStatus = document.getElementById("recordStatus");
+
+    let mediaRecorder;
+    let recordedChunks = [];
+    let stream;
+
+    async function startRecording() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        preview.srcObject = stream;
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            recordedChunks.push(e.data);
+          }
+        };
+        mediaRecorder.onstop = () => {
+          recordStatus.textContent = `녹화 완료 (${recordedChunks.length} 조각)`;
+          handleRecordedBlob();
+        };
+        mediaRecorder.start();
+        recordStatus.textContent = "녹화 중...";
+        startButton.disabled = true;
+        stopButton.disabled = false;
+      } catch (err) {
+        recordStatus.textContent = "녹화 실패: " + err.message;
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        stream.getTracks().forEach((t) => t.stop());
+        startButton.disabled = false;
+        stopButton.disabled = true;
+      }
+    }
+
+    function handleRecordedBlob() {
+      if (recordedChunks.length === 0) {
+        recordStatus.textContent = "녹화된 데이터가 없습니다.";
+        return;
+      }
+      const blob = new Blob(recordedChunks, { type: "video/webm" });
+      if (blob.size === 0) {
+        recordStatus.textContent = "녹화된 파일이 비어 있습니다.";
+        return;
+      }
+      const recordedUrl = URL.createObjectURL(blob);
+      preview.srcObject = null;
+      preview.controls = true;
+      preview.removeAttribute("autoplay");
+      preview.src = recordedUrl;
+      preview.load();
+      preview.addEventListener(
+        "loadedmetadata",
+        () => {
+          const playPromise = preview.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              recordStatus.textContent = "녹화 완료 (자동 재생 불가)";
+            });
+          }
+        },
+        { once: true }
+      );
+      visionForm._recordedBlob = blob;
+    }
+
+    startButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      startRecording();
+    });
+    stopButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      stopRecording();
+    });
+
+    const originalPostForm = postForm;
+    postForm = async (form, endpoint) => {
+      if (form === visionForm && visionForm._recordedBlob) {
+        const blob = visionForm._recordedBlob;
+        const recordedFile = new File([blob], `recording_${Date.now()}.webm`, { type: blob.type });
+        const data = new FormData(form);
+        data.set("file", recordedFile);
+        const response = await fetch(`http://127.0.0.1:8000${endpoint}`, {
+          method: "POST",
+          body: data,
+        });
+        if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
+        return await response.json();
+      }
+      return await originalPostForm(form, endpoint);
+    };
+  </script>
+</body>
+</html>
