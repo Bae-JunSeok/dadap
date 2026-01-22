@@ -79,7 +79,7 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileImageUrl()
+                user.getProfileUrl()
         );
 
         return GlobalApiResponse.ok(loginResponse);
@@ -226,7 +226,7 @@ public class AuthController {
                                     .status(UserStatus.ACTIVE)
                                     .socialType("GITHUB")
                                     .socialId(socialId)
-                                    .profileImageUrl(githubProfileDto.getAvatar_url())
+                                    .profileUrl(githubProfileDto.getAvatar_url())
                                     .build();
                             return userRepository.save(newUser);
                         })
@@ -249,7 +249,7 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileImageUrl()
+                user.getProfileUrl()
         );
 
         return GlobalApiResponse.ok(loginResponse);
@@ -283,7 +283,7 @@ public class AuthController {
                                     .status(UserStatus.ACTIVE)
                                     .socialType("GOOGLE")
                                     .socialId(socialId)
-                                    .profileImageUrl(googleProfileDto.getPicture())
+                                    .profileUrl(googleProfileDto.getPicture())
                                     .build();
                             return userRepository.save(newUser);
                         })
@@ -307,7 +307,7 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileImageUrl()
+                user.getProfileUrl()
         );
 
         return GlobalApiResponse.ok(loginResponse);

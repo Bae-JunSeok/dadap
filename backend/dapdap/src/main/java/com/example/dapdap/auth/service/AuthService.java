@@ -53,7 +53,7 @@ public class AuthService {
                 .nickname(request.getNickname())
                 .role(Role.USER)
                 .status(com.example.dapdap.auth.domain.UserStatus.ACTIVE)
-                .profileImageUrl(defaultProfileImageUrl)
+                .profileUrl(defaultProfileImageUrl)
                 .socialType(null)
                 .socialId(null)
                 .build();
