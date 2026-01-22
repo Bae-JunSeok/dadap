@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.swp
+*.swo
+*.DS_Store
+*.log
+*.env
+.vscode/
+server/__pycache__/
+handOver_bundle/
+project_docs/
+static/videos/*.webm
+.idea/
+node_modules/
