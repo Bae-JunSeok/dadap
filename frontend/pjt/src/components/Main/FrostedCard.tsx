@@ -78,7 +78,7 @@ const Premium3DArchive: React.FC = () => {
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
                 onClick={() => setSelected(item)}
-                className="group relative w-[320px] h-[220px] shrink-0 -ml-20 transition-all duration-700
+                className="group relative w-[360px] h-[260px] shrink-0 -ml-20 transition-all duration-700
                            [transform-style:preserve-3d]
                            [transform:rotateY(-32deg)_rotateX(8deg)_rotateZ(6deg)]
                            hover:[transform:rotateY(-5deg)_rotateX(0deg)_rotateZ(0deg)_translateZ(200px)]
@@ -93,26 +93,26 @@ const Premium3DArchive: React.FC = () => {
                 </div>
 
                 {/* 2. 내부 종이 (한 줄 유지 및 말줄임 처리) */}
-                <div className="absolute inset-x-5 bottom-5 h-[200px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
-                                flex flex-col items-end justify-center p-8 transition-all duration-500 ease-out
+                <div className="absolute inset-x-5 bottom-5 h-[240px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
+                                flex flex-col items-end justify-center p-10 transition-all duration-500 ease-out
                                 [transform:translateZ(25px)] group-hover:-translate-y-44 z-[2] border-b border-white/20">
-                  <span className="text-white/60 text-[9px] font-bold uppercase mb-4 tracking-[0.3em] border-b border-white/10 pb-1">Verified Document</span>
-                  <h3 className="single-line-truncate readable-overlap text-white text-2xl md:text-3xl font-black italic leading-none text-right transition-all group-hover:scale-105">
+                  <span className="text-white/60 text-xs font-bold uppercase mb-4 tracking-[0.3em] border-b border-white/10 pb-1">Verified Document</span>
+                  <h3 className="single-line-truncate readable-overlap text-white text-3xl md:text-4xl font-black italic leading-none text-right transition-all group-hover:scale-105">
                     {item.title}
                   </h3>
                 </div>
 
                 {/* 3. 폴더 앞면 */}
-                <div className="absolute inset-x-0 bottom-0 h-[150px] rounded-b-2xl [transform:translateZ(55px)] z-[3]
-                                flex flex-col justify-end items-end p-8 border-t border-white/20 shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
+                <div className="absolute inset-x-0 bottom-0 h-[180px] rounded-b-2xl [transform:translateZ(55px)] z-[3]
+                                flex flex-col justify-end items-end p-10 border-t border-white/20 shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
                      style={{ background: `linear-gradient(to top right, ${currentCategory.mainHex}, ${currentCategory.lightHex}44)`, backdropFilter: 'blur(4px)' }}>
                   <div className="text-right w-full overflow-hidden">
                     <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">Index Section</p>
-                    <h4 className={`single-line-truncate text-xl md:text-2xl font-black italic leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
+                    <h4 className={`single-line-truncate text-2xl md:text-3xl font-black italic leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
                       {currentCategory.name}
                     </h4>
                   </div>
-                  <div className="absolute top-6 left-8 font-mono text-[8px] text-white/30 tracking-widest vertical-rl">
+                  <div className="absolute top-6 left-8 font-mono text-[10px] text-white/30 tracking-widest vertical-rl">
                     REF-NO: {2026 + index} / DEPT: {item.category.slice(0,3)}
                   </div>
                 </div>
@@ -129,16 +129,16 @@ const Premium3DArchive: React.FC = () => {
           <div className="bg-white/[0.08] backdrop-blur-2xl text-white w-full max-w-2xl rounded-3xl shadow-3xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out border border-white/10"
                onClick={e => e.stopPropagation()}>
             <div className="h-4" style={{ backgroundColor: CATEGORY_COLOR_MAP[selected.category]?.mainHex || CATEGORY_COLOR_MAP.os.mainHex }} />
-            <div className="p-16">
+            <div className="p-20">
               <div className="flex justify-between items-start mb-12">
                 <div className="space-y-2">
                   <span className={`text-xs font-black ${CATEGORY_COLOR_MAP[selected.category]?.colorClass || 'text-blue-300'} ${CATEGORY_COLOR_MAP[selected.category]?.bgClass.replace('/10', '/20') || 'bg-blue-500/20'} px-3 py-1 rounded-full uppercase tracking-widest ${CATEGORY_COLOR_MAP[selected.category]?.borderClass || 'border-blue-400/30'}`}>{CATEGORY_COLOR_MAP[selected.category]?.name || selected.category}</span>
-                  <h2 className="text-5xl md:text-7xl font-black italic tracking-tighter leading-none">{selected.title}</h2>
+                  <h2 className="text-6xl md:text-8xl font-black italic tracking-tighter leading-none">{selected.title}</h2>
                 </div>
                 <button onClick={() => setSelected(null)} className="text-4xl font-light text-white/60 hover:text-white transition-transform p-2">&times;</button>
               </div>
               <div className="max-h-[300px] overflow-y-auto custom-scrollbar border-t border-white/10 pt-10 pr-2">
-                <p className="text-lg font-medium leading-[1.6] text-zinc-300">
+                <p className="text-xl font-medium leading-[1.6] text-zinc-300">
                   {selected.desc}
                 </p>
               </div>

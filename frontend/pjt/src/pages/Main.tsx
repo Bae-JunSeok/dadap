@@ -7,21 +7,21 @@ import Studylog from '../components/Main/Studylog';
 const Main: React.FC = () => {
   return (
     // MainLayout의 Outlet 위치에 렌더링되므로 fixed 요소 없이 본문 구조만 유지
-    <div className="w-full bg-black flex flex-col">
+    <div className="w-full bg-[#050505] flex flex-col">
       
-      {/* 섹션 1: Starter (히어로 섹션) */}
-      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center relative">
-        <Starter />
+      {/* 섹션 1: Starter & Studylog (히어로 섹션) */}
+      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex flex-col md:flex-row items-stretch justify-center relative pt-32 p-4 gap-4">
+        <div className="w-full md:w-[45%] flex justify-center">
+          <Starter />
+        </div>
+        <div className="w-full md:w-[55%] flex justify-center">
+          <Studylog />
+        </div>
       </section>
 
       {/* 섹션 2: FrostedCard (3D 아카이브) */}
       <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center">
         <FrostedCard />
-      </section>
-
-      {/* 섹션 3: Studylog (학습 로그) */}
-      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center">
-        <Studylog />
       </section>
 
     </div>
