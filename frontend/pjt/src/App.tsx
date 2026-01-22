@@ -15,6 +15,9 @@ import AboutPage from './pages/About/AboutPage';
 import StudyList from './pages/Study/StudyList';
 import StudyDetail from './pages/Study/StudyDetail';
 
+// ✅ 여기서 CommunityPage 하나만 import 합니다 (경로 정확히 확인!)
+import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
+
 // 면접 도메인 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
 import RealMode from './pages/Interview/RealMode';
@@ -30,13 +33,19 @@ const App: React.FC = () => {
           <Route path="/" element={<Main />} />
           <Route path="/about" element={<AboutPage />} />
 
-          {/* 로그인 도메인: 소셜 및 이메일 로그인 그룹화 */}
+          {/* ✅ 커뮤니티 라우트 */}
+          <Route path="/community">
+            <Route index element={<CommunityList />} />
+            <Route path=":id" element={<CommunityDetail />} />
+          </Route>
+
+          {/* 로그인 도메인 */}
           <Route path="/login">
             <Route index element={<Login />} />
             <Route path="email" element={<EmailLogin />} />
           </Route>
 
-          {/* 회원가입 도메인: 소셜 및 이메일 가입 그룹화 */}
+          {/* 회원가입 도메인 */}
           <Route path="/signup">
             <Route index element={<SignUp />} />
             <Route path="email" element={<EmailSignUp />} />
@@ -61,7 +70,7 @@ const App: React.FC = () => {
           </Route>
         </Route>
         
-        {/* 정의되지 않은 모든 경로는 메인으로 리다이렉트 */}
+        {/* 없는 페이지는 메인으로 리다이렉트 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
