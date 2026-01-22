@@ -46,9 +46,12 @@ const CATEGORY_STYLE = {
 
 // --- [Logic 2 + 1] 목업 데이터 (날짜 분산 배치) ---
 const generateMockLogs = (): LogData[] => [
-  // [오늘] 2개
+  // [오늘] 5개 (3개 이상)
   { id: '1', title: 'Virtual Memory & Paging', category: 'OS', date: getFormattedDate(0), score: 92, status: 'PASS' },
   { id: '2', title: 'TCP/IP 3-Way Handshake', category: 'NETWORK', date: getFormattedDate(0), score: 85, status: 'PASS' },
+  { id: '9', title: 'RESTful API Design', category: 'NETWORK', date: getFormattedDate(0), score: 78, status: 'PASS' },
+  { id: '10', title: 'Load Balancing Concepts', category: 'NETWORK', date: getFormattedDate(0), score: null, status: 'PENDING' },
+  { id: '11', title: 'Database Indexing', category: 'DATABASE', date: getFormattedDate(0), score: 90, status: 'PASS' },
 
   // [어제] 2개
   { id: '3', title: 'B-Tree Index Strategy', category: 'DATABASE', date: getFormattedDate(-1), score: 45, status: 'FAIL' },
