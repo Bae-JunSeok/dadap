@@ -196,3 +196,134 @@ AI는 전체 녹화/녹음 데이터를 기반으로 다음 항목을 종합 분
 - 꼬리질문은 예외가 아니라 **핵심 기능**이다.
 - 질문별 피드백과 총괄 피드백은 명확히 분리된 개념이다.
 - AI는 정답 채점자가 아닌 **면접관 관점의 평가자 역할**을 수행해야 한다.
+
+---
+
+## 12. 백엔드 프로젝트 구조 요약 (AI 공유용)
+
+### 12.1 디렉터리 개요
+
+- `src/main/java/com/example/dapdap`
+  - `auth`: 인증/인가, OAuth, JWT, 메일 인증
+  - `interview`: 면접 세션 및 질문 진행 로직
+  - `question`: 면접/학습 공용 질문 도메인
+  - `learning`: 학습용 질문 조회 로직 (공용 질문 도메인 사용)
+  - `storage`: S3 업로드/프리사인/키 생성
+  - `users`: 사용자 도메인
+  - `global`: 공통 응답, 예외, 베이스 엔티티
+  - `ex`: 테스트용 컨트롤러/DTO
+
+### 12.2 패키지별 주요 파일과 역할
+
+#### auth
+
+- `auth/controller/AuthController.java`
+  - 기능: 로그인/회원가입/비밀번호 재설정/소셜 로그인 진입점
+- `auth/service/AuthService.java`
+  - 메소드: 로그인/회원가입/토큰 발급 흐름
+- `auth/service/GoogleOauthService.java`, `auth/service/GithubOauthService.java`
+  - 메소드: OAuth 코드 교환, 프로필 조회
+- `auth/jwt/JwtUtil.java`, `auth/jwt/JwtFilter.java`, `auth/jwt/JwtProperties.java`
+  - 기능: JWT 생성/검증, 인증 필터
+- `auth/config/SecurityConfig.java`, `auth/config/MailConfig.java`
+  - 기능: Spring Security, 메일 설정
+- `auth/util/MailService.java`, `auth/util/EmailAuthStorage.java`
+  - 기능: 인증 메일 발송, 인증 코드 저장
+- `auth/repository/RefreshTokenRepository.java`
+  - 기능: 리프레시 토큰 저장/조회
+- `auth/entity/RefreshToken.java`
+  - 기능: 리프레시 토큰 엔티티
+- `auth/domain/CustomUserDetails.java`, `auth/domain/Role.java`, `auth/domain/UserStatus.java`
+  - 기능: 사용자 보안 도메인 모델
+
+#### interview
+
+- `interview/controller/InterviewController.java`
+  - API: 면접 생성, 다음 질문 요청
+- `interview/service/InterviewService.java`
+  - 메소드: `createInterview`, `nextQuestion`
+  - 기능: 면접 생성, 랜덤 질문 선택, 턴 생성/카운트 증가, 종료 판단
+- `interview/entity/Interview.java`
+  - 기능: 면접 세션 상태/카운트 관리 (`startIfNeeded`, `increaseAskedCount`, `isFinishedByCount`, `finish`)
+- `interview/entity/InterviewTurn.java`
+  - 기능: 질문/답변/피드백/미디어 키 저장
+- `interview/repository/InterviewRepository.java`
+  - 기능: 면접 조회
+- `interview/repository/InterviewTurnRepository.java`
+  - 기능: 질문 중복 방지용 사용 질문 ID 조회
+- `interview/repository/ReportRepository.java`
+  - 기능: 총괄 리포트 저장/조회 (확장 예정)
+- `interview/dto/request/InterviewCreateRequest.java`
+  - 요청: 면접 생성 입력
+- `interview/dto/response/InterviewCreateResponse.java`, `interview/dto/response/NextQuestionResponse.java`
+  - 응답: 면접 생성 결과, 다음 질문 정보
+- `interview/entity/*`
+  - `InterviewStatus`, `InterviewType`, `RunMode`, `AnalysisStatus`
+
+#### question (공용 질문 도메인)
+
+- `question/entity/Question.java`
+  - 기능: 질문 본문/난이도/꼬리질문(부모) 관계
+- `question/entity/Category.java`
+  - 기능: 질문 카테고리
+- `question/repository/QuestionRepository.java`
+  - 메소드: `findRandomMainByCategory`, `findRandomMainByCategoryExclude`, `findByCategory_Id`
+  - 기능: 랜덤 질문 선택, 카테고리별 페이징
+- `question/repository/CategoryRepository.java`
+  - 기능: 카테고리 조회
+
+#### learning (학습용 질문 조회)
+
+- `learning/controller/LearningController.java`
+  - API: 질문 목록/상세 조회
+- `learning/service/LearningService.java`
+  - 메소드: `getQuestionByCategory`, `getQuestionDetail`
+  - 기능: 공용 질문 도메인 기반 페이지 조회/상세 조회
+- `learning/dto/PageResponse.java`
+  - 기능: 페이지 결과 래퍼
+- `learning/dto/QuestionListItemResponse.java`
+  - 기능: 목록용 DTO
+- `learning/dto/QuestionDetailResponse.java`
+  - 기능: 상세용 DTO
+- `learning/entity/QuestionKeyword.java`
+  - 기능: 질문 키워드/가중치 (공용 Question 참조)
+
+#### storage
+
+- `storage/controller/StorageUploadTestController.java`
+  - API: 테스트 업로드
+- `storage/controller/StoragePresignController.java`
+  - API: 업로드/다운로드 프리사인 발급
+- `storage/service/S3UploadService.java`
+  - 기능: S3 업로드
+- `storage/service/PresignService.java`
+  - 기능: 프리사인 URL 생성
+- `storage/service/S3KeyFactory.java`
+  - 기능: S3 키 규칙 생성
+- `storage/config/S3Config.java`
+  - 기능: S3 클라이언트 설정
+- `storage/dto/*`
+  - 기능: 프리사인 요청/응답 DTO
+
+#### users
+
+- `users/entity/User.java`
+  - 기능: 사용자 엔티티
+- `users/repository/UserRepository.java`
+  - 기능: 사용자 조회
+- `users/service/UserService.java`
+  - 기능: 사용자 서비스 로직
+
+#### global
+
+- `global/response/GlobalApiResponse.java`
+  - 기능: 공통 API 응답 포맷
+- `global/exception/*`
+  - 기능: 예외/에러코드/핸들러
+- `global/entity/BaseTimeEntity.java`
+  - 기능: 생성/수정 시간 공통 필드
+
+#### ex
+
+- `ex/TestController.java`, `ex/TestCreateUserRequest.java`
+  - 기능: 테스트용 엔드포인트/요청 DTO
