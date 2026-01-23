@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ModalFrame from '../starter-modals/ModalFrame';
-import Step1DocumentType from '../starter-modals/Step1DocumentType';
-import Step2UploadForm from '../starter-modals/Step2UploadForm';
-import Step2HistoryList from '../starter-modals/Step2HistoryList';
-import Step3Final from '../starter-modals/Step3Final';
-import CSCategorySelect from '../starter-modals/CategorySelect';
+import ModalFrame from '../../components/starter-modals/ModalFrame';
+import Step1DocumentType from '../../components/starter-modals/Step1DocumentType';
+import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
+import Step2HistoryList from '../../components/starter-modals/Step2HistoryList';
+import Step3Final from '../../components/starter-modals/Step3Final';
+import CSCategorySelect from '../../components/starter-modals/CategorySelect';
 
 const STYLES = {
   // 배경색 및 장식 요소 제거, 레이아웃 구조 유지
