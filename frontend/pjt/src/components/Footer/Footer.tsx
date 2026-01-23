@@ -6,16 +6,16 @@ const Footer: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <footer className="w-full bg-[#050505] border-t border-white/5 py-8 px-12 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 relative z-10">
+    <footer className="w-full bg-[#050505] border-t border-white/5 py-6 px-12 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 relative z-10">
         
         {/* 1. Brand Section */}
         <div className="col-span-1 md:col-span-1 space-y-4">
           <Logo className="text-3xl text-white" />
           <p className="text-zinc-500 text-sm leading-relaxed font-medium">
-            Empowering developers with AI-driven interview preparation and knowledge archiving.
+            AI 기반의 면접 솔루션, 다답.
           </p>
-          <div className="flex gap-4 pt-4">
+          <div className="flex gap-4 pt-2">
             <SocialIcon label="GH" />
             <SocialIcon label="LN" />
             <SocialIcon label="IG" />
@@ -24,7 +24,7 @@ const Footer: React.FC = () => {
 
         {/* 2. Links Section */}
         <div className="col-span-1 md:col-span-2 grid grid-cols-2 gap-8">
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h4 className="text-white font-bold uppercase tracking-widest text-xs">Service</h4>
             <ul className="space-y-2">
               <FooterLink label="What is DADAP?" onClick={() => navigate('/about')} />
@@ -33,7 +33,7 @@ const Footer: React.FC = () => {
               <FooterLink label="My Portfolio" onClick={() => navigate('/mypage')} />
             </ul>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h4 className="text-white font-bold uppercase tracking-widest text-xs">Support</h4>
             <ul className="space-y-2">
               <FooterLink label="Guide / FAQ" onClick={() => navigate('/support/guide')} />
@@ -60,7 +60,7 @@ const Footer: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
+      <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
         <p>© 2026 DADAP. All rights reserved.</p>
         <p>Designed by S14P11D203</p>
       </div>

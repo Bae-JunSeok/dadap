@@ -34,11 +34,7 @@ const MainLayout: React.FC = () => {
       {/* Layer 3: Main Content - flex-1과 overflow-y-auto로 해당 영역 내부에서만 스크롤 발생 */}
       <main className={`relative z-0 flex-1 overflow-y-auto scrollbar-hide ${isMainPage ? 'snap-y snap-mandatory scroll-smooth' : ''}`}>
         <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
-        {!isInterviewPage && (
-          <div className={isMainPage ? 'snap-start' : ''}>
-            <Footer />
-          </div>
-        )}
+
       </main>
 
     </div>
