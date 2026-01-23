@@ -27,7 +27,7 @@ const CONTENT_SECTIONS = [
     id: 'saved', 
     title: "저장된 문제", 
     description: "복습을 위해 북마크한 문제 리스트입니다.",
-    path: "/mypage/saved" // ✅ 경로 연결됨
+    path: "/mypage/saved"
   },
 ];
 
@@ -69,7 +69,12 @@ const MyPage: React.FC = () => {
           </nav>
 
           <div className="mt-auto pt-8 border-t border-white/5">
-            <ProfileMenuItem icon={<User size={18} />} label="ACCOUNT SETTINGS" />
+            {/* ✅ onClick 이벤트 추가하여 설정 페이지로 이동 */}
+            <ProfileMenuItem 
+              icon={<User size={18} />} 
+              label="ACCOUNT SETTINGS" 
+              onClick={() => navigate('/mypage/settings')} 
+            />
           </div>
         </aside>
 
@@ -99,10 +104,14 @@ interface ProfileMenuItemProps {
   icon: React.ReactNode;
   label: string;
   color?: string;
+  onClick?: () => void; // ✅ onClick 타입 추가
 }
 
-const ProfileMenuItem: React.FC<ProfileMenuItemProps> = ({ icon, label, color = "text-zinc-400" }) => (
-  <button className="flex items-center gap-4 w-full p-4 rounded-xl transition-all group hover:bg-white/[0.05] border border-transparent hover:border-white/5">
+const ProfileMenuItem: React.FC<ProfileMenuItemProps> = ({ icon, label, color = "text-zinc-400", onClick }) => (
+  <button 
+    onClick={onClick} 
+    className="flex items-center gap-4 w-full p-4 rounded-xl transition-all group hover:bg-white/[0.05] border border-transparent hover:border-white/5"
+  >
     <span className={`${color} group-hover:text-indigo-400 transition-colors`}>{icon}</span>
     <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 group-hover:text-white transition-colors">
       {label}
