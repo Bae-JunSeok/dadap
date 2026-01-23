@@ -6,8 +6,8 @@ import SideNavigation from './SideNavigation';
 interface HeaderProps {
   isOpen: boolean;
   setIsOpen: (val: boolean) => void;
-  isChatVisible: boolean; 
-  setIsChatVisible: (val: boolean) => void; 
+  isChatVisible: boolean;
+  setIsChatVisible: (val: boolean) => void;
   isInterviewPage: boolean;
 }
 
@@ -27,10 +27,9 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
       {/* Left: Sidebar Trigger & Logo */}
       <div className="flex items-center gap-6 pointer-events-auto">
         
-        {/* [수정됨] 햄버거 버튼 */}
+        {/* 햄버거 버튼 (이전 수정사항 유지) */}
         <button 
           onClick={() => setIsOpen(true)}
-          // 변경사항: w-14 h-14 p-3 -> w-11 h-11 p-2 (상자 크기 축소)
           className="group w-11 h-11 p-2 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-[#3b82f6]/30 transition-all duration-300 rounded-xl pointer-events-auto backdrop-blur-md flex flex-col justify-center items-center gap-[5px]"
         >
            {/* 첫 번째 줄 */}
@@ -59,15 +58,31 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
       {/* Right: Auth Navigation */}
       <div className="flex items-center gap-6 pointer-events-auto">
         {isLoggedIn ? (
+          // [수정됨] 프로필 영역: 이미지 + 텍스트 조합으로 변경
           <button 
             onClick={() => navigate('/mypage')}
-            className="w-10 h-10 rounded-full bg-zinc-800 border border-white/10 overflow-hidden hover:border-[#3b82f6] hover:shadow-[0_0_15px_rgba(59,130,246,0.5)] transition-all group"
+            className="flex items-center gap-3 group text-left p-1 rounded-full hover:bg-white/5 transition-all"
           >
-            <img 
-              src="/images/cat_mascot.png" 
-              alt="Profile" 
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform" 
-            />
+            {/* 이미지 컨테이너 */}
+            <div className="w-10 h-10 rounded-full bg-zinc-800 border border-white/10 overflow-hidden group-hover:border-[#3b82f6] group-hover:shadow-[0_0_10px_rgba(59,130,246,0.5)] transition-all">
+              <img 
+                src="/images/cat_mascot.png" 
+                alt="Profile" 
+                className="w-full h-full object-cover" 
+              />
+            </div>
+            
+            {/* 텍스트 정보 (이미지 참고하여 스타일링) */}
+            <div className="flex flex-col">
+                {/* 이름: 마우스 호버시 파란색으로 변경 */}
+                <p className="text-base font-bold text-white leading-tight group-hover:text-[#3b82f6] transition-colors">
+                    Choi Jae Gak
+                </p>
+                {/* 직무: 회색, 작게, 대문자 */}
+                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider leading-tight">
+                    Senior Developer
+                </p>
+            </div>
           </button>
         ) : (
           <nav className="flex items-center gap-6">
