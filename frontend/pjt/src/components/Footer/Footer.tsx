@@ -6,7 +6,7 @@ const Footer: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <footer className="w-full bg-[#050505] border-t border-white/5 py-16 px-12 relative overflow-hidden">
+    <footer className="w-full bg-[#050505] border-t border-white/5 py-8 px-12 relative overflow-hidden">
 
 
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 relative z-10">
