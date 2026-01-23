@@ -11,13 +11,34 @@ const MENU_ITEMS = [
 ];
 
 const CONTENT_SECTIONS = [
-  { id: 'ai', title: "AI 면접 로그", description: "최근 진행한 인공지능 면접 데이터입니다." },
-  { id: 'cs', title: "CS 면접 로그", description: "컴퓨터 사이언스 지식 테스트 기록입니다." },
-  { id: 'saved', title: "저장된 문제", description: "복습을 위해 북마크한 문제 리스트입니다." },
+  { 
+    id: 'ai', 
+    title: "AI 면접 로그", 
+    description: "최근 진행한 인공지능 면접 데이터입니다.", 
+    path: "/mypage/ai-log" 
+  },
+  { 
+    id: 'cs', 
+    title: "CS 면접 로그", 
+    description: "컴퓨터 사이언스 지식 테스트 기록입니다.",
+    path: "/mypage/cs-log" 
+  },
+  { 
+    id: 'saved', 
+    title: "저장된 문제", 
+    description: "복습을 위해 북마크한 문제 리스트입니다.",
+    path: "/mypage/saved" // ✅ 경로 연결됨
+  },
 ];
 
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
+
+  const handleSectionClick = (path: string) => {
+    if (path) {
+      navigate(path);
+    }
+  };
 
   return (
     <div className="relative flex flex-col w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden pt-24">
@@ -59,7 +80,11 @@ const MyPage: React.FC = () => {
             
             <div className="space-y-4">
               {CONTENT_SECTIONS.map((section) => (
-                <ContentSection key={section.id} {...section} />
+                <ContentSection 
+                  key={section.id} 
+                  {...section} 
+                  onClick={() => handleSectionClick(section.path)} 
+                />
               ))}
             </div>
           </div>
@@ -85,8 +110,11 @@ const ProfileMenuItem: React.FC<ProfileMenuItemProps> = ({ icon, label, color = 
   </button>
 );
 
-const ContentSection: React.FC<{ title: string; description: string }> = ({ title, description }) => (
-  <section className="group relative p-8 border border-white/5 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10 transition-all cursor-pointer overflow-hidden">
+const ContentSection: React.FC<{ title: string; description: string; onClick?: () => void }> = ({ title, description, onClick }) => (
+  <section 
+    onClick={onClick} 
+    className="group relative p-8 border border-white/5 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10 transition-all cursor-pointer overflow-hidden"
+  >
     <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/0 via-indigo-500/0 to-indigo-500/0 opacity-0 group-hover:opacity-5 group-hover:via-indigo-500/10 transition-opacity duration-500 pointer-events-none" />
     
     <div className="relative z-10 flex justify-between items-center">
