@@ -145,7 +145,10 @@ const Premium3DArchive: React.FC = () => {
                 <span>Access Granted: 2026-01-21</span>
                 <span>Archive Security: High</span>
                 <button
-                  onClick={() => navigate('/study/post/' + selected.id)}
+                  onClick={() => {
+                    navigate('/study/post/' + selected.id);
+                    window.scrollTo(0, 0);
+                  }}
                   className="ml-4 px-6 py-3 bg-white text-black hover:bg-zinc-200 font-black rounded-full transition-all hover:scale-105 active:scale-95"
                 >
                   이동하기
