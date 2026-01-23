@@ -109,7 +109,7 @@ const StudyDetail: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full bg-[#0A0A0A] font-sans text-white">
-      <div className="relative z-10 max-w-4xl mx-auto py-20 px-4">
+      <div className="relative z-10 max-w-4xl mx-auto pt-40 pb-20 px-4">
         <header className="mb-10">
           <button 
             onClick={() => navigate(-1)} 
