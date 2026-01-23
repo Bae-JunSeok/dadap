@@ -53,7 +53,7 @@ const Logo = () => {
         <g 
           filter="url(#high-bright-glass)" 
           fill="none" 
-          strokeWidth="15" 
+          strokeWidth="20" 
           strokeLinecap="round" 
           strokeLinejoin="round"
         >
