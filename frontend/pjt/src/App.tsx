@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import ScrollToTop from './components/Common/ScrollToTop';
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
@@ -27,6 +28,7 @@ import InterviewReport from './pages/Interview/InterviewReport';
 const App: React.FC = () => {
   return (
     <Router>
+      <ScrollToTop />
       <Routes>
         {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
         <Route element={<MainLayout />}>
