@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
-import Loading from './components/Common/Loading'; // 로딩 컴포넌트 임포트
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
@@ -14,8 +13,8 @@ import MyPage from './pages/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
 import SavedProblems from './pages/MyPage/SavedProblems'; // 저장된 문제
+import AccountSettings from './pages/MyPage/AccountSettings'; // 계정 설정
 import AboutPage from './pages/About/AboutPage';
-
 
 // 학습 커뮤니티 페이지 임포트
 import StudyList from './pages/Study/StudyList';
@@ -30,28 +29,12 @@ import RealMode from './pages/Interview/RealMode';
 import PracticeMode from './pages/Interview/PracticeMode';
 import InterviewReport from './pages/Interview/InterviewReport';
 
-// 고객지원(Support) 페이지 임포트
+// ✅ [추가됨] 고객지원(Support) 페이지 임포트
 import GuideFAQ from './pages/Support/GuideFAQ';
 import ContactUs from './pages/Support/ContactUs';
-import PrivacyPolicy from './pages/Support/PrivacyPolicy'; // ✅ 임포트 추가
+import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 
 const App: React.FC = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // 2초 후에 로딩 상태를 false로 변경
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000);
-
-    // 컴포넌트 언마운트 시 타이머 정리
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) {
-    return <Loading />;
-  }
-
   return (
     <Router>
       <ScrollToTop />
@@ -85,6 +68,7 @@ const App: React.FC = () => {
             <Route path="ai-log" element={<AiInterviewLog />} />
             <Route path="cs-log" element={<CsInterviewLog />} />
             <Route path="saved" element={<SavedProblems />} />
+            <Route path="settings" element={<AccountSettings />} />
           </Route>
         
           {/* 학습 커뮤니티 도메인 */}
@@ -103,11 +87,11 @@ const App: React.FC = () => {
             <Route path="report" element={<InterviewReport />} />
           </Route>
 
-          {/* 고객지원(Support) 도메인 */}
+          {/* ✅ [추가됨] 고객지원(Support) 도메인 */}
           <Route path="/support">
             <Route path="guide" element={<GuideFAQ />} />
             <Route path="contact" element={<ContactUs />} />
-            <Route path="privacy" element={<PrivacyPolicy />} /> {/* ✅ 라우트 추가 */}
+            <Route path="privacy" element={<PrivacyPolicy />} />
           </Route>
 
         </Route>

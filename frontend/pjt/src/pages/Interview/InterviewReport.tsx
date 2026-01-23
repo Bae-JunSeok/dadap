@@ -5,6 +5,7 @@ import { useReactToPrint } from 'react-to-print';
 
 // 컴포넌트 임포트
 import Logo from '../../components/Header/Logo';
+import SaveReportModal from '../../components/Interview/SaveReportModal';
 
 const InterviewReport: React.FC = () => {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ const InterviewReport: React.FC = () => {
   const [showTooltip, setShowTooltip] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [analysisRange, setAnalysisRange] = useState(85);
-  
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false)
   const questions = Array.from({ length: 10 }, (_, i) => i + 1);
 
   const handleDownloadPDF = useReactToPrint({
@@ -24,6 +25,15 @@ const InterviewReport: React.FC = () => {
     documentTitle: `Interview_Report_${currentQuestion}`,
 
   });
+
+  // 2. 저장 실행 함수 추가
+  const handleFinalSave = (title: string) => {
+    console.log("저장 제목:", title);
+    // 여기에 실제 DB 저장 로직이 들어갑니다.
+    alert(`"${title}"가 저장되었습니다.`);
+    setIsSaveModalOpen(false);
+  };
+
 
   useEffect(() => {
     const activeBtn = scrollRef.current?.querySelector(`[data-question="${currentQuestion}"]`);
@@ -59,8 +69,9 @@ const InterviewReport: React.FC = () => {
           </div>
           
           <div className="flex gap-4">
+
             <button 
-              onClick={() => alert("기록 저장 완료")}
+              onClick={() => setIsSaveModalOpen(true)}
               className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none"
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
@@ -250,9 +261,11 @@ const InterviewReport: React.FC = () => {
           </div>
         </div>
       </div>
-
-
-
+      <SaveReportModal 
+        isOpen={isSaveModalOpen} 
+        onClose={() => setIsSaveModalOpen(false)} 
+        onSave={handleFinalSave}
+      />
     </div>
   );
 };
