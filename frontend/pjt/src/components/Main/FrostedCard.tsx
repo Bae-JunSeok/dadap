@@ -96,7 +96,7 @@ const Premium3DArchive: React.FC = () => {
                                 flex flex-col items-end justify-center p-10 transition-all duration-500 ease-out
                                 [transform:translateZ(25px)] group-hover:-translate-y-44 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-xs font-bold uppercase mb-4 tracking-[0.3em] border-b border-white/10 pb-1">Verified Document</span>
-                  <h3 className="single-line-truncate readable-overlap text-white text-3xl md:text-4xl font-black italic leading-none text-right transition-all group-hover:scale-105">
+                  <h3 className="single-line-truncate readable-overlap text-white text-3xl md:text-4xl font-black leading-none text-right transition-all group-hover:scale-105">
                     {item.title}
                   </h3>
                 </div>
@@ -107,7 +107,7 @@ const Premium3DArchive: React.FC = () => {
                      style={{ background: `linear-gradient(to top right, ${currentCategory.mainHex}, ${currentCategory.lightHex}44)`, backdropFilter: 'blur(4px)' }}>
                   <div className="text-right w-full overflow-hidden">
                     <p className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">Index Section</p>
-                    <h4 className={`single-line-truncate text-2xl md:text-3xl font-black italic leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
+                    <h4 className={`single-line-truncate text-2xl md:text-3xl font-black leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
                       {currentCategory.name}
                     </h4>
                   </div>
@@ -132,7 +132,7 @@ const Premium3DArchive: React.FC = () => {
               <div className="flex justify-between items-start mb-12">
                 <div className="space-y-2">
                   <span className={`text-xs font-black ${CATEGORY_COLOR_MAP[selected.category]?.colorClass || 'text-blue-300'} ${CATEGORY_COLOR_MAP[selected.category]?.bgClass.replace('/10', '/20') || 'bg-blue-500/20'} px-3 py-1 rounded-full uppercase tracking-widest ${CATEGORY_COLOR_MAP[selected.category]?.borderClass || 'border-blue-400/30'}`}>{CATEGORY_COLOR_MAP[selected.category]?.name || selected.category}</span>
-                  <h2 className="text-6xl md:text-8xl font-black italic tracking-tighter leading-none">{selected.title}</h2>
+                  <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-none">{selected.title}</h2>
                 </div>
                 <button onClick={() => setSelected(null)} className="text-4xl font-light text-white/60 hover:text-white transition-transform p-2">&times;</button>
               </div>
