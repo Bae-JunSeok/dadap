@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
+import Loading from './components/Common/Loading'; // 로딩 컴포넌트 임포트
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
@@ -30,6 +31,22 @@ import PracticeMode from './pages/Interview/PracticeMode';
 import InterviewReport from './pages/Interview/InterviewReport';
 
 const App: React.FC = () => {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // 2초 후에 로딩 상태를 false로 변경
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 2000);
+
+    // 컴포넌트 언마운트 시 타이머 정리
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return <Loading />;
+  }
+
   return (
     <Router>
       <ScrollToTop />
