@@ -7,8 +7,6 @@ const Footer: React.FC = () => {
 
   return (
     <footer className="w-full bg-[#050505] border-t border-white/5 py-8 px-12 relative overflow-hidden">
-
-
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 relative z-10">
         
         {/* 1. Brand Section */}
@@ -38,9 +36,10 @@ const Footer: React.FC = () => {
           <div className="space-y-4">
             <h4 className="text-white font-bold uppercase tracking-widest text-xs">Support</h4>
             <ul className="space-y-2">
-              <FooterLink label="Guide / FAQ" />
-              <FooterLink label="Contact Us" />
-              <FooterLink label="Privacy Policy" />
+              <FooterLink label="Guide / FAQ" onClick={() => navigate('/support/guide')} />
+              <FooterLink label="Contact Us" onClick={() => navigate('/support/contact')} />
+              {/* ✅ 수정됨: 클릭 시 개인정보 처리방침 페이지로 이동 */}
+              <FooterLink label="Privacy Policy" onClick={() => navigate('/support/privacy')} />
             </ul>
           </div>
         </div>
