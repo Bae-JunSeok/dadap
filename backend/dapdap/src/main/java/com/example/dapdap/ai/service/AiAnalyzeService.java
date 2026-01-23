@@ -16,27 +16,42 @@ public class AiAnalyzeService {
     private final AiClient aiClient;
     private final AiProperties props;
 
+    // 기존(유지 가능)
     public AiAnalyzeResponse analyze(AiAnalyzeRequest request) {
-        if (props.isMock()) {
-            return mockResponse(request);
-        }
+        if (props.isMock()) return mockResponse(request);
         return analyzeWithRetry(request);
     }
 
-    /**
-     * AI 서버가 일시적으로 불안정할 수 있으므로 재시도 권장.
-     * - 네트워크/타임아웃/5xx 등의 예외가 던져지면 자동 재시도.
-     */
-    @Retryable(
-            retryFor = {Exception.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 700, multiplier = 2.0)
-    )
+    // 신규: 오디오 전용
+    public AiAnalyzeResponse analyzeAudio(AiAnalyzeRequest request) {
+        if (props.isMock()) return mockResponse(request);
+        return analyzeAudioWithRetry(request);
+    }
+
+    // 신규: 비디오 전용
+    public AiAnalyzeResponse analyzeVideo(AiAnalyzeRequest request) {
+        if (props.isMock()) return mockResponse(request);
+        return analyzeVideoWithRetry(request);
+    }
+
+    @Retryable(retryFor = {Exception.class}, maxAttempts = 3, backoff = @Backoff(delay = 700, multiplier = 2.0))
     protected AiAnalyzeResponse analyzeWithRetry(AiAnalyzeRequest request) {
         AiAnalyzeResponse res = aiClient.analyze(request);
-        if (res == null) {
-            throw new IllegalStateException("AI 서버 응답이 비어있습니다.");
-        }
+        if (res == null) throw new IllegalStateException("AI 서버 응답이 비어있습니다.");
+        return res;
+    }
+
+    @Retryable(retryFor = {Exception.class}, maxAttempts = 3, backoff = @Backoff(delay = 700, multiplier = 2.0))
+    protected AiAnalyzeResponse analyzeAudioWithRetry(AiAnalyzeRequest request) {
+        AiAnalyzeResponse res = aiClient.analyzeAudio(request);
+        if (res == null) throw new IllegalStateException("AI 서버(오디오) 응답이 비어있습니다.");
+        return res;
+    }
+
+    @Retryable(retryFor = {Exception.class}, maxAttempts = 3, backoff = @Backoff(delay = 700, multiplier = 2.0))
+    protected AiAnalyzeResponse analyzeVideoWithRetry(AiAnalyzeRequest request) {
+        AiAnalyzeResponse res = aiClient.analyzeVideo(request);
+        if (res == null) throw new IllegalStateException("AI 서버(비디오) 응답이 비어있습니다.");
         return res;
     }
 
