@@ -12,7 +12,7 @@ import EmailSignUp from './pages/EmailSignUp';
 import MyPage from './pages/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
-import SavedProblems from './pages/MyPage/SavedProblems'; // ✅ 저장된 문제 (추가됨)
+import SavedProblems from './pages/MyPage/SavedProblems'; // 저장된 문제
 import AboutPage from './pages/About/AboutPage';
 
 // 학습 커뮤니티 페이지 임포트
@@ -27,6 +27,11 @@ import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
 import RealMode from './pages/Interview/RealMode';
 import PracticeMode from './pages/Interview/PracticeMode';
 import InterviewReport from './pages/Interview/InterviewReport';
+
+// 고객지원(Support) 페이지 임포트
+import GuideFAQ from './pages/Support/GuideFAQ';
+import ContactUs from './pages/Support/ContactUs';
+import PrivacyPolicy from './pages/Support/PrivacyPolicy'; // ✅ 임포트 추가
 
 const App: React.FC = () => {
   return (
@@ -56,12 +61,12 @@ const App: React.FC = () => {
             <Route path="email" element={<EmailSignUp />} />
           </Route>
 
-          {/* ✅ 마이페이지 라우트 그룹 */}
+          {/* 마이페이지 라우트 그룹 */}
           <Route path="/mypage">
             <Route index element={<MyPage />} />
             <Route path="ai-log" element={<AiInterviewLog />} />
             <Route path="cs-log" element={<CsInterviewLog />} />
-            <Route path="saved" element={<SavedProblems />} /> {/* ✅ 경로 추가 */}
+            <Route path="saved" element={<SavedProblems />} />
           </Route>
         
           {/* 학습 커뮤니티 도메인 */}
@@ -79,6 +84,14 @@ const App: React.FC = () => {
             <Route path="practice" element={<PracticeMode />} />
             <Route path="report" element={<InterviewReport />} />
           </Route>
+
+          {/* 고객지원(Support) 도메인 */}
+          <Route path="/support">
+            <Route path="guide" element={<GuideFAQ />} />
+            <Route path="contact" element={<ContactUs />} />
+            <Route path="privacy" element={<PrivacyPolicy />} /> {/* ✅ 라우트 추가 */}
+          </Route>
+
         </Route>
         
         {/* 없는 페이지는 메인으로 리다이렉트 */}
