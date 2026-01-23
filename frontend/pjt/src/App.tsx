@@ -9,14 +9,17 @@ import Login from './pages/Login';
 import EmailLogin from './pages/EmailLogin';
 import SignUp from './pages/SignUp';
 import EmailSignUp from './pages/EmailSignUp';
-import MyPage from './pages/MyPage';
+import MyPage from './pages/MyPage'; // MyPage 메인
+import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
+import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
+import SavedProblems from './pages/MyPage/SavedProblems'; // ✅ 저장된 문제 (추가됨)
 import AboutPage from './pages/About/AboutPage';
 
 // 학습 커뮤니티 페이지 임포트
 import StudyList from './pages/Study/StudyList';
 import StudyDetail from './pages/Study/StudyDetail';
 
-// ✅ 여기서 CommunityPage 하나만 import 합니다 (경로 정확히 확인!)
+// 커뮤니티 페이지 임포트
 import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
 
 // 면접 도메인 페이지 임포트
@@ -35,7 +38,7 @@ const App: React.FC = () => {
           <Route path="/" element={<Main />} />
           <Route path="/about" element={<AboutPage />} />
 
-          {/* ✅ 커뮤니티 라우트 */}
+          {/* 커뮤니티 라우트 */}
           <Route path="/community">
             <Route index element={<CommunityList />} />
             <Route path=":id" element={<CommunityDetail />} />
@@ -53,7 +56,13 @@ const App: React.FC = () => {
             <Route path="email" element={<EmailSignUp />} />
           </Route>
 
-          <Route path="/mypage" element={<MyPage />} />
+          {/* ✅ 마이페이지 라우트 그룹 */}
+          <Route path="/mypage">
+            <Route index element={<MyPage />} />
+            <Route path="ai-log" element={<AiInterviewLog />} />
+            <Route path="cs-log" element={<CsInterviewLog />} />
+            <Route path="saved" element={<SavedProblems />} /> {/* ✅ 경로 추가 */}
+          </Route>
         
           {/* 학습 커뮤니티 도메인 */}
           <Route path="/study">
