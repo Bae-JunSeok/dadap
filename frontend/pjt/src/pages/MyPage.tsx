@@ -152,9 +152,9 @@ import {
 } from 'lucide-react'; 
 
 const MENU_ITEMS = [
-  { id: 'portfolio', icon: <FolderOpen size={18} />, label: "My Portfolio", path: "/mypage" },
-  { id: 'likes', icon: <Heart size={18} />, label: "Liked Posts", path: "/mypage", color: "group-hover:text-cyan-400" },
-  { id: 'posts', icon: <MessageSquare size={18} />, label: "My Stories", path: "/mypage" },
+  { id: 'portfolio', icon: <FolderOpen size={18} />, label: "My Portfolio", path: "/mypage/portfolio" },
+  { id: 'likes', icon: <Heart size={18} />, label: "Liked Posts", path: "/mypage/likes", color: "group-hover:text-cyan-400" },
+  { id: 'posts', icon: <MessageSquare size={18} />, label: "My Stories", path: "/mypage/stories" },
 ];
 
 const CONTENT_SECTIONS = [

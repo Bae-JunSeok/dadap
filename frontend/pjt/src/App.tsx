@@ -36,6 +36,10 @@ import GuideFAQ from './pages/Support/GuideFAQ';
 import ContactUs from './pages/Support/ContactUs';
 import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 
+import MyPortfolio from './pages/MyPage/MyPortfolio';
+import LikedPosts from './pages/MyPage/LikedPosts';
+import MyStories from './pages/MyPage/MyStories';
+
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
 
@@ -115,6 +119,17 @@ const App: React.FC = () => {
         
         {/* 없는 페이지는 메인으로 리다이렉트 */}
         <Route path="*" element={<Navigate to="/" replace />} />
+
+        <Route path="/mypage">
+          <Route index element={<MyPage />} />
+          <Route path="ai-log" element={<AiInterviewLog />} />
+          <Route path="cs-log" element={<CsInterviewLog />} />
+          <Route path="saved" element={<SavedProblems />} />
+          <Route path="settings" element={<AccountSettings />} />
+          <Route path="portfolio" element={<MyPortfolio />} />
+          <Route path="likes" element={<LikedPosts />} />
+          <Route path="stories" element={<MyStories />} />
+        </Route>
       </Routes>
     </Router>
   );
