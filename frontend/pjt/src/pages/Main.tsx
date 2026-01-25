@@ -162,10 +162,10 @@ const Main: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Footer */}
-      <section className="h-auto w-full snap-start flex items-end">
+      {/* Footer is now in MainLayout */}
+      {/* <section className="h-auto w-full snap-start flex items-end">
         <Footer />
-      </section>
+      </section> */}
 
       <style>{`
         @keyframes infinite-scroll {
