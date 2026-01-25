@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ModalFrame from '../../components/starter-modals/ModalFrame';
 import Step1DocumentType from '../../components/starter-modals/Step1DocumentType';
@@ -9,23 +9,50 @@ import CSCategorySelect from '../../components/starter-modals/CategorySelect';
 
 const STYLES = {
   // 배경색 및 장식 요소 제거, 레이아웃 구조 유지
-  container: "relative flex flex-col items-center text-white font-sans overflow-hidden h-full", // min-h-screen 제거, justify-center 제거
-  cardWrapper: "relative z-10 flex flex-col w-full max-w-4xl mx-auto gap-10 px-8", // grid -> flex flex-col, max-w 변경, gap 변경
+  container: "relative flex flex-col items-center text-white font-sans overflow-hidden h-full", 
+  cardWrapper: "relative z-10 flex md:grid md:grid-cols-3 gap-6 w-full max-w-7xl mx-auto px-4 md:px-8 py-6 overflow-x-auto md:overflow-visible scrollbar-hide snap-x snap-mandatory md:snap-none",
   
   cardBase: `
     group relative flex flex-col items-start justify-between p-8 h-auto
-    transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]
-    rounded-3xl backdrop-blur-[60px]
-    bg-white/[0.12] border border-white/[0.25] 
-    hover:border-white/[0.5] hover:-translate-y-2
+    transition-all duration-300 ease-out
+    rounded-2xl
+    bg-zinc-900/40 backdrop-blur-md border border-white/5
+    hover:bg-zinc-800/60 hover:border-white/10 hover:-translate-y-1
     appearance-none outline-none focus:outline-none select-none overflow-hidden
   `,
 };
 
 const CARD_DATA = [
-  { id: 'docs', tag: 'SYSTEM 01', title: '경험 면접', desc: '이력서와 포트폴리오의 맥락을 정밀 분석하여, 실무 중심의 고도화된 질문을 도출합니다.', bg: 'bg-[#002B4D]/[0.4]', accent: 'text-[#00D2FF]', glow: 'shadow-[inset_0_0_30px_rgba(255,255,255,0.1),0_20px_60px_rgba(0,0,0,0.8)]', hoverGlow: 'group-hover:shadow-[0_0_80px_rgba(0,210,255,0.25)]' },
-  { id: 'cs', tag: 'SYSTEM 02', title: 'IT 기술 면접', desc: '컴퓨터 과학의 핵심 원리를 RAG 기반 LLM이 심층 검증하여 기술적 완성도를 진단합니다.', bg: 'bg-[#332200]/[0.4]', accent: 'text-[#FFB300]', glow: 'shadow-[inset_0_0_30px_rgba(255,255,255,0.1),0_20px_60px_rgba(0,0,0,0.8)]', hoverGlow: 'group-hover:shadow-[0_0_80px_rgba(255,179,0,0.25)]' },
-  { id: 'archive', tag: 'SYSTEM 03', title: '학습 아카이브', desc: '검증된 모범 답안과 유형별 연습 데이터를 통해 합격 가능성을 전략적으로 높입니다.', bg: 'bg-[#330022]/[0.4]', accent: 'text-[#FF00AD]', glow: 'shadow-[inset_0_0_30px_rgba(255,255,255,0.1),0_20px_60px_rgba(0,0,0,0.8)]', hoverGlow: 'group-hover:shadow-[0_0_80px_rgba(255,0,173,0.25)]' }
+  { 
+    id: 'docs', 
+    tag: 'SYSTEM 01', 
+    title: '경험 면접', 
+    desc: '이력서와 포트폴리오의 맥락을 정밀 분석하여, 실무 중심의 고도화된 질문을 도출합니다.', 
+    bg: '', 
+    accent: 'text-zinc-400 group-hover:text-cyan-400 transition-colors', 
+    glow: 'border-l-4 border-l-transparent hover:border-l-cyan-500', 
+    hoverGlow: '' 
+  },
+  { 
+    id: 'cs', 
+    tag: 'SYSTEM 02', 
+    title: 'IT 기술 면접', 
+    desc: '컴퓨터 과학의 핵심 원리를 RAG 기반 LLM이 심층 검증하여 기술적 완성도를 진단합니다.', 
+    bg: '', 
+    accent: 'text-zinc-400 group-hover:text-violet-400 transition-colors', 
+    glow: 'border-l-4 border-l-transparent hover:border-l-violet-500', 
+    hoverGlow: '' 
+  },
+  { 
+    id: 'archive', 
+    tag: 'SYSTEM 03', 
+    title: '학습 아카이브', 
+    desc: '검증된 모범 답안과 유형별 연습 데이터를 통해 합격 가능성을 전략적으로 높입니다.', 
+    bg: '', 
+    accent: 'text-zinc-400 group-hover:text-emerald-400 transition-colors', 
+    glow: 'border-l-4 border-l-transparent hover:border-l-emerald-500', 
+    hoverGlow: '' 
+  }
 ];
 
 const Starter = () => {
@@ -53,6 +80,20 @@ const Starter = () => {
     setCurrentStep(currentStep === 1 ? 2 : 3);
   };
 
+  useEffect(() => {
+    const handler = (e: Event) => {
+      try {
+        const detail = (e as CustomEvent).detail as { modal?: 'DOCS' | 'CS' } | undefined;
+        if (detail?.modal === 'DOCS') setActiveModal('DOCS');
+        if (detail?.modal === 'CS') setActiveModal('CS');
+      } catch (err) {
+        // ignore
+      }
+    };
+    window.addEventListener('openStarterModal', handler as EventListener);
+    return () => window.removeEventListener('openStarterModal', handler as EventListener);
+  }, []);
+
   return (
     <section className={STYLES.container}>
       {/* 배경 장식 레이어 제거됨 */}
@@ -72,7 +113,7 @@ const Starter = () => {
         {CARD_DATA.map((card) => (
           <button 
             key={card.id} 
-            className={`${STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow}`}
+            className={`${STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[260px] md:min-w-0 md:w-full snap-start`}
             onClick={() => {
               if (card.id === 'docs') setActiveModal('DOCS');
               if (card.id === 'cs') setActiveModal('CS');

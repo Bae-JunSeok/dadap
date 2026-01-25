@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, BookOpen, CheckCircle2, XCircle, Clock, ScanLine, Cpu, Globe, Database, Hash, Code2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BookOpen, CheckCircle2, XCircle, Clock, ScanLine, Cpu, Globe, Database, Hash, Code2, Calendar as CalendarIcon } from 'lucide-react';
 
 const MONTH_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const getFormattedDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -55,6 +55,7 @@ const ContributionGraph: React.FC<{ data: { date: string; count: number; level: 
 
 const StudyLog: React.FC = () => {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const userName = 'Cristiano Ronaldo';
 
     interface LogData { id: string; title: string; category: 'OS' | 'NETWORK' | 'DATABASE' | 'ALGORITHM' | 'DS'; date: string; score: number | null; status: 'PASS' | 'FAIL' | 'PENDING'; }
@@ -62,10 +63,22 @@ const StudyLog: React.FC = () => {
     
     const MOCK_LOGS: LogData[] = useMemo(() => {
         const d = (offset = 0) => { const dt = new Date(); dt.setDate(dt.getDate() + offset); return getFormattedDate(dt); };
-        return [ { id: '1', title: 'Virtual Memory', category: 'OS', date: d(0), score: 92, status: 'PASS' }, /* ... more logs ... */ ];
+        // Generate more dummy data for testing scroll
+        const logs: LogData[] = [
+            { id: '1', title: 'Virtual Memory', category: 'OS', date: d(0), score: 92, status: 'PASS' },
+            { id: '2', title: 'TCP/IP Handshake', category: 'NETWORK', date: d(0), score: 88, status: 'PASS' },
+            { id: '3', title: 'B-Tree Indexing', category: 'DATABASE', date: d(0), score: 75, status: 'FAIL' },
+            { id: '4', title: 'Dijkstra Algorithm', category: 'ALGORITHM', date: d(0), score: 95, status: 'PASS' },
+            { id: '5', title: 'Stack & Queue', category: 'DS', date: d(0), score: 82, status: 'PASS' },
+            { id: '6', title: 'Process vs Thread', category: 'OS', date: d(0), score: 89, status: 'PASS' },
+            { id: '7', title: 'HTTP Methods', category: 'NETWORK', date: d(0), score: 91, status: 'PASS' },
+            { id: '8', title: 'Normalization', category: 'DATABASE', date: d(-1), score: 85, status: 'PASS' },
+            { id: '9', title: 'Quick Sort', category: 'ALGORITHM', date: d(-1), score: 78, status: 'PENDING' },
+            { id: '10', title: 'Graph Traversal', category: 'DS', date: d(-2), score: 80, status: 'PASS' },
+        ];
+        return logs;
     }, []);
 
-    // CORRECT ORDER OF useMemo HOOKS
     const dailyContributions = useMemo(() => {
         const dataMap = new Map<string, number>();
         MOCK_LOGS.forEach(log => dataMap.set(log.date, (dataMap.get(log.date) || 0) + 1));
@@ -125,34 +138,41 @@ const StudyLog: React.FC = () => {
         return days;
     }, [selectedDate]);
 
-    // JSX remains the same as the last correct version
     return (
-        <div className="grid grid-cols-12 gap-8 h-full w-full px-6 py-8 bg-[#0a0a0a] text-white font-sans">
-            {/* --- Left Column --- */}
-            <div className="col-span-7 flex flex-col gap-6">
-                <header className="flex flex-col items-start">
-                    <h1 className="text-5xl font-black tracking-tighter text-white mb-4">My Study Log</h1>
-                    <div className="grid grid-cols-3 gap-4 w-full">
-                        <div className="bg-[#111111] border border-white/10 p-3 rounded-2xl flex flex-col items-center justify-center">
-                            <span className="text-2xl font-bold text-indigo-400 font-mono">{averageScore > 0 ? averageScore : '--'}</span>
-                            <span className="text-[10px] text-white/40 font-mono uppercase mt-1">Avg Score</span>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full w-full px-6 py-6 bg-black text-white font-sans overflow-hidden">
+            {/* --- Left Column: Fixed Header/Calendar + Scrollable Logs --- */}
+            <div className="md:col-span-7 flex flex-col h-full min-h-0">
+                <header className="flex flex-col items-start shrink-0 mb-4">
+                    <h1 className="text-2xl font-black tracking-tighter text-white mb-3">나의 학습 기록</h1>
+                    <div className="grid grid-cols-3 gap-3 w-full">
+                        <div className="bg-[#111111] border border-white/10 p-2 rounded-xl flex flex-col items-center justify-center">
+                            <span className="text-xl font-bold text-indigo-400 font-mono">{averageScore > 0 ? averageScore : '--'}</span>
+                            <span className="text-[10px] text-white/40 font-mono uppercase mt-1">평균 점수</span>
                         </div>
-                        <div className="bg-[#111111] border border-white/10 p-3 rounded-2xl flex flex-col items-center justify-center">
-                            <span className="text-2xl font-bold text-white">{currentLogs.length}</span>
-                            <span className="text-[10px] text-white/40 uppercase mt-1">Tasks</span>
+                        <div className="bg-[#111111] border border-white/10 p-2 rounded-xl flex flex-col items-center justify-center">
+                            <span className="text-xl font-bold text-white">{currentLogs.length}</span>
+                            <span className="text-[10px] text-white/40 uppercase mt-1">완료한 학습</span>
                         </div>
-                        <div className="bg-[#111111] border border-white/10 p-3 rounded-2xl flex flex-col items-center justify-center">
-                            <span className="text-2xl font-bold text-emerald-400 font-mono">{maxStreak}</span>
-                            <span className="text-[10px] text-white/40 font-mono uppercase mt-1">Max Streak</span>
+                        <div className="bg-[#111111] border border-white/10 p-2 rounded-xl flex flex-col items-center justify-center">
+                            <span className="text-xl font-bold text-emerald-400 font-mono">{maxStreak}</span>
+                            <span className="text-[10px] text-white/40 font-mono uppercase mt-1">최대 연속일</span>
                         </div>
                     </div>
                 </header>
-                <section className="w-full">
-                    <div className="flex justify-between items-center mb-3">
-                        <h2 className="text-2xl font-bold text-white">{selectedDate.toLocaleString('default', { month: 'long' })}</h2>
+                <section className="w-full shrink-0 mb-4">
+                    <div className="flex justify-between items-center mb-2">
+                        <div className="flex items-center gap-3">
+                            <h2 className="text-xl font-bold text-white">{selectedDate.toLocaleString('default', { month: 'long' })}</h2>
+                            <button 
+                                onClick={() => setIsCalendarOpen(true)}
+                                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors"
+                            >
+                                <CalendarIcon size={14} />
+                            </button>
+                        </div>
                         <div className="flex gap-2">
-                            <button onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate() - 1); setSelectedDate(d); }} className="w-9 h-9 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/5"><ChevronLeft size={16} /></button>
-                            <button onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate() + 1); setSelectedDate(d); }} className="w-9 h-9 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/5"><ChevronRight size={16} /></button>
+                            <button onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate() - 1); setSelectedDate(d); }} className="w-8 h-8 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/5"><ChevronLeft size={16} /></button>
+                            <button onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate() + 1); setSelectedDate(d); }} className="w-8 h-8 flex items-center justify-center rounded-lg border border-white/10 hover:bg-white/5"><ChevronRight size={16} /></button>
                         </div>
                     </div>
                     <div className="grid grid-cols-7 gap-1">
@@ -161,7 +181,7 @@ const StudyLog: React.FC = () => {
                             const hasData = MOCK_LOGS.some((log) => log.date === getFormattedDate(date));
                             return (
                                 <button key={date.toISOString()} onClick={() => setSelectedDate(date)} className={`relative flex flex-col items-center justify-center py-1.5 rounded-lg ${isSelected ? 'bg-indigo-600' : 'hover:bg-white/5'}`}>
-                                    <span className={`text-[9px] font-bold uppercase ${isSelected ? 'text-white/70' : 'text-white/40'}`}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'][date.getDay()]}</span>
+                                    <span className={`text-[9px] font-bold uppercase ${isSelected ? 'text-white/70' : 'text-white/40'}`}>{['일', '월', '화', '수', '목', '금', '토'][date.getDay()]}</span>
                                     <span className={`text-base font-mono font-bold mt-1 ${isSelected ? 'text-white' : 'text-white/80'}`}>{date.getDate()}</span>
                                     {hasData && <div className={`absolute bottom-1 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-white/40'}`}></div>}
                                 </button>
@@ -169,15 +189,16 @@ const StudyLog: React.FC = () => {
                         })}
                     </div>
                 </section>
-                <section className="w-full flex-1 flex flex-col min-h-0">
-                    <h2 className="text-lg font-bold text-white mb-3">Detected Logs</h2>
-                    <div className="flex-1 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
+                <section className="w-full flex-1 flex flex-col min-h-0 overflow-hidden mt-2">
+                    <h2 className="text-lg font-bold text-white mb-2 shrink-0">학습 로그</h2>
+                    {/* Ensure this container takes remaining height and scrolls internally */}
+                    <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar min-h-0">
                         {currentLogs.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2">
+                            <div className="grid grid-cols-1 gap-2 pb-2">
                                 {currentLogs.map((log) => {
                                     const CategoryInfo = CATEGORY_STYLE[log.category];
                                     return (
-                                        <div key={log.id} className="bg-[#111111] border border-gray-800 rounded-xl p-3 flex items-center gap-4">
+                                        <div key={log.id} className="bg-[#111111] border border-gray-800 rounded-xl p-3 flex items-center gap-4 hover:bg-[#1a1a1a] transition-colors">
                                             <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center border ${CategoryInfo.border} ${CategoryInfo.bg.replace('900', '800')}`}><CategoryInfo.icon size={20} className={CategoryInfo.color} /></div>
                                             <div className="flex-1 min-w-0"><p className="text-sm font-bold text-white truncate">{log.title}</p><p className={`text-xs font-medium ${CategoryInfo.color}`}>{log.category}</p></div>
                                             <div className="text-base font-mono font-bold">{log.score ?? '--'}</div>
@@ -185,25 +206,25 @@ const StudyLog: React.FC = () => {
                                     );
                                 })}
                             </div>
-                        ) : ( <div className="h-full w-full flex items-center justify-center border border-dashed border-white/10 rounded-2xl"><p className="text-white/40 text-sm">No records found.</p></div> )}
+                        ) : ( <div className="h-full w-full flex items-center justify-center border border-dashed border-white/10 rounded-2xl"><p className="text-white/40 text-sm">기록이 없습니다.</p></div> )}
                     </div>
                 </section>
             </div>
-            {/* Right Column */}
-            <div className="col-span-5 flex flex-col gap-6">
-                <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6">
-                  <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2"><ScanLine size={18}/> Contribution Stats</h3>
+            {/* --- Right Column: Independent Scroll --- */}
+            <div className="md:col-span-5 flex flex-col gap-4 h-full min-h-0 overflow-y-auto custom-scrollbar pr-1">
+                <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 shrink-0">
+                  <h3 className="text-base font-bold text-white mb-3 flex items-center gap-2"><ScanLine size={16}/> 학습 기여도</h3>
                   <div className="grid grid-cols-3 gap-4 text-center">
-                    <div><p className="text-3xl font-bold text-blue-400">{totalDays}</p><p className="text-xs text-gray-400 mt-1">Total Days</p></div>
-                    <div><p className="text-3xl font-bold text-emerald-400">{maxStreak}</p><p className="text-xs text-gray-400 mt-1">Max Streak</p></div>
-                    <div><p className="text-3xl font-bold text-white">{thisMonthContributions}</p><p className="text-xs text-gray-400 mt-1">This Month</p></div>
+                    <div><p className="text-3xl font-bold text-blue-400">{totalDays}</p><p className="text-xs text-gray-400 mt-1">총 학습일</p></div>
+                    <div><p className="text-3xl font-bold text-emerald-400">{maxStreak}</p><p className="text-xs text-gray-400 mt-1">최대 연속일</p></div>
+                    <div><p className="text-3xl font-bold text-white">{thisMonthContributions}</p><p className="text-xs text-gray-400 mt-1">이번 달</p></div>
                   </div>
                 </div>
-                <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6">
+                <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 shrink-0">
                     <ContributionGraph data={dailyContributions} />
                 </div>
-                <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6">
-                    <h3 className="text-lg font-bold text-white mb-4">Skills Breakdown</h3>
+                <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 shrink-0">
+                    <h3 className="text-lg font-bold text-white mb-4">역량 분석</h3>
                     <div className="space-y-4">
                         {categoryProgress.map(cat => (
                             <div key={cat.category}>
@@ -219,6 +240,54 @@ const StudyLog: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Calendar Modal */}
+            {isCalendarOpen && (
+                <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-8" onClick={() => setIsCalendarOpen(false)}>
+                    <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold text-white">날짜 선택</h3>
+                            <button onClick={() => setIsCalendarOpen(false)} className="text-gray-400 hover:text-white"><XCircle size={24} /></button>
+                        </div>
+                        <div className="grid grid-cols-7 gap-2 text-center mb-2">
+                            {['일', '월', '화', '수', '목', '금', '토'].map(d => (
+                                <div key={d} className="text-xs font-bold text-gray-500 uppercase">{d}</div>
+                            ))}
+                        </div>
+                        <div className="grid grid-cols-7 gap-2">
+                            {(() => {
+                                const year = selectedDate.getFullYear();
+                                const month = selectedDate.getMonth();
+                                const firstDay = new Date(year, month, 1).getDay();
+                                const lastDate = new Date(year, month + 1, 0).getDate();
+                                const days = [];
+                                for (let i = 0; i < firstDay; i++) days.push(<div key={`empty-${i}`} />);
+                                for (let d = 1; d <= lastDate; d++) {
+                                    const date = new Date(year, month, d);
+                                    const isToday = getFormattedDate(date) === getFormattedDate(new Date());
+                                    const isSelected = getFormattedDate(date) === getFormattedDate(selectedDate);
+                                    const hasData = MOCK_LOGS.some(l => l.date === getFormattedDate(date));
+                                    days.push(
+                                        <button
+                                            key={d}
+                                            onClick={() => { setSelectedDate(date); setIsCalendarOpen(false); }}
+                                            className={`
+                                                relative h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold transition-all
+                                                ${isSelected ? 'bg-indigo-600 text-white' : 'hover:bg-white/10 text-gray-300'}
+                                                ${isToday && !isSelected ? 'border border-indigo-500 text-indigo-400' : ''}
+                                            `}
+                                        >
+                                            {d}
+                                            {hasData && <div className={`absolute bottom-1.5 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-indigo-500'}`} />}
+                                        </button>
+                                    );
+                                }
+                                return days;
+                            })()}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
