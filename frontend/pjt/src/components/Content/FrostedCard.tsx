@@ -66,8 +66,8 @@ const Premium3DArchive: React.FC = () => {
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
       `}</style>
 
-      <main className="flex-1 w-full min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-visible py-20">
-        <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''} px-20`}>
+      <main className="flex-1 w-full h-[50vh] min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-visible py-10 md:py-20">
+        <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''} px-10 md:px-20`}>
           {displayItems.map((item, index) => {
             const currentCategory = CATEGORY_COLOR_MAP[item.category] || CATEGORY_COLOR_MAP.os;
 
