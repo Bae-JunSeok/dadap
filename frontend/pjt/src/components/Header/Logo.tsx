@@ -1,11 +1,16 @@
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 
-const Logo = () => {
+// 1. Props 타입 인터페이스 추가
+interface LogoProps {
+  className?: string;
+}
+
+const Logo = ({ className }: LogoProps) => {
   const navigate = useNavigate();
 
   // 초저속 및 고휘도 유지를 위한 드로잉 설정
-  const ultraSlowDraw = {
+  const ultraSlowDraw: Variants = {
     hidden: { pathLength: 0, opacity: 0.8 }, // 시작 불투명도를 높여 어두워짐 방지
     visible: {
       pathLength: [0, 1, 1, 0],
@@ -22,7 +27,7 @@ const Logo = () => {
   return (
     <div 
       onClick={() => navigate('/')}
-      className="inline-flex items-center cursor-pointer select-none"
+      className={`inline-flex items-center cursor-pointer select-none ${className || ''}`}
     >
       <svg 
         viewBox="0 0 520 120" 
