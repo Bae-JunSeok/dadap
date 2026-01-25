@@ -28,7 +28,7 @@ const MainLayout: React.FC = () => {
         isOpen={isOpen} 
         setIsOpen={setIsOpen} 
         isChatVisible={isChatVisible} 
-        setIsChatVisible={setIsChatVisible} 
+        setIsVisible={setIsChatVisible} 
         isInterviewPage={isInterviewPage} 
       />
       {/* Layer 3: Main Content - flex-1과 overflow-y-auto로 해당 영역 내부에서만 스크롤 발생 */}
