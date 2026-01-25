@@ -98,7 +98,7 @@ const InterviewReport: React.FC = () => {
           className="print-root max-w-4xl mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-16 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
         >
           {/* 로고 */}
-          <div onClick={() => navigate('/')} className="cursor-pointer inline-block mb-8">
+          <div className="cursor-pointer inline-block mb-8">
             <Logo className="text-slate-900" />
           </div>
 
