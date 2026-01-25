@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, BookOpen } from 'lucide-react'; // Import icons
 import Starter from './Starter';
 import Studylog from './Studylog';
 
@@ -53,42 +54,67 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-black rounded-2xl overflow-hidden border border-gray-800">
-      {/* 1. Index Navigation */}
-      <nav className="relative border-b border-gray-800">
-        <div ref={navRef} className="flex overflow-x-auto scrollbar-hide">
+    <div className="w-full h-full flex flex-col">
+      {/* 1. Simple Tab Header */}
+      <nav className="relative flex items-center justify-start mb-6">
+        <div className="flex gap-2">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => handleTabClick(tab.id)}
-              data-active={activeTab === tab.id}
-              className="relative shrink-0 px-6 py-4 text-sm font-bold transition-colors text-gray-400 hover:text-white"
+              className={`
+                relative px-5 py-3 text-sm font-bold rounded-xl transition-all duration-200 flex items-center gap-2
+                ${activeTab === tab.id ? 'text-white bg-white/10' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5'}
+              `}
             >
-              {activeTab === tab.id && <motion.div layoutId="underline" className="absolute bottom-0 left-0 right-0 h-0.5 bg-white" />}
+              {tab.id === 'starter' && <Sparkles size={16} strokeWidth={2.5} />}
+              {tab.id === 'studylog' && <BookOpen size={16} strokeWidth={2.5} />}
               {tab.label}
             </button>
           ))}
         </div>
       </nav>
 
-      {/* 2. View Area */}
-      <div className="flex-1 relative overflow-hidden">
-        <AnimatePresence initial={false} custom={direction}>
-          <motion.div
-            key={activeTab}
-            custom={direction}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ type: 'tween', duration: 0.3, ease: 'easeInOut' }}
-            className="absolute top-0 left-0 w-full h-full"
-          >
-            {activeTab === 'starter' && <Starter />}
-            {activeTab === 'studylog' && <Studylog />}
-          </motion.div>
-        </AnimatePresence>
+      {/* 2. View Area - 3D Glassmorphism Panel */}
+      <div className="flex-1 relative overflow-hidden rounded-3xl backdrop-blur-xl bg-white/[0.03] shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_20px_40px_-20px_rgba(0,0,0,0.5)]">
+        {/* Top Highlight for 3D effect */}
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-50" />
+        
+        {/* Removed 'overflow-y-auto' and 'p-8' from here. 
+            Let children (Starter, Studylog) handle their own layout/scroll. */}
+        <div className="absolute inset-0">
+          <AnimatePresence initial={false} custom={direction} mode="wait">
+            <motion.div
+              key={activeTab}
+              custom={direction}
+              variants={variants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
+              className="w-full h-full"
+            >
+              {activeTab === 'starter' && (
+                <div className="w-full h-full overflow-y-auto p-8 custom-scrollbar">
+                  <Starter />
+                </div>
+              )}
+              {activeTab === 'studylog' && (
+                <div className="w-full h-full overflow-hidden">
+                  <Studylog />
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #000; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #555; }
+      `}</style>
     </div>
   );
 };

@@ -66,8 +66,8 @@ const Premium3DArchive: React.FC = () => {
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
       `}</style>
 
-      <main className="flex-1 w-full h-[70vh] flex justify-center items-center [perspective:4000px]">
-        <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''}`}>
+      <main className="flex-1 w-full min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-visible py-20">
+        <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''} px-20`}>
           {displayItems.map((item, index) => {
             const currentCategory = CATEGORY_COLOR_MAP[item.category] || CATEGORY_COLOR_MAP.os;
 
@@ -77,42 +77,42 @@ const Premium3DArchive: React.FC = () => {
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
                 onClick={() => setSelected(item)}
-                className="group relative w-[360px] h-[240px] shrink-0 -ml-20 transition-all duration-700
+                className="group relative w-[280px] h-[200px] shrink-0 -ml-16 transition-all duration-700
                            [transform-style:preserve-3d]
                            [transform:rotateY(-32deg)_rotateX(8deg)_rotateZ(6deg)]
-                           hover:[transform:rotateY(-5deg)_rotateX(0deg)_rotateZ(0deg)_translateZ(200px)]
+                           hover:[transform:rotateY(-5deg)_rotateX(0deg)_rotateZ(0deg)_translateZ(200px)_scale(1.1)]
                            hover:z-[2000!important] cursor-pointer"
                 style={{ zIndex: displayItems.length - index }}
               >
-                {/* 1. 폴더 뒷면 */}
+                {/* 1. 폴더 뒷면 (원래 디자인 유지) */}
                 <div className="absolute inset-0 rounded-2xl shadow-[40px_40px_80px_rgba(0,0,0,0.8)] border border-white/5 overflow-hidden"
                      style={{ background: `linear-gradient(145deg, ${currentCategory.darkHex}, ${currentCategory.mainHex}66)` }}>
-                  <div className="absolute -top-3 left-0 w-24 h-8 rounded-t-xl border-t border-white/10" style={{ backgroundColor: currentCategory.darkHex }} />
+                  <div className="absolute -top-3 left-0 w-20 h-6 rounded-t-xl border-t border-white/10" style={{ backgroundColor: currentCategory.darkHex }} />
                   <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
                 </div>
 
-                {/* 2. 내부 종이 (한 줄 유지 및 말줄임 처리) */}
-                <div className="absolute inset-x-5 bottom-5 h-[200px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
-                                flex flex-col items-end justify-center p-8 transition-all duration-500 ease-out
-                                [transform:translateZ(25px)] group-hover:-translate-y-36 z-[2] border-b border-white/20">
-                  <span className="text-white/60 text-xs font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Verified Document</span>
-                  <h3 className="single-line-truncate readable-overlap text-white text-2xl md:text-3xl font-black leading-tight text-right transition-all group-hover:scale-105">
+                {/* 2. 내부 종이 (원래대로 복구) */}
+                <div className="absolute inset-x-4 bottom-4 h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
+                                flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
+                                [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2] border-b border-white/20">
+                  <span className="text-white/60 text-[10px] font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Document</span>
+                  <h3 className="single-line-truncate text-white text-xl md:text-2xl font-black leading-tight text-right transition-all group-hover:scale-105">
                     {item.title}
                   </h3>
                 </div>
 
-                {/* 3. 폴더 앞면 */}
-                <div className="absolute inset-x-0 bottom-0 h-[160px] rounded-b-2xl [transform:translateZ(55px)] z-[3]
-                                flex flex-col justify-end items-end p-8 border-t border-white/20 shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
+                {/* 3. 폴더 앞면 (원래 디자인 유지) */}
+                <div className="absolute inset-x-0 bottom-0 h-[130px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
+                                flex flex-col justify-end items-end p-6 border-t border-white/20 shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
                      style={{ background: `linear-gradient(to top right, ${currentCategory.mainHex}, ${currentCategory.lightHex}44)`, backdropFilter: 'blur(4px)' }}>
                   <div className="text-right w-full overflow-hidden">
-                    <p className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em] mb-0.5">Index Section</p>
-                    <h4 className={`single-line-truncate text-xl md:text-2xl font-black leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
+                    <p className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] mb-0.5">Index Section</p>
+                    <h4 className={`single-line-truncate text-lg md:text-xl font-black leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
                       {currentCategory.name}
                     </h4>
                   </div>
-                  <div className="absolute top-5 left-7 font-mono text-[9px] text-white/30 tracking-widest vertical-rl">
-                    REF-NO: {2026 + index} / DEPT: {item.category.slice(0,3)}
+                  <div className="absolute top-4 left-5 font-mono text-[8px] text-white/30 tracking-widest vertical-rl">
+                    REF: {2026 + index}
                   </div>
                 </div>
               </div>
@@ -121,38 +121,68 @@ const Premium3DArchive: React.FC = () => {
         </div>
       </main>
 
-      {/* 상세 모달 */}
+      {/* 상세 모달 (복구 및 제목 크기 최적화) */}
       {selected && (
-        <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xl flex justify-center items-center p-6 animate-in fade-in duration-300"
+        <div className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-sm flex justify-center items-center p-4 animate-in fade-in duration-200"
              onClick={() => setSelected(null)}>
-          <div className="bg-white/[0.08] backdrop-blur-2xl text-white w-full max-w-2xl rounded-3xl shadow-3xl overflow-hidden transform animate-in slide-in-from-bottom-12 duration-500 ease-out border border-white/10"
+          <div className="relative bg-[#111] text-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden transform animate-in zoom-in-95 duration-300 border border-white/10"
                onClick={e => e.stopPropagation()}>
-            <div className="h-4" style={{ backgroundColor: CATEGORY_COLOR_MAP[selected.category]?.mainHex || CATEGORY_COLOR_MAP.os.mainHex }} />
-            <div className="p-20">
-              <div className="flex justify-between items-start mb-12">
-                <div className="space-y-2">
-                  <span className={`text-xs font-black ${CATEGORY_COLOR_MAP[selected.category]?.colorClass || 'text-blue-300'} ${CATEGORY_COLOR_MAP[selected.category]?.bgClass.replace('/10', '/20') || 'bg-blue-500/20'} px-3 py-1 rounded-full uppercase tracking-widest ${CATEGORY_COLOR_MAP[selected.category]?.borderClass || 'border-blue-400/30'}`}>{CATEGORY_COLOR_MAP[selected.category]?.name || selected.category}</span>
-                  <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-none">{selected.title}</h2>
+            
+            {/* 배경 데코레이션 */}
+            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-white/5 to-transparent rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+            
+            <div className="flex flex-col md:flex-row h-full max-h-[85vh]">
+              {/* 왼쪽: 타이틀 및 핵심 정보 */}
+              <div className="w-full md:w-2/5 p-8 md:p-12 bg-white/[0.02] border-b md:border-b-0 md:border-r border-white/5 flex flex-col justify-between relative overflow-hidden">
+                <div className={`absolute inset-0 opacity-10 ${CATEGORY_COLOR_MAP[selected.category]?.bgClass.replace('/10', '/30')}`} />
+                
+                <div className="relative z-10">
+                  <span className={`inline-block text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest mb-6 ${CATEGORY_COLOR_MAP[selected.category]?.bgClass} ${CATEGORY_COLOR_MAP[selected.category]?.colorClass} border ${CATEGORY_COLOR_MAP[selected.category]?.borderClass}`}>
+                    {CATEGORY_COLOR_MAP[selected.category]?.name}
+                  </span>
+                  {/* 제목 크기 축소: text-5xl -> text-3xl md:text-4xl */}
+                  <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight mb-6">
+                    {selected.title}
+                  </h2>
+                  <div className="w-12 h-1 bg-white/20 rounded-full" />
                 </div>
-                <button onClick={() => setSelected(null)} className="text-4xl font-light text-white/60 hover:text-white transition-transform p-2">&times;</button>
+
+                <div className="relative z-10 mt-12 md:mt-0 space-y-4 text-xs font-mono text-white/40">
+                   <p>DOC-ID: {selected.id.toUpperCase()}</p>
+                   <p>ACCESS: LEVEL-3</p>
+                   <p>DATE: 2026.01.21</p>
+                </div>
               </div>
-              <div className="max-h-[300px] overflow-y-auto custom-scrollbar border-t border-white/10 pt-10 pr-2">
-                <p className="text-xl font-medium leading-[1.6] text-zinc-300">
-                  {selected.desc}
-                </p>
-              </div>
-              <div className="mt-12 flex justify-between items-center text-[10px] font-bold text-gray-300 tracking-[0.2em] uppercase">
-                <span>Access Granted: 2026-01-21</span>
-                <span>Archive Security: High</span>
-                <button
-                  onClick={() => {
-                    navigate('/study/post/' + selected.id);
-                    window.scrollTo(0, 0);
-                  }}
-                  className="ml-4 px-6 py-3 bg-white text-black hover:bg-zinc-200 font-black rounded-full transition-all hover:scale-105 active:scale-95"
-                >
-                  이동하기
-                </button>
+
+              {/* 오른쪽: 상세 내용 및 액션 */}
+              <div className="w-full md:w-3/5 p-8 md:p-12 flex flex-col">
+                <div className="flex justify-end mb-4">
+                  <button onClick={() => setSelected(null)} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                    <svg className="w-6 h-6 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                  </button>
+                </div>
+                
+                <div className="flex-1 overflow-y-auto custom-scrollbar pr-4">
+                  <p className="text-lg md:text-xl font-medium leading-relaxed text-zinc-300">
+                    {selected.desc}
+                  </p>
+                  <p className="mt-6 text-base text-zinc-500 leading-relaxed">
+                    이 문서는 CS 지식 아카이브의 일부입니다. 전체 내용을 확인하고 학습 기록에 반영하려면 아래 버튼을 클릭하여 상세 페이지로 이동하세요.
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-8 border-t border-white/10 flex justify-end">
+                  <button
+                    onClick={() => {
+                      navigate('/study/post/' + selected.id);
+                      window.scrollTo(0, 0);
+                    }}
+                    className="px-8 py-4 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
+                  >
+                    문서 전체 보기 
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
