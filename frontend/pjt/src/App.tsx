@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
+import Loading from './components/Common/Loading'; // Loading 컴포넌트 임포트
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
+// ... (rest of the page imports are the same)
 import Main from './pages/Main';
 import Login from './pages/Login';
 import EmailLogin from './pages/EmailLogin';
@@ -35,6 +37,21 @@ import ContactUs from './pages/Support/ContactUs';
 import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 
 const App: React.FC = () => {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // 앱 로딩을 시뮬레이션하기 위한 타이머
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 2000); // 2초 후 로딩 상태 해제
+
+    return () => clearTimeout(timer); // 컴포넌트 언마운트 시 타이머 정리
+  }, []);
+
+  if (isLoading) {
+    return <Loading />;
+  }
+
   return (
     <Router>
       <ScrollToTop />
