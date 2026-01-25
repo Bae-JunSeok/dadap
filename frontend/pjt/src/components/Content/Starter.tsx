@@ -17,8 +17,8 @@ const STYLES = {
     group relative flex flex-col items-start justify-between p-8 h-auto
     transition-all duration-300 ease-out
     rounded-2xl
-    bg-zinc-900/40 backdrop-blur-md border border-white/5
-    hover:bg-zinc-800/60 hover:border-white/10 hover:-translate-y-1
+    backdrop-blur-md border
+    hover:-translate-y-1 hover:shadow-2xl
     appearance-none outline-none focus:outline-none select-none overflow-hidden
   `,
 };
@@ -30,8 +30,8 @@ const CARD_DATA = [
     title: '경험 면접', 
     desc: '이력서와 포트폴리오의 맥락을 정밀 분석하여, 실무 중심의 고도화된 질문을 도출합니다.', 
     bg: '', 
-    accent: 'text-zinc-400 group-hover:text-cyan-400 transition-colors', 
-    glow: 'border-l-4 border-l-transparent hover:border-l-cyan-500', 
+    accent: 'text-blue-400 group-hover:text-blue-300 transition-colors', 
+    glow: 'border border-blue-500/30 hover:border-blue-400 shadow-[inset_0_0_20px_rgba(59,130,246,0.05)] hover:shadow-[0_0_30px_-5px_rgba(96,165,250,0.2)]', 
     hoverGlow: '' 
   },
   { 
@@ -40,8 +40,8 @@ const CARD_DATA = [
     title: 'IT 기술 면접', 
     desc: '컴퓨터 과학의 핵심 원리를 RAG 기반 LLM이 심층 검증하여 기술적 완성도를 진단합니다.', 
     bg: '', 
-    accent: 'text-zinc-400 group-hover:text-violet-400 transition-colors', 
-    glow: 'border-l-4 border-l-transparent hover:border-l-violet-500', 
+    accent: 'text-purple-400 group-hover:text-purple-300 transition-colors', 
+    glow: 'border border-purple-500/30 hover:border-purple-400 shadow-[inset_0_0_20px_rgba(147,51,234,0.05)] hover:shadow-[0_0_30px_-5px_rgba(192,132,252,0.2)]', 
     hoverGlow: '' 
   },
   { 
@@ -50,8 +50,8 @@ const CARD_DATA = [
     title: '학습 아카이브', 
     desc: '검증된 모범 답안과 유형별 연습 데이터를 통해 합격 가능성을 전략적으로 높입니다.', 
     bg: '', 
-    accent: 'text-zinc-400 group-hover:text-emerald-400 transition-colors', 
-    glow: 'border-l-4 border-l-transparent hover:border-l-emerald-500', 
+    accent: 'text-pink-400 group-hover:text-pink-300 transition-colors', 
+    glow: 'border border-pink-500/30 hover:border-pink-400 shadow-[inset_0_0_20px_rgba(219,39,119,0.05)] hover:shadow-[0_0_30px_-5px_rgba(244,114,182,0.2)]', 
     hoverGlow: '' 
   }
 ];

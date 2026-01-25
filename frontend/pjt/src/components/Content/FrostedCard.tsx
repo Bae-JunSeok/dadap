@@ -119,14 +119,7 @@ const Premium3DArchive: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col font-sans selection:bg-white/20 relative select-none">
-      <div className="relative z-20 text-center pointer-events-none">
-        <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-white">
-          나만을 위한 CS 지식 탐험
-        </h2>
-        <p className="text-zinc-500 font-bold tracking-[0.2em] uppercase mt-3 text-xs md:text-sm">
-          드래그하여 탐색하고 클릭하여 확인하세요.
-        </p>
-      </div>
+
 
       <style>{`
         /* Remove CSS animation styles as we use JS */
@@ -171,12 +164,12 @@ const Premium3DArchive: React.FC = () => {
                   <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
                 </div>
 
-                {/* 2. 내부 종이 (원래대로 복구) */}
-                <div className="absolute inset-x-4 bottom-4 h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
+                {/* 2. 내부 종이 (제목 전체 표시 및 자동 높이) */}
+                <div className="absolute inset-x-4 bottom-4 min-h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
                                 flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                                 [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-[10px] font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Document</span>
-                  <h3 className="single-line-truncate text-white text-xl md:text-2xl font-black leading-tight text-right transition-all group-hover:scale-105">
+                  <h3 className="text-white text-lg md:text-xl font-black leading-snug text-right transition-all group-hover:scale-105 break-keep">
                     {item.title}
                   </h3>
                 </div>
@@ -270,7 +263,7 @@ const Premium3DArchive: React.FC = () => {
       )}
 
       <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-white/20 text-[10px] font-black tracking-[0.3em] uppercase animate-pulse pointer-events-none">
-        Click Folder to Open
+        SWIPE TO EXPLORE · TAP TO VIEW DETAILS
       </div>
     </div>
   );
