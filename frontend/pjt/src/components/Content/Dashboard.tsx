@@ -54,7 +54,7 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="w-full h-auto min-h-full flex flex-col">
       {/* 1. Simple Tab Header */}
       <nav className="relative flex items-center justify-start mb-6">
         <div className="flex gap-2">
@@ -75,14 +75,13 @@ const Dashboard: React.FC = () => {
         </div>
       </nav>
 
-      {/* 2. View Area - 3D Glassmorphism Panel */}
-      <div className="flex-1 relative overflow-hidden rounded-3xl backdrop-blur-xl bg-white/[0.03] shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_20px_40px_-20px_rgba(0,0,0,0.5)]">
+      {/* 2. View Area - 3D Glassmorphism Panel (Height Auto) */}
+      <div className="w-full h-auto min-h-[600px] relative overflow-hidden rounded-3xl backdrop-blur-xl bg-white/[0.03] shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_20px_40px_-20px_rgba(0,0,0,0.5)]">
         {/* Top Highlight for 3D effect */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-50" />
         
-        {/* Removed 'overflow-y-auto' and 'p-8' from here. 
-            Let children (Starter, Studylog) handle their own layout/scroll. */}
-        <div className="absolute inset-0">
+        {/* Relative content flow instead of absolute positioning */}
+        <div className="w-full h-full p-4 md:p-8">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={activeTab}
@@ -95,12 +94,12 @@ const Dashboard: React.FC = () => {
               className="w-full h-full"
             >
               {activeTab === 'starter' && (
-                <div className="w-full h-full overflow-y-auto p-8 custom-scrollbar">
+                <div className="w-full h-full">
                   <Starter />
                 </div>
               )}
               {activeTab === 'studylog' && (
-                <div className="w-full h-full overflow-hidden">
+                <div className="w-full h-full">
                   <Studylog />
                 </div>
               )}

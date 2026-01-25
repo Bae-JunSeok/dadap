@@ -23,61 +23,134 @@ const Premium3DArchive: React.FC = () => {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<typeof DATA_POOL[0] | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  
+  // Drag & Animation State
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [startPos, setStartPos] = useState(0);
+  const [velocity, setVelocity] = useState(0); // For inertia effect
+  const requestRef = React.useRef<number>();
+  const lastTimeRef = React.useRef<number>();
 
   const displayItems = useMemo(() => {
+    // 10 sets to ensure seamless infinite loop buffer
     const shuffled = [...DATA_POOL].sort(() => Math.random() - 0.5);
-    return [...shuffled, ...shuffled, ...shuffled];
+    return Array(20).fill(shuffled).flat();
   }, []);
 
+  // Card layout constants
+  const CARD_WIDTH = 280;
+  const CARD_MARGIN = -64; // -ml-16 = -64px
+  const EFFECTIVE_WIDTH = CARD_WIDTH + CARD_MARGIN;
+  const TOTAL_WIDTH = displayItems.length * EFFECTIVE_WIDTH;
+  
+  // Infinite Scroll Logic with Drag Support
+  const animate = (time: number) => {
+    if (lastTimeRef.current !== undefined) {
+      // Auto scroll if not paused and not dragging
+      if (!isPaused && !isDragging) {
+        // Base speed
+        setVelocity(prev => {
+          return prev * 0.95 + (-0.8) * 0.05; // Slightly faster base speed
+        });
+        setPosition(prev => {
+          const next = prev + velocity;
+          // Wrap around logic for infinite loop
+          if (next <= -TOTAL_WIDTH / 2) return next + (TOTAL_WIDTH / 2);
+          if (next >= 0) return next - (TOTAL_WIDTH / 2);
+          return next;
+        });
+      } else if (isDragging) {
+        setVelocity(0); 
+      } else if (isPaused && !isDragging) {
+         setVelocity(prev => prev * 0.95);
+         setPosition(prev => {
+            const next = prev + velocity;
+            // Wrap around logic
+            if (next <= -TOTAL_WIDTH / 2) return next + (TOTAL_WIDTH / 2);
+            if (next >= 0) return next - (TOTAL_WIDTH / 2);
+            return next;
+         });
+      }
+    }
+    lastTimeRef.current = time;
+    requestRef.current = requestAnimationFrame(animate);
+  };
+
+  React.useEffect(() => {
+    requestRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(requestRef.current!);
+  }, [isPaused, isDragging, velocity]);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setStartX(e.pageX);
+    setStartPos(position);
+    setIsPaused(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const currentX = e.pageX;
+    const diff = currentX - startX;
+    setPosition(prev => {
+        const next = startPos + diff;
+        // Wrap around logic during drag
+        if (next <= -TOTAL_WIDTH / 2) return next + (TOTAL_WIDTH / 2);
+        if (next >= 0) return next - (TOTAL_WIDTH / 2);
+        return next;
+    });
+    setVelocity(diff * 0.1);
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+    setIsPaused(false);
+  };
+
+  const handleMouseLeave = () => {
+    if (isDragging) {
+      setIsDragging(false);
+      setIsPaused(false);
+    }
+  };
+
   return (
-    <div className="w-full flex flex-col font-sans selection:bg-white/20 relative">
-      <div className="relative z-20 text-center pointer-events-none">
-        <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-white">
-          나만을 위한 CS 지식 탐험
-        </h2>
-        <p className="text-zinc-500 font-bold tracking-[0.2em] uppercase mt-3 text-xs md:text-sm">
-          학습 기록을 바탕으로 매일 새로운 지식을 만나보세요.
-        </p>
-      </div>
+    <div className="w-full flex flex-col font-sans selection:bg-white/20 relative select-none">
+
 
       <style>{`
-        @keyframes scrollForward {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-33.33%); }
-        }
-        .animate-track { animation: scrollForward 60s linear infinite; }
-        .paused { animation-play-state: paused; }
-
-        .single-line-truncate {
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          display: block;
-          width: 100%;
-        }
-
-        .readable-overlap {
-          letter-spacing: -0.1em;
-          text-shadow: 1px 1px 0px #fff;
-        }
-
+        /* Remove CSS animation styles as we use JS */
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
       `}</style>
 
-      <main className="flex-1 w-full h-[50vh] min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-visible py-10 md:py-20">
-        <div className={`flex w-max animate-track ${isPaused ? 'paused' : ''} px-10 md:px-20`}>
+      <main 
+        className="flex-1 w-full h-[50vh] min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-hidden py-10 md:py-20 cursor-grab active:cursor-grabbing"
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div 
+          className="flex w-max"
+          style={{ transform: `translateX(${position}px)` }}
+        >
           {displayItems.map((item, index) => {
             const currentCategory = CATEGORY_COLOR_MAP[item.category] || CATEGORY_COLOR_MAP.os;
 
             return (
               <div
                 key={index}
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-                onClick={() => setSelected(item)}
-                className="group relative w-[280px] h-[200px] shrink-0 -ml-16 transition-all duration-700
+                // Removed mouse events here to let parent handle drag
+                // But click needs to distinguish drag vs click (simple way: check velocity or time)
+                onClick={() => {
+                   if (Math.abs(velocity) < 1) setSelected(item); 
+                }}
+                className="group relative w-[280px] h-[200px] shrink-0 -ml-16 transition-transform duration-700
                            [transform-style:preserve-3d]
                            [transform:rotateY(-32deg)_rotateX(8deg)_rotateZ(6deg)]
                            hover:[transform:rotateY(-5deg)_rotateX(0deg)_rotateZ(0deg)_translateZ(200px)_scale(1.1)]
@@ -91,12 +164,12 @@ const Premium3DArchive: React.FC = () => {
                   <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
                 </div>
 
-                {/* 2. 내부 종이 (원래대로 복구) */}
-                <div className="absolute inset-x-4 bottom-4 h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
+                {/* 2. 내부 종이 (제목 전체 표시 및 자동 높이) */}
+                <div className="absolute inset-x-4 bottom-4 min-h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
                                 flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                                 [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-[10px] font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Document</span>
-                  <h3 className="single-line-truncate text-white text-xl md:text-2xl font-black leading-tight text-right transition-all group-hover:scale-105">
+                  <h3 className="text-white text-lg md:text-xl font-black leading-snug text-right transition-all group-hover:scale-105 break-keep">
                     {item.title}
                   </h3>
                 </div>
@@ -190,7 +263,7 @@ const Premium3DArchive: React.FC = () => {
       )}
 
       <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-white/20 text-[10px] font-black tracking-[0.3em] uppercase animate-pulse pointer-events-none">
-        Click Folder to Open
+        SWIPE TO EXPLORE · TAP TO VIEW DETAILS
       </div>
     </div>
   );
