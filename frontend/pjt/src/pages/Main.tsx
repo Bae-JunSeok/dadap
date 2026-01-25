@@ -141,13 +141,13 @@ const Main: React.FC = () => {
       </section>
 
       {/* 4. Archive Section */}
-      <section className="h-screen w-full snap-start flex flex-col relative bg-black pt-24 px-4 md:px-12 overflow-hidden">
-        <div className="w-full max-w-7xl mx-auto flex flex-col h-full">
+      <section className="h-screen w-full snap-start flex flex-col relative bg-black pt-24 overflow-hidden">
+        <div className="w-full h-full flex flex-col">
           <motion.div 
             initial={{ opacity: 0, x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
-            className="flex justify-between items-end mb-12 border-b border-white/10 pb-6"
+            className="flex justify-between items-end mb-4 border-b border-white/10 pb-6 px-4 md:px-12 max-w-7xl mx-auto w-full"
           >
             <div>
               <span className="text-zinc-500 font-bold text-xs mb-2 block tracking-widest uppercase">섹션 02</span>
