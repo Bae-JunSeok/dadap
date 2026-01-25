@@ -38,17 +38,18 @@ const Main: React.FC = () => {
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col items-start"
+            className="flex flex-col items-start w-full"
           >
             <span className="text-indigo-500 font-bold tracking-[0.3em] text-sm md:text-base mb-6 uppercase">
               차세대 인공지능 면접 솔루션
             </span>
-            <h1 className="text-[10vw] md:text-[8vw] leading-[1.04] font-black tracking-tighter text-white uppercase whitespace-nowrap">
+            {/* 반응형 폰트 크기 적용: vw 단위 대신 breakpoint별 고정 크기 사용으로 일관성 확보 */}
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-8">
               당신의 가치를<br />
-              <span className="text-transparent" style={{ WebkitTextStroke: '2px white' }}>증명하세요</span>
+              <span className="text-transparent" style={{ WebkitTextStroke: '1px white' }}>증명하세요</span>
             </h1>
-            <div className="mt-12 flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
-                  <p className="text-zinc-500 max-w-md text-base md:text-lg leading-7 md:leading-8 font-bold break-keep">
+            <div className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
+              <p className="text-zinc-500 max-w-lg text-base md:text-lg lg:text-xl leading-relaxed font-bold break-keep">
                     다답(DADAP)은 인공지능 기술을 통해 면접의 새로운 기준을 제시합니다.
                     정밀한 분석 데이터로 당신의 가능성을 현실로 만드세요.
                    </p>

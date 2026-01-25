@@ -10,7 +10,8 @@ import CSCategorySelect from '../../components/starter-modals/CategorySelect';
 const STYLES = {
   // 배경색 및 장식 요소 제거, 레이아웃 구조 유지
   container: "relative flex flex-col items-center text-white font-sans overflow-hidden h-full", 
-  cardWrapper: "relative z-10 flex md:grid md:grid-cols-3 gap-6 w-full max-w-7xl mx-auto px-4 md:px-8 py-6 overflow-x-auto md:overflow-visible scrollbar-hide snap-x snap-mandatory md:snap-none",
+  // 반응형 그리드: 모바일(1열) -> 태블릿(2열) -> 데스크톱(3열)
+  cardWrapper: "relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full max-w-screen-xl mx-auto px-4 md:px-8 py-6 overflow-y-auto md:overflow-visible custom-scrollbar",
   
   cardBase: `
     group relative flex flex-col items-start justify-between p-8 h-auto
