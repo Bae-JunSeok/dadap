@@ -139,7 +139,7 @@ const StudyLog: React.FC = () => {
     }, [selectedDate]);
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full w-full px-6 py-6 bg-black text-white font-sans overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full w-full px-6 py-6 bg-transparent text-white font-sans overflow-hidden">
             {/* --- Left Column: Fixed Header/Calendar + Scrollable Logs --- */}
             <div className="md:col-span-7 flex flex-col h-full min-h-0">
                 <header className="flex flex-col items-start shrink-0 mb-4">
@@ -189,10 +189,10 @@ const StudyLog: React.FC = () => {
                         })}
                     </div>
                 </section>
-                <section className="w-full flex-1 flex flex-col min-h-0 overflow-hidden mt-2">
+                <section className="w-full flex-1 flex flex-col overflow-hidden mt-2">
                     <h2 className="text-lg font-bold text-white mb-2 shrink-0">학습 로그</h2>
-                    {/* Ensure this container takes remaining height and scrolls internally */}
-                    <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar min-h-0">
+                    {/* Adjusted height to show approximately 4 items */}
+                    <div className="h-[300px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded-xl bg-white/[0.02]">
                         {currentLogs.length > 0 ? (
                             <div className="grid grid-cols-1 gap-2 pb-2">
                                 {currentLogs.map((log) => {
