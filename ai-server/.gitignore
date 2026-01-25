@@ -1,16 +1,46 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.swp
-*.swo
-*.DS_Store
-*.log
-*.env
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+env.bak/
+pip-wheel-metadata/
+
+# IDE and editor directories
 .vscode/
-server/__pycache__/
-handOver_bundle/
-project_docs/
-static/videos/*.webm
 .idea/
-node_modules/
+
+# Environment and secrets
+.env
+*.env
+
+# Logs and caches
+*.log
+log/
+logs/
+pip-log.txt
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage*
+
+# Database
+*.sqlite3
+*.db
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
