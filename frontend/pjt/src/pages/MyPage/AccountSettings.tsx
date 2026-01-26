@@ -105,7 +105,14 @@ const AccountSettings: React.FC = () => {
             <div className="flex flex-col items-center sm:flex-row gap-8 pb-10 border-b border-white/5">
               <div className="relative group cursor-pointer">
                 <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900">
-                  <img src={profileImage || "/images/cat_mascot.png"} alt="Profile" className="w-full h-full object-cover" />
+                  <img 
+                    src={profileImage || "/images/cat_mascot.png"} 
+                    alt="Profile" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                    }}
+                  />
                 </div>
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">

@@ -82,6 +82,9 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
                   src={profileImage || "/images/cat_mascot.png"} 
                   alt="Profile" 
                   className="w-full h-full object-cover" 
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                  }}
                 />
               </div>
               
