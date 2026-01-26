@@ -53,7 +53,7 @@ const Premium3DArchive: React.FC = () => {
       if (!isPaused && !isDragging) {
         // Base speed
         setVelocity(prev => {
-          return prev * 0.95 + (-0.8) * 0.05; // Slightly faster base speed
+          return prev * 0.95 + (-0.4) * 0.05; // Slightly faster base speed
         });
         setPosition(prev => {
           const next = prev + velocity;
