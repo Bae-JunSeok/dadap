@@ -1,0 +1,294 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { 
+  ChevronLeft, Camera, User, Mail, Lock, 
+  Briefcase, Save, AlertCircle, CheckCircle2, ChevronDown 
+} from 'lucide-react';
+
+// 직무 선택 옵션 리스트
+const JOB_TITLES = [
+  "Frontend Developer",
+  "Backend Developer",
+  "Full Stack Developer",
+  "Mobile App Developer",
+  "DevOps Engineer",
+  "AI/ML Engineer",
+  "Data Scientist",
+  "UI/UX Designer",
+  "Product Manager",
+  "Student / Job Seeker",
+  "Other"
+];
+
+const AccountSettings: React.FC = () => {
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 폼 상태 관리
+  const [formData, setFormData] = useState({
+    nickname: 'Choi Jae Gak',
+    email: 'dev_jaegak@DADAP.com',
+    jobTitle: 'Senior Developer',
+    bio: '한줄로 나를 소개해주세요.',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    // API 호출 시뮬레이션
+    setTimeout(() => {
+      setIsLoading(false);
+      alert("정보가 수정되었습니다.");
+    }, 1500);
+  };
+
+  return (
+    <div className="relative flex flex-col w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden pt-24 pb-12">
+      {/* Background Effects */}
+      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+
+      {/* ✅ 수정됨: max-w-3xl -> max-w-6xl로 변경하여 전체 박스 너비를 대폭 늘림 */}
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-6">
+        
+        {/* Header Section */}
+        <div className="flex flex-col gap-6 mb-10">
+          <button 
+            onClick={() => navigate('/mypage')}
+            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors w-fit group"
+          >
+            <div className="p-2 rounded-full border border-white/5 bg-white/[0.02] group-hover:border-indigo-500/50 transition-colors">
+               <ChevronLeft size={16} />
+            </div>
+            <span className="text-xs font-bold tracking-[0.2em] uppercase">Back to Dashboard</span>
+          </button>
+
+          <div>
+            <h1 className="text-4xl md:text-5xl font-black italic text-white tracking-tighter uppercase mb-2">
+              Account Settings
+            </h1>
+            <p className="text-zinc-400 font-medium">
+              개인정보 및 계정 보안 설정을 관리하세요.
+            </p>
+          </div>
+        </div>
+
+        {/* Settings Form Container */}
+        <div className="p-8 md:p-10 border border-white/10 rounded-3xl bg-white/[0.02] backdrop-blur-md">
+          
+          <form onSubmit={handleSubmit} className="flex flex-col gap-10">
+            
+            {/* 1. Profile Image Section */}
+            <div className="flex flex-col items-center sm:flex-row gap-8 pb-10 border-b border-white/5">
+              <div className="relative group cursor-pointer">
+                <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900">
+                  <img src="/images/cat_mascot.png" alt="Profile" className="w-full h-full object-cover" />
+                </div>
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <Camera className="text-white" size={24} />
+                </div>
+              </div>
+              
+              <div className="flex-1 text-center sm:text-left">
+                <h3 className="text-lg font-bold text-white mb-1">Profile Photo</h3>
+                <p className="text-sm text-zinc-500 mb-4">
+                  .png, .jpg 파일을 업로드해주세요. (최대 2MB)
+                </p>
+                <div className="flex gap-3 justify-center sm:justify-start">
+                  <button type="button" className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-white transition-colors">
+                    Upload New
+                  </button>
+                  <button type="button" className="px-4 py-2 rounded-lg border border-white/10 hover:border-rose-500/50 hover:text-rose-400 text-xs font-bold uppercase tracking-wider text-zinc-500 transition-colors">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Basic Info Section */}
+            <div className="space-y-6">
+              <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Basic Information</h3>
+              
+              {/* ✅ 내용은 원래대로 2열 배치 유지 (grid-cols-2) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <InputField 
+                  label="Nickname" 
+                  name="nickname" 
+                  icon={<User size={16} />} 
+                  value={formData.nickname} 
+                  onChange={handleChange} 
+                />
+                
+                <SelectField
+                  label="Job Title"
+                  name="jobTitle"
+                  icon={<Briefcase size={16} />}
+                  value={formData.jobTitle}
+                  onChange={handleChange}
+                  options={JOB_TITLES}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider ml-1">Bio</label>
+                <textarea 
+                  name="bio"
+                  rows={3}
+                  value={formData.bio}
+                  onChange={handleChange}
+                  className="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-sm text-zinc-300 focus:outline-none focus:border-indigo-500/50 focus:bg-indigo-500/5 transition-all resize-none placeholder:text-zinc-700"
+                />
+              </div>
+
+              <InputField 
+                label="Email Address" 
+                name="email" 
+                icon={<Mail size={16} />} 
+                value={formData.email} 
+                onChange={handleChange}
+                disabled 
+                helperText="이메일은 변경할 수 없습니다."
+              />
+            </div>
+
+            {/* 3. Security Section */}
+            <div className="space-y-6 pt-6 border-t border-white/5">
+              <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Security</h3>
+              
+              <div className="space-y-4">
+                <InputField 
+                  label="Current Password" 
+                  name="currentPassword" 
+                  type="password"
+                  icon={<Lock size={16} />} 
+                  value={formData.currentPassword} 
+                  onChange={handleChange} 
+                  placeholder="현재 비밀번호를 입력하세요"
+                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <InputField 
+                    label="New Password" 
+                    name="newPassword" 
+                    type="password"
+                    icon={<Lock size={16} />} 
+                    value={formData.newPassword} 
+                    onChange={handleChange} 
+                    placeholder="새 비밀번호"
+                  />
+                  <InputField 
+                    label="Confirm Password" 
+                    name="confirmPassword" 
+                    type="password"
+                    icon={<CheckCircle2 size={16} />} 
+                    value={formData.confirmPassword} 
+                    onChange={handleChange} 
+                    placeholder="새 비밀번호 확인"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-4 pt-4">
+              <button 
+                type="button" 
+                onClick={() => navigate('/mypage')}
+                className="px-6 py-3 rounded-xl border border-white/10 text-zinc-400 hover:text-white hover:bg-white/5 text-xs font-bold uppercase tracking-wider transition-all"
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                disabled={isLoading}
+                className="px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/20 text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'Saving...' : (
+                  <>
+                    <Save size={16} /> Save Changes
+                  </>
+                )}
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+// 재사용 가능한 인풋 컴포넌트
+interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  icon?: React.ReactNode;
+  helperText?: string;
+}
+
+const InputField: React.FC<InputFieldProps> = ({ label, icon, helperText, className, ...props }) => (
+  <div className="flex flex-col gap-2 w-full">
+    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider ml-1">{label}</label>
+    <div className="relative group">
+      {icon && (
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors pointer-events-none">
+          {icon}
+        </div>
+      )}
+      <input 
+        className={`w-full bg-black/20 border border-white/10 rounded-xl p-3 ${icon ? 'pl-11' : 'pl-4'} text-sm text-zinc-300 focus:outline-none focus:border-indigo-500/50 focus:bg-indigo-500/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all placeholder:text-zinc-700 ${className}`}
+        {...props}
+      />
+    </div>
+    {helperText && (
+      <p className="text-[10px] text-zinc-600 flex items-center gap-1 ml-1">
+        <AlertCircle size={10} /> {helperText}
+      </p>
+    )}
+  </div>
+);
+
+// SelectField 컴포넌트
+interface SelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  icon?: React.ReactNode;
+  options: string[];
+}
+
+const SelectField: React.FC<SelectFieldProps> = ({ label, icon, options, className, ...props }) => (
+  <div className="flex flex-col gap-2 w-full">
+    <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider ml-1">{label}</label>
+    <div className="relative group">
+      {icon && (
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors pointer-events-none">
+          {icon}
+        </div>
+      )}
+      <select 
+        className={`w-full bg-black/20 border border-white/10 rounded-xl p-3 ${icon ? 'pl-11' : 'pl-4'} pr-10 text-sm text-zinc-300 focus:outline-none focus:border-indigo-500/50 focus:bg-indigo-500/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all appearance-none cursor-pointer ${className}`}
+        {...props}
+      >
+        <option value="" disabled>Select your job title</option>
+        {options.map((option) => (
+          <option key={option} value={option} className="bg-zinc-900 text-zinc-300 py-2">
+            {option}
+          </option>
+        ))}
+      </select>
+      <div className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none group-hover:text-zinc-300 transition-colors">
+        <ChevronDown size={16} />
+      </div>
+    </div>
+  </div>
+);
+
+export default AccountSettings;
