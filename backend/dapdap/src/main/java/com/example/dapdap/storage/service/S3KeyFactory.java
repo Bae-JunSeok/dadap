@@ -19,6 +19,11 @@ public class S3KeyFactory {
         return "portfolios/user-" + userId + "/" + UUID.randomUUID() + "-" + sanitize(originalFilename);
     }
 
+    public String profileImageKey(long userId, String extension, String uuid) {
+        String safeExt = (extension == null || extension.isBlank()) ? "png" : extension.toLowerCase();
+        return "users/" + userId + "/profile/" + uuid + "." + safeExt;
+    }
+
     private String sanitize(String name) {
         if (name == null || name.isBlank()) return "file";
         return name.replaceAll("[^a-zA-Z0-9._-]", "_");
