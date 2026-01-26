@@ -3,7 +3,6 @@ import { motion, useScroll } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import Dashboard from '../components/Content/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
-import Footer from '../components/Footer/Footer';
 
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (
   <button
@@ -22,6 +21,23 @@ const Main: React.FC = () => {
     offset: ["start start", "end end"]
   });
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { 
+      opacity: 1,
+      transition: { 
+        staggerChildren: 0.1,
+        ease: [0.16, 1, 0.3, 1] as any,
+        duration: 0.8
+      }
+    }
+  };
+  
+  const itemVariants = {
+    hidden: { opacity: 0, y: 40 },
+    visible: { opacity: 1, y: 0 },
+  };
+
   return (
     <div ref={containerRef} className="bg-black w-full text-white selection:bg-white/20 overflow-y-scroll snap-y snap-mandatory scroll-smooth relative font-sans scrollbar-hide h-[100dvh]">
       
@@ -35,19 +51,19 @@ const Main: React.FC = () => {
       <section className="h-[100dvh] w-full snap-start flex flex-col justify-center items-center relative overflow-hidden bg-black px-6">
         <div className="relative z-10 w-full max-w-7xl mx-auto">
           <motion.div 
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
             className="flex flex-col items-start w-full"
           >
-            <span className="text-indigo-500 font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
+            <motion.span variants={itemVariants} className="text-indigo-500 font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
               차세대 인공지능 면접 솔루션
-            </span>
-            <h1 className="text-[clamp(2.5rem,5vw+1rem,6rem)] md:text-[clamp(4rem,7vw,9rem)] font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
+            </motion.span>
+            <motion.h1 variants={itemVariants} className="text-[clamp(2.5rem,5vw+1rem,6rem)] md:text-[clamp(4rem,7vw,9rem)] font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
               당신의 가치를<br />
               <span className="text-transparent" style={{ WebkitTextStroke: '1px white' }}>증명하세요</span>
-            </h1>
-            <div className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
+            </motion.h1>
+            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
               <p className="text-zinc-500 max-w-lg text-sm md:text-base lg:text-lg leading-relaxed font-bold break-keep">
                     다답(DADAP)은 인공지능 기술을 통해 면접의 새로운 기준을 제시합니다.
                     정밀한 분석 데이터로 당신의 가능성을 현실로 만드세요.
@@ -60,7 +76,7 @@ const Main: React.FC = () => {
                >
                  워크스페이스 시작하기 <div className="w-12 h-[1px] bg-white group-hover:w-20 transition-all duration-500" />
                </motion.div>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
         
