@@ -6,35 +6,16 @@ import {
   Play, Square // 아이콘
 } from 'lucide-react';
 
-// 실전 면접 질문 데이터 (키워드 추가됨)
-const QUESTIONS = [
-  { 
-    id: 1, 
-    text: "본인의 개발 경험 중 가장 도전적이었던 경험은 무엇인가요?",
-    keywords: ["문제해결", "협업", "트러블슈팅", "성장"]
-  },
-  { 
-    id: 2, 
-    text: "RESTful API의 설계 원칙에 대해 아는 대로 설명해주세요.",
-    keywords: ["HTTP Method", "Resource", "Stateless", "URI"]
-  },
-  { 
-    id: 3, 
-    text: "React의 라이프사이클과 Hooks의 차이점은 무엇인가요?",
-    keywords: ["Class vs Function", "useEffect", "Mount/Unmount"]
-  },
-  { 
-    id: 4, 
-    text: "데이터베이스 인덱싱(Indexing)의 장단점은 무엇인가요?",
-    keywords: ["검색 속도", "저장 공간", "Insert/Update 성능"]
-  },
-  { 
-    id: 5, 
-    text: "우리 회사의 기술 스택 중 본인이 기여할 수 있는 부분은 무엇인가요?",
-    keywords: ["강점", "기술 적합성", "포부", "기여도"]
-  }
-];
+// ★ Redux 관련 임포트
+import { useDispatch, useSelector } from 'react-redux';
+import { 
+  selectInterviewState, 
+  nextQuestion, 
+  saveAnswer, 
+  finishInterview 
+} from '../../redux/slices/interviewSlice';
 
+// 질문 상태 타입 (필요 시 유지)
 type QuestionStatus = 'waiting' | 'current' | 'completed' | 'skipped';
 
 interface ExpressionData {
@@ -46,7 +27,14 @@ interface ExpressionData {
 
 const RealMode: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  // ★ Redux Store에서 데이터 가져오기
+  const { questions, currentIndex } = useSelector(selectInterviewState);
   
+  // 현재 질문 객체
+  const currentQuestion = questions[currentIndex];
+
   // Refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,7 +46,6 @@ const RealMode: React.FC = () => {
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // State
-  const [currentStep, setCurrentStep] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isMicOn, setIsMicOn] = useState(true);
   const [audioLevel, setAudioLevel] = useState(0); 
@@ -66,28 +53,24 @@ const RealMode: React.FC = () => {
   // 시간 측정 State
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
-  const [durations, setDurations] = useState<number[]>(new Array(QUESTIONS.length).fill(0)); 
 
   // AI State
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
 
-  const [qStatuses, setQStatuses] = useState<QuestionStatus[]>(() => {
-    const initial = new Array(QUESTIONS.length).fill('waiting');
-    initial[0] = 'current';
-    return initial;
-  });
-
-  const currentQuestion = QUESTIONS[currentStep];
-
-  // === 정리 함수 ===
+  // ★ 미디어 정리 함수 (에러 방지)
   const stopMedia = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
     }
-    if (audioContextRef.current) audioContextRef.current.close();
+    // 오디오 닫기 전 상태 확인
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close().catch(e => console.log("Audio close error ignored:", e));
+    }
     if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    
     setStream(null);
   };
 
@@ -155,12 +138,12 @@ const RealMode: React.FC = () => {
     return () => stopMedia();
   }, [modelsLoaded]);
 
-  // ★ 핵심 수정: Callback Ref로 비디오 연결 안정화
+  // ★ 비디오 태그 연결 (재생 충돌 방지)
   const setVideoRef = useCallback((videoElement: HTMLVideoElement | null) => {
     videoRef.current = videoElement;
     if (videoElement && stream) {
         videoElement.srcObject = stream;
-        videoElement.play().catch(e => console.log("Video play error:", e));
+        videoElement.play().catch(() => {}); // 에러 무시
     }
   }, [stream]);
 
@@ -184,7 +167,6 @@ const RealMode: React.FC = () => {
         .withFaceLandmarks()
         .withFaceExpressions();
 
-        // 캔버스 비우기 (점 안 그림)
         const ctx = canvasRef.current.getContext('2d');
         if (ctx) {
             ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
@@ -203,13 +185,14 @@ const RealMode: React.FC = () => {
               timestamp: Date.now(),
               expressions: expressions,
               score: Math.round(score),
-              questionId: QUESTIONS[currentStep].id
+              questionId: currentQuestion?.id || 0
           });
         }
       } catch (error) {}
     }, 100);
   };
 
+  // 타이머
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isRecording) {
@@ -230,37 +213,36 @@ const RealMode: React.FC = () => {
     }
   };
   
-  const saveDuration = () => {
-    const newDurations = [...durations];
-    newDurations[currentStep] = answerTime;
-    setDurations(newDurations);
-  };
-
   const handleStartRecording = () => {
     setIsRecording(true);
   };
 
   const handleStopRecording = () => {
     setIsRecording(false);
-    saveDuration();
-    handleNext(); // 답변 종료 시 자동 이동
+    
+    // ★ [Redux] 답변 저장
+    dispatch(saveAnswer({
+      questionId: currentIndex,
+      content: `[실전 면접 답변] ${currentQuestion?.text}에 대한 답변입니다. (소요 시간: ${answerTime}초)`,
+      duration: answerTime
+    }));
+
+    handleNext(); 
   };
 
   const handleNext = () => {
-    updateQStatus(currentStep, 'completed');
-    if (currentStep < QUESTIONS.length - 1) {
-      setCurrentStep(prev => prev + 1);
-      updateQStatus(currentStep + 1, 'current');
+    // ★ [Redux] 다음 질문 또는 종료
+    if (currentIndex < questions.length - 1) {
+      dispatch(nextQuestion());
       setAnswerTime(0);
     } else {
-      finishInterview();
+      handleFinish();
     }
   };
 
-  const finishInterview = () => {
+  const handleFinish = () => {
     if(confirm("면접이 종료되었습니다. 결과를 확인하시겠습니까?")) {
-      console.log("=== Real Mode Data ===");
-      console.log(JSON.stringify(expressionHistoryRef.current, null, 2));
+      dispatch(finishInterview());
       stopMedia();
       navigate('/interview/report');
     }
@@ -277,14 +259,6 @@ const RealMode: React.FC = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const updateQStatus = (idx: number, status: QuestionStatus) => {
-    setQStatuses(prev => {
-      const next = [...prev];
-      next[idx] = status;
-      return next;
-    });
-  };
-
   return (
     <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
       {/* 상단 헤더 */}
@@ -294,7 +268,7 @@ const RealMode: React.FC = () => {
               {/* 테마 색상 Red로 변경 */}
               <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
-                 Question {currentStep + 1} / {QUESTIONS.length}
+                 Question {currentIndex + 1} / {questions.length}
               </div>
           </div>
           <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
@@ -322,7 +296,7 @@ const RealMode: React.FC = () => {
                             muted 
                             playsInline
                             onPlay={handleVideoOnPlay}
-                            onLoadedMetadata={(e) => e.currentTarget.play()}
+                            onLoadedMetadata={(e) => e.currentTarget.play().catch(() => {})}
                             className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]" 
                         />
                         <canvas ref={canvasRef} className="hidden" />
@@ -343,20 +317,20 @@ const RealMode: React.FC = () => {
               <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800">
                   <div 
                     className="h-full bg-red-600 transition-all duration-500" 
-                    style={{ width: `${((currentStep + 1) / QUESTIONS.length) * 100}%` }}
+                    style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
                   />
               </div>
 
               <div className="flex-1 flex flex-col justify-center">
-                  <span className="text-red-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentStep + 1}</span>
+                  <span className="text-red-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
                   <h2 className="text-3xl font-bold text-white leading-snug mb-8 break-keep">
-                      {currentQuestion.text}
+                      {currentQuestion?.text || "질문 로딩 중..."}
                   </h2>
                   
                   <div className="space-y-4">
                       <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>
                       <div className="flex flex-wrap gap-2">
-                          {currentQuestion.keywords.map((k, i) => (
+                          {currentQuestion?.keywords.map((k, i) => (
                               <span key={i} className="px-3 py-1.5 bg-zinc-800 text-zinc-300 text-sm rounded-lg border border-zinc-700">
                                   # {k}
                               </span>
@@ -383,7 +357,7 @@ const RealMode: React.FC = () => {
               </div>
           </div>
 
-          {/* 실전 모드에는 힌트 버튼 없음 (빈 공간) */}
+          {/* 빈 공간 (힌트 버튼 없음) */}
           <div className="w-16 h-full" />
 
           {/* 답변 시작/종료 버튼 (중앙) - Red Theme */}
