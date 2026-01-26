@@ -1,10 +1,71 @@
-
 @import "tailwindcss";
 
 @theme {
+  /* Color Palette */
   --color-neon: #FF5F1F;
+  --color-indigo-primary: #6366f1;
+  --color-dark-bg: #000000;
+  
+  /* Animations */
+  --animate-fade-in: fade-in 0.5s ease-out;
+  --animate-slide-up: slide-up 0.5s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-neon);
+/* Base Styles */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-black text-white min-h-screen overflow-x-hidden m-0 p-0;
+  }
+}
+
+/* Custom Utilities */
+@utility scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Layout Utilities */
+.content-shift {
+  transition: padding-left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 1024px) {
+  .content-shift {
+    padding-left: 320px; /* Sidebar width */
+  }
+}
+
+/* Custom Scrollbar Styles for Glassmorphism */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px; /* 스크롤바 너비 */
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05); /* 트랙 배경색 */
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2); /* 스크롤바 색상 */
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.3); /* 호버 시 스크롤바 색상 */
 }
