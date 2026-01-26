@@ -1,13 +1,16 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import interviewReducer from './slices/interviewSlice';
+// ★ 1. studyReducer 임포트 (새로 만든 파일)
+import studyReducer from './slices/studySlice';
 
 // Redux 스토어 설정
 export const store = configureStore({
   // combineReducers를 직접 호출할 필요 없이, reducer 객체에 슬라이스 리듀서를 전달합니다.
   reducer: {
-    auth: authReducer,
-    interview: interviewReducer,
+    auth: authReducer,           // 인증 관련
+    interview: interviewReducer, // 면접 관련
+    study: studyReducer,         // ★ 2. 스터디 관련 리듀서 등록
   },
   // 미들웨어, 개발 도구 등 추가 설정이 필요할 경우 여기에 추가합니다.
 });

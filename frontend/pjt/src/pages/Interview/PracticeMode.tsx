@@ -2,45 +2,17 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as faceapi from 'face-api.js';
 import { 
-  Menu, Timer, Mic, MicOff, Lightbulb, X, Activity, 
-  Play, Square, HelpCircle // 물음표 아이콘
+  Menu, Timer, Mic, MicOff, Lightbulb, X, Play, Square, HelpCircle
 } from 'lucide-react';
 
-// 질문 데이터
-const QUESTIONS = [
-  {
-    id: 1,
-    text: "객체지향 프로그래밍(OOP)의 4가지 특징에 대해 설명해주세요.",
-    keywords: ["캡슐화", "상속", "다형성", "추상화", "클래스"],
-    hint: "붕어빵 틀(Class)과 붕어빵(Object)의 관계를 생각해보세요."
-  },
-  {
-    id: 2,
-    text: "RESTful API란 무엇이며 특징은 무엇인가요?",
-    keywords: ["HTTP 메서드", "URI", "자원(Resource)", "Stateless"],
-    hint: "HTTP URI를 통해 자원을 명시하고, HTTP Method(GET, POST 등)를 통해 해당 자원에 대한 행위를 적용하는 것을 의미합니다."
-  },
-  {
-    id: 3,
-    text: "브라우저 렌더링 과정(CRP)에 대해 설명해주세요.",
-    keywords: ["HTML 파싱", "DOM 트리", "CSSOM", "Render Tree"],
-    hint: "HTML을 받아 화면에 그리기까지의 과정입니다. DOM 트리와 CSSOM 트리가 결합되어 렌더 트리가 생성됩니다."
-  },
-  {
-    id: 4,
-    text: "React의 Virtual DOM은 무엇이며 어떤 이점이 있나요?",
-    keywords: ["가상 돔", "Reconciliation", "Diffing Algorithm", "성능 최적화"],
-    hint: "실제 DOM 조작은 비용이 많이 듭니다. 메모리에 가상의 DOM을 두어 변경 사항만 효율적으로 실제 DOM에 반영하는 기술입니다."
-  },
-  {
-    id: 5,
-    text: "프로세스와 스레드의 차이는 무엇인가요?",
-    keywords: ["메모리 공유", "실행 단위", "Context Switching", "동시성"],
-    hint: "프로세스는 운영체제로부터 자원을 할당받는 작업의 단위이고, 스레드는 프로세스 내에서 실행되는 흐름의 단위입니다."
-  }
-];
-
-type QuestionStatus = 'waiting' | 'current' | 'completed' | 'skipped';
+// ★ Redux 관련 임포트
+import { useDispatch, useSelector } from 'react-redux';
+import { 
+  selectInterviewState, 
+  nextQuestion, 
+  saveAnswer, 
+  finishInterview 
+} from '../../redux/slices/interviewSlice';
 
 interface ExpressionData {
   timestamp: number;
@@ -51,7 +23,14 @@ interface ExpressionData {
 
 const PracticeMode: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  // Redux Store에서 데이터 가져오기
+  const { questions, currentIndex } = useSelector(selectInterviewState);
   
+  // 현재 질문 객체 (없을 경우 대비)
+  const currentQuestion = questions[currentIndex];
+
   // Refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -63,7 +42,6 @@ const PracticeMode: React.FC = () => {
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // State
-  const [currentStep, setCurrentStep] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isMicOn, setIsMicOn] = useState(true);
   const [audioLevel, setAudioLevel] = useState(0); 
@@ -72,28 +50,26 @@ const PracticeMode: React.FC = () => {
   // 시간 측정 State
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
-  const [durations, setDurations] = useState<number[]>(new Array(QUESTIONS.length).fill(0)); 
 
   // AI State
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
 
-  const [qStatuses, setQStatuses] = useState<QuestionStatus[]>(() => {
-    const initial = new Array(QUESTIONS.length).fill('waiting');
-    initial[0] = 'current';
-    return initial;
-  });
-
-  const currentQuestion = QUESTIONS[currentStep];
-
-  // === 정리 함수 ===
+  // ★ [수정됨] 미디어 정리 함수 (에러 원인 해결)
   const stopMedia = () => {
+    // 1. 스트림 정지
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
     }
-    if (audioContextRef.current) audioContextRef.current.close();
+    // 2. 오디오 컨텍스트 정지 (이미 닫혀있으면 pass)
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close().catch(e => console.log("Audio close error ignored:", e));
+    }
+    // 3. 애니메이션 및 인터벌 정지
     if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    
     setStream(null);
   };
 
@@ -112,7 +88,7 @@ const PracticeMode: React.FC = () => {
         setModelsLoaded(true);
       } catch (err) {
         console.error("모델 로드 실패:", err);
-        setDebugMsg(`모델 로드 실패`);
+        setDebugMsg(`모델 로드 실패 (Check /public/models)`);
       }
     };
     loadModels();
@@ -161,17 +137,18 @@ const PracticeMode: React.FC = () => {
     return () => stopMedia();
   }, [modelsLoaded]);
 
-  // ★ 핵심 수정: 비디오 태그가 생성될 때 확실하게 스트림 연결 (Callback Ref 사용)
+  // ★ [수정됨] 비디오 태그 연결 (재생 충돌 방지)
   const setVideoRef = useCallback((videoElement: HTMLVideoElement | null) => {
     videoRef.current = videoElement;
     if (videoElement && stream) {
         videoElement.srcObject = stream;
-        videoElement.play().catch(e => console.log("Video play error:", e));
+        // play() 실패 시 에러 무시 (페이지 이동 시 자주 발생함)
+        videoElement.play().catch(() => {});
     }
   }, [stream]);
 
+  // 얼굴 인식 루프
   const handleVideoOnPlay = () => {
-    // 이미 분석 루프가 돌고 있다면 중복 실행 방지
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
 
     detectionIntervalRef.current = setInterval(async () => {
@@ -209,13 +186,14 @@ const PracticeMode: React.FC = () => {
               timestamp: Date.now(),
               expressions: expressions,
               score: Math.round(score),
-              questionId: QUESTIONS[currentStep].id
+              questionId: currentQuestion?.id || 0
           });
         }
       } catch (error) {}
     }, 100);
   };
 
+  // 타이머
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isRecording) {
@@ -235,12 +213,6 @@ const PracticeMode: React.FC = () => {
       }
     }
   };
-  
-  const saveDuration = () => {
-    const newDurations = [...durations];
-    newDurations[currentStep] = answerTime;
-    setDurations(newDurations);
-  };
 
   const handleStartRecording = () => {
     setIsRecording(true);
@@ -249,33 +221,38 @@ const PracticeMode: React.FC = () => {
 
   const handleStopRecording = () => {
     setIsRecording(false);
-    saveDuration();
-    handleNext(); // 답변 종료 시 자동 이동
+    
+    // 답변 저장
+    dispatch(saveAnswer({
+      questionId: currentIndex,
+      content: `[음성 녹음 완료] ${currentQuestion?.text}에 대한 답변입니다. (소요 시간: ${answerTime}초)`,
+      duration: answerTime
+    }));
+
+    handleNext(); 
   };
 
   const handleNext = () => {
-    updateQStatus(currentStep, 'completed');
-    if (currentStep < QUESTIONS.length - 1) {
-      setCurrentStep(prev => prev + 1);
-      updateQStatus(currentStep + 1, 'current');
-      setShowHint(false); 
+    // 다음 질문으로 이동 or 종료
+    if (currentIndex < questions.length - 1) {
+      dispatch(nextQuestion());
+      setShowHint(false);
       setAnswerTime(0);
     } else {
-      finishInterview();
+      handleFinish();
+    }
+  };
+
+  const handleFinish = () => {
+    if(confirm("모든 연습이 끝났습니다. 결과를 확인하시겠습니까?")) {
+      dispatch(finishInterview());
+      stopMedia();
+      navigate('/interview/report');
     }
   };
 
   const toggleHint = () => {
     setShowHint(prev => !prev);
-  };
-
-  const finishInterview = () => {
-    if(confirm("모든 연습이 끝났습니다. 결과를 확인하시겠습니까?")) {
-      console.log("=== Practice Mode Data ===");
-      console.log(JSON.stringify(expressionHistoryRef.current, null, 2));
-      stopMedia();
-      navigate('/interview/report');
-    }
   };
 
   const handleExit = () => {
@@ -289,14 +266,6 @@ const PracticeMode: React.FC = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const updateQStatus = (idx: number, status: QuestionStatus) => {
-    setQStatuses(prev => {
-      const next = [...prev];
-      next[idx] = status;
-      return next;
-    });
-  };
-
   return (
     <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
       {/* 상단 헤더 */}
@@ -305,7 +274,7 @@ const PracticeMode: React.FC = () => {
               <Menu className="w-6 h-6 text-zinc-400" />
               <h1 className="text-xl font-bold text-blue-500">Practice Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
-                 Question {currentStep + 1} / {QUESTIONS.length}
+                 Question {currentIndex + 1} / {questions.length}
               </div>
           </div>
           <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
@@ -316,7 +285,7 @@ const PracticeMode: React.FC = () => {
       {/* 메인 영역 (좌우 분할) */}
       <div className="flex-1 flex min-h-0">
           
-          {/* 좌측: 비디오 영역 (비중 60~70%) */}
+          {/* 좌측: 비디오 영역 */}
           <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
              <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-zinc-800">
                 {!stream && (
@@ -327,17 +296,13 @@ const PracticeMode: React.FC = () => {
                 
                 {stream && (
                     <div className="relative w-full h-full">
-                        {/* ★ 수정됨: ref={setVideoRef} 사용 
-                           비디오 태그가 생성되자마자 setVideoRef가 실행되어 stream을 연결합니다.
-                        */}
                         <video 
                             ref={setVideoRef} 
                             autoPlay 
                             muted 
                             playsInline
                             onPlay={handleVideoOnPlay}
-                            // 메타데이터가 로드되면 확실하게 재생
-                            onLoadedMetadata={(e) => e.currentTarget.play()}
+                            onLoadedMetadata={(e) => e.currentTarget.play().catch(() => {})}
                             className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]" 
                         />
                         <canvas ref={canvasRef} className="hidden" />
@@ -352,7 +317,7 @@ const PracticeMode: React.FC = () => {
                 )}
 
                 {/* 힌트 모달 */}
-                {showHint && (
+                {showHint && currentQuestion && (
                     <div className="absolute bottom-6 left-6 right-6 p-6 bg-black/85 backdrop-blur-md border border-yellow-500/30 rounded-2xl shadow-2xl z-20 animate-in slide-in-from-bottom-2">
                         <div className="flex items-start gap-4">
                             <div className="p-2 bg-yellow-500/20 rounded-lg">
@@ -376,20 +341,20 @@ const PracticeMode: React.FC = () => {
               <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800">
                   <div 
                     className="h-full bg-blue-600 transition-all duration-500" 
-                    style={{ width: `${((currentStep + 1) / QUESTIONS.length) * 100}%` }}
+                    style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
                   />
               </div>
 
               <div className="flex-1 flex flex-col justify-center">
-                  <span className="text-blue-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentStep + 1}</span>
+                  <span className="text-blue-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
                   <h2 className="text-3xl font-bold text-white leading-snug mb-8 break-keep">
-                      {currentQuestion.text}
+                      {currentQuestion?.text || "질문 로딩 중..."}
                   </h2>
                   
                   <div className="space-y-4">
                       <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>
                       <div className="flex flex-wrap gap-2">
-                          {currentQuestion.keywords.map((k, i) => (
+                          {currentQuestion?.keywords.map((k, i) => (
                               <span key={i} className="px-3 py-1.5 bg-zinc-800 text-zinc-300 text-sm rounded-lg border border-zinc-700">
                                   # {k}
                               </span>

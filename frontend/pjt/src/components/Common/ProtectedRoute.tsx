@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { RootState } from '../../redux/store';
+import type{ RootState } from '../../redux/store';
 
 const ProtectedRoute: React.FC = () => {
   // Redux 스토어에서 인증 상태를 가져옵니다.

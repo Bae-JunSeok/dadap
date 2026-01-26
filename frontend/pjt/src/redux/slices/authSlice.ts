@@ -1,4 +1,5 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+// ★ 수정된 부분: PayloadAction 앞에 'type' 키워드 추가
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 // 사용자 정보 타입 정의 (필요에 따라 확장)
 interface User {
