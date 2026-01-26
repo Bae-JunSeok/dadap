@@ -31,36 +31,36 @@ public class InterviewAudioAnalysisService {
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("인터뷰를 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 인터뷰가 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
 
-        // ?ㅻ뵒?ㅻ뒗 ?꾩닔
+        // 오디오 분석 조건 검사
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?섏꽭??");
+            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
         }
 
-        // ?꾩옱 analysisStatus??'?ㅻ뵒??遺꾩꽍 ?곹깭'濡쒕쭔 ?ъ슜 (蹂寃?理쒖냼??
+        // analysisStatus가 DONE/RUNNING이면 재실행 금지
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("?대? ?ㅻ뵒??遺꾩꽍 ?꾨즺???댁엯?덈떎.");
+            throw new IllegalArgumentException("이미 오디오 분석이 완료되었습니다.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("?꾩옱 ?ㅻ뵒??遺꾩꽍 以묒씤 ?댁엯?덈떎.");
+            throw new IllegalArgumentException("현재 오디오 분석이 진행 중입니다.");
         }
 
-        // 以묐났 ?몄텧 諛⑹?
+        // 분석 시작 전에 상태 변경
         turn.markAnalysisRunning();
 
         Question question = turn.getQuestion();
         Long questionId = question != null ? question.getId() : null;
         String modelAnswer = question != null ? question.getModelAnswer() : null;
 
-        // ?ㅻ뵒?ㅻ쭔 ?꾩넚 (videoKey ?쒖쇅)
+        // 오디오 분석 요청 payload (videoKey 없음)
         AiAnalyzeRequest req = new AiAnalyzeRequest(
                 interviewId,
                 turnId,
@@ -79,10 +79,10 @@ public class InterviewAudioAnalysisService {
         } catch (Exception e) {
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("?ㅻ뵒??遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
+            throw new IllegalStateException("오디오 분석 실패: " + e.getMessage(), e);
         }
 
-        // ?ㅻ뵒??遺꾩꽍 寃곌낵 ???STT/?쇰뱶諛??먯닔)
+        // 오디오 분석 결과 적용 (STT/피드백/점수)
         turn.applyAnalysisResult(
                 aiRes.getAnswerText(),
                 aiRes.getFeedbackText(),
