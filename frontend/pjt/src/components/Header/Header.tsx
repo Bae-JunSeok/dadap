@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../redux/store';
 import { setLogout } from '../../redux/slices/authSlice';
-import { clearUserInfo } from '../../redux/slices/userSlice';
 import Logo from './Logo';
 import SideNavigation from './SideNavigation';
 
@@ -19,10 +18,8 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
   const navigate = useNavigate();
   const dispatch = useDispatch();
   
-  const { isLoggedIn } = useSelector((state: RootState) => state.auth || { isLoggedIn: false });
-  const user = useSelector((state: RootState) => state.user);
-  const nickname = user?.nickname;
-  const profileImage = user?.profileImage;
+  // 통합된 auth 슬라이스에서 정보를 가져옴
+  const { isLoggedIn, nickname, profileImage } = useSelector((state: RootState) => state.auth);
 
   // 인터뷰 페이지에서는 헤더 숨김
   if (isInterviewPage) {
@@ -31,7 +28,6 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
 
   const handleLogout = () => {
     dispatch(setLogout());
-    dispatch(clearUserInfo());
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userInfo');
     navigate('/');
@@ -86,6 +82,9 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
                   src={profileImage || "/images/cat_mascot.png"} 
                   alt="Profile" 
                   className="w-full h-full object-cover" 
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                  }}
                 />
               </div>
               

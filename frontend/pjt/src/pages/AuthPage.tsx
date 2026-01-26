@@ -7,7 +7,6 @@ import { motion } from 'framer-motion';
 
 import { authService } from '../api/services/authService';
 import { setLoginSuccess } from '../redux/slices/authSlice';
-import { setUserInfo } from '../redux/slices/userSlice';
 
 export function AuthPage() {
   const [isLoginMode, setIsLoginMode] = useState(true);
@@ -87,10 +86,26 @@ export function AuthPage() {
         const payload = { email: values.email, password: values.password };
         const response = await authService.login(payload);
         const userData = response.data;
+        
+        // 로컬 스토리지 저장
         localStorage.setItem('accessToken', userData.accessToken);
-        localStorage.setItem('user', JSON.stringify({ nickname: userData.nickname, profileImageUrl: userData.profileImageUrl, email: userData.email }));
-        dispatch(setLoginSuccess({ accessToken: userData.accessToken, refreshToken: '', userId: userData.userId.toString() }));
-        dispatch(setUserInfo({ userId: userData.userId.toString(), nickname: userData.nickname, email: userData.email, profileImage: userData.profileImageUrl }));
+        localStorage.setItem('userInfo', JSON.stringify({ 
+          userId: userData.userId,
+          nickname: userData.nickname, 
+          profileImageUrl: userData.profileImageUrl, 
+          email: userData.email 
+        }));
+
+        // 통합된 authSlice의 setLoginSuccess 하나만 디스패치
+        dispatch(setLoginSuccess({ 
+          accessToken: userData.accessToken, 
+          refreshToken: '', 
+          userId: userData.userId.toString(),
+          nickname: userData.nickname,
+          email: userData.email,
+          profileImage: userData.profileImageUrl
+        }));
+        
         navigate('/');
       } else {
         const payload = { email: values.email, password: values.password, nickname: values.nickname };

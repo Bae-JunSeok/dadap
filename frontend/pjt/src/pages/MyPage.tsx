@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../redux/store';
 import { setLogout } from '../redux/slices/authSlice';
-import { clearUserInfo } from '../redux/slices/userSlice';
 import { 
   FolderOpen, Heart, MessageSquare, ChevronRight, 
   Settings, LogOut, Award, BarChart3, Bookmark, Activity
@@ -46,14 +45,12 @@ const CONTENT_SECTIONS = [
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.user);
-  const nickname = user?.nickname;
-  const profileImage = user?.profileImage;
-  const email = user?.email;
+  
+  // 통합된 auth 슬라이스에서 정보를 가져옴
+  const { nickname, profileImage, email } = useSelector((state: RootState) => state.auth);
 
   const handleLogout = () => {
     dispatch(setLogout());
-    dispatch(clearUserInfo());
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userInfo');
     navigate('/');
@@ -100,7 +97,14 @@ const MyPage: React.FC = () => {
             <div className="flex flex-col items-center mb-10">
               <div className="w-28 h-28 rounded-full p-1 border border-white/10 mb-6 relative group cursor-pointer overflow-hidden shadow-inner">
                 <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 via-cyan-500 to-sky-500 opacity-20 group-hover:opacity-40 transition-opacity duration-500" />
-                <img src={profileImage || "/images/cat_mascot.png"} alt="Profile" className="w-full h-full object-cover rounded-full bg-zinc-900 relative z-10" />
+                <img 
+                  src={profileImage || "/images/cat_mascot.png"} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover rounded-full bg-zinc-900 relative z-10" 
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                  }}
+                />
               </div>
               <div className="text-center">
                 <h2 className="text-3xl font-black italic tracking-tighter uppercase text-white mb-1">{nickname || 'User'}</h2>
