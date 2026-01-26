@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
 
-import { useAuthForm } from '../useAuthForm';
 import { authService } from '../api/services/authService';
 import { setLoginSuccess } from '../redux/slices/authSlice';
 import { setUserInfo } from '../redux/slices/userSlice';
@@ -15,7 +14,60 @@ export function AuthPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const { values, errors, validate, handleChange, getLoginPayload, getSignUpPayload } = useAuthForm(isLoginMode);
+  // useAuthForm 로직을 내부로 이동하여 커스텀 (비밀번호 길이 제한 제거)
+  const [values, setValues] = useState({
+    email: '',
+    password: '',
+    confirmPassword: '',
+    nickname: ''
+  });
+  const [errors, setErrors] = useState({
+    email: '',
+    password: '',
+    confirmPassword: '',
+    nickname: ''
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setValues(prev => ({ ...prev, [name]: value }));
+    if (errors[name as keyof typeof errors]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validate = () => {
+    const newErrors = { email: '', password: '', confirmPassword: '', nickname: '' };
+    let isValid = true;
+
+    if (!values.email) {
+      newErrors.email = '이메일을 입력해주세요.';
+      isValid = false;
+    } else if (!/\S+@\S+\.\S+/.test(values.email)) {
+      newErrors.email = '유효한 이메일 주소를 입력해주세요.';
+      isValid = false;
+    }
+
+    if (!values.password) {
+      newErrors.password = '비밀번호를 입력해주세요.';
+      isValid = false;
+    }
+    // 비밀번호 길이 제한(8자리) 제거됨
+
+    if (!isLoginMode) {
+      if (values.password !== values.confirmPassword) {
+        newErrors.confirmPassword = '비밀번호가 일치하지 않습니다.';
+        isValid = false;
+      }
+      if (!values.nickname) {
+        newErrors.nickname = '닉네임을 입력해주세요.';
+        isValid = false;
+      }
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -32,7 +84,7 @@ export function AuthPage() {
     setApiError(null);
     try {
       if (isLoginMode) {
-        const payload = getLoginPayload();
+        const payload = { email: values.email, password: values.password };
         const response = await authService.login(payload);
         const userData = response.data;
         localStorage.setItem('accessToken', userData.accessToken);
@@ -41,7 +93,7 @@ export function AuthPage() {
         dispatch(setUserInfo({ userId: userData.userId.toString(), nickname: userData.nickname, email: userData.email, profileImage: userData.profileImageUrl }));
         navigate('/');
       } else {
-        const payload = getSignUpPayload();
+        const payload = { email: values.email, password: values.password, nickname: values.nickname };
         await authService.signup(payload);
         alert('회원가입이 완료되었습니다. 로그인 페이지로 이동합니다.');
         setIsLoginMode(true);
@@ -103,7 +155,7 @@ export function AuthPage() {
                 peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-indigo-400">
                 Email
               </label>
-              {errors.email && <p className="text-xs text-red-400 pt-1">{errors.email}</p>}
+              {errors.email && <p className="text-xs text-red-400 mt-2 ml-1 font-medium">{errors.email}</p>}
             </div>
 
             <div className="relative group">
@@ -117,7 +169,7 @@ export function AuthPage() {
                 peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-indigo-400">
                 Password
               </label>
-              {errors.password && <p className="text-xs text-red-400 pt-1">{errors.password}</p>}
+              {errors.password && <p className="text-xs text-red-400 mt-2 ml-1 font-medium">{errors.password}</p>}
             </div>
 
             {!isLoginMode && (
@@ -132,7 +184,7 @@ export function AuthPage() {
                     peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-indigo-400">
                     Confirm Password
                   </label>
-                  {errors.confirmPassword && <p className="text-xs text-red-400 pt-1">{errors.confirmPassword}</p>}
+                  {errors.confirmPassword && <p className="text-xs text-red-400 mt-2 ml-1 font-medium">{errors.confirmPassword}</p>}
                 </div>
                 <div className="relative group">
                   <input type="text" id="nickname" name="nickname" value={values.nickname} onChange={handleChange} required
@@ -144,7 +196,7 @@ export function AuthPage() {
                     peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-indigo-400">
                     Nickname
                   </label>
-                  {errors.nickname && <p className="text-xs text-red-400 pt-1">{errors.nickname}</p>}
+                  {errors.nickname && <p className="text-xs text-red-400 mt-2 ml-1 font-medium">{errors.nickname}</p>}
                 </div>
               </>
             )}
