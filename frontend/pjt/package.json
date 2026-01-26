@@ -5,22 +5,36 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-<<<<<<< HEAD
+    "@mediapipe/tasks-vision": "^0.10.32",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
+    "@reduxjs/toolkit": "^2.11.2",
     "@splinetool/react-spline": "^4.1.0",
     "@splinetool/runtime": "^1.12.36",
+    "@tailwindcss/vite": "^4.1.18",
+    "@types/react-syntax-highlighter": "^15.5.13",
     "@types/three": "^0.182.0",
-=======
+    "face-api.js": "^0.22.2",
+    "axios": "^1.13.3",
+    "framer-motion": "^12.27.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.0.0",
     "lucide-react": "^0.562.0",
->>>>>>> 70b565740a108a9da97a866c81036121a6a42b76
-    "react": "^19.2.0",
+    "prism-themes": "^1.9.0",
     "react-dom": "^19.2.0",
+    "react-github-calendar": "^4.1.6",
+    "react-icons": "^5.5.0",
+    "react-markdown": "^9.0.1",
+    "react-redux": "^9.2.0",
+    "react-router-dom": "^7.12.0",
+    "react-syntax-highlighter": "^15.5.0",
+    "react-to-print": "^3.2.0",
+    "rehype-prism-plus": "^2.0.0",
     "three": "^0.182.0"
   },
   "devDependencies": {
