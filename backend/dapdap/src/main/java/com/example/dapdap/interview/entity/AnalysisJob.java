@@ -41,18 +41,24 @@ public class AnalysisJob extends BaseTimeEntity {
     @Column(name = "result_json", columnDefinition = "json")
     private String resultJson;
 
+    // 비디오 분석 입력(MediaPipe 원본)
+    @Lob
+    @Column(name = "input_json", columnDefinition = "json")
+    private String inputJson;
+
     @Column(name = "score")
     private Integer score;
 
     @Column(name = "error_message", length = 500)
     private String errorMessage;
 
-    public static AnalysisJob queuedVideo(Long interviewId, Long turnId) {
+    public static AnalysisJob queuedVideo(Long interviewId, Long turnId, String inputJson) {
         AnalysisJob j = new AnalysisJob();
         j.type = AnalysisJobType.VIDEO;
         j.status = AnalysisJobStatus.QUEUED;
         j.interviewId = interviewId;
         j.turnId = turnId;
+        j.inputJson = inputJson;
         return j;
     }
 
