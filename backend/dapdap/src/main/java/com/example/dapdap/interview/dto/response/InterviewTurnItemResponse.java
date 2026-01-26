@@ -17,6 +17,7 @@ public class InterviewTurnItemResponse {
     private String questionText;
     private String answerText;
     private String feedbackText;
+    private Integer sttScore;
 
     private AnalysisStatus analysisStatus;
 

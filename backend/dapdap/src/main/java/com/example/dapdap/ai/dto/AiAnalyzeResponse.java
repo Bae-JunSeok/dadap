@@ -12,13 +12,16 @@ import lombok.NoArgsConstructor;
 public class AiAnalyzeResponse {
 
     private boolean isFollowUp;
-    private String nextQuestionText; // isFollowUp=true일 때 꼬리질문 텍스트
+    private String nextQuestionText; // isFollowUp=true????瑗щ━吏덈Ц ?띿뒪??
 
-    private String answerText;       // STT 결과
-    private String questionText;     // 평가 대상 질문(보통 request.questionText와 동일)
+    private String answerText;       // STT 寃곌낵
+    private String questionText;     // ?됯? ???吏덈Ц(蹂댄넻 request.questionText? ?숈씪)
 
-    private String feedbackText;     // 질문별 피드백
+    private String feedbackText;     // 吏덈Ц蹂??쇰뱶諛?
 
-    private Integer score;           // 선택
-    private String feedbackJson;     // 선택(JSON 문자열)
+    private Integer score;           // ?좏깮
+    private String feedbackJson;     // ?좏깮(JSON 臾몄옄??
+
+    private Long selectedQuestionId; // AI ???좏깮???ㅼ쓬 吏덈Ц ID
+    private String selectedQuestionText;
 }

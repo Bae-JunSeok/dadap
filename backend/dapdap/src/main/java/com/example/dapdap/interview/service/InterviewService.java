@@ -78,7 +78,6 @@ public class InterviewService {
         interview.startIfNeeded();
 
         if (interview.isFinishedByCount()) {
-            interview.finish();
             return new NextQuestionResponse(interviewId, null, interview.getAskedCount(), null, false, null);
         }
 
