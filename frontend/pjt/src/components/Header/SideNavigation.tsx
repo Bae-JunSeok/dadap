@@ -113,7 +113,14 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4 cursor-pointer group" onClick={() => handleNav('/mypage')}>
                 <div className="w-12 h-12 rounded-full bg-zinc-800/50 border border-white/10 flex items-center justify-center overflow-hidden group-hover:border-indigo-500 group-hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-sm">
-                  <img src={profileImage || "/images/cat_mascot.png"} alt="User" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <img 
+                    src={profileImage || "/images/cat_mascot.png"} 
+                    alt="User" 
+                    className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" 
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                    }}
+                  />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">

@@ -27,7 +27,7 @@ const EmailLogin: React.FC = () => {
         password: formData.password
       });
 
-      // axiosInstance 인터셉터에 따라 response.data가 실제 응답 객체임
+      // axiosInstance 인터셉터에 의해 response.data가 실제 데이터임
       if (response && response.data) {
         const { accessToken, userId, nickname, email, profileImageUrl } = response.data;
 
@@ -41,7 +41,7 @@ const EmailLogin: React.FC = () => {
           profileImage: profileImageUrl
         }));
 
-        // 로컬 스토리지 저장 (새로고침 시 authSlice의 initialState에서 참조)
+        // 로컬 스토리지 저장 (새로고침 시 authSlice의 Hydration 로직에서 사용)
         localStorage.setItem('accessToken', accessToken);
         localStorage.setItem('userInfo', JSON.stringify({
           userId,
