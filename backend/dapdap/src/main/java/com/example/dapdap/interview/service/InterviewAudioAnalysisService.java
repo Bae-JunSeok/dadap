@@ -99,9 +99,7 @@ public class InterviewAudioAnalysisService {
         if (selectedQuestionId != null && selectedQuestionId == -1L) {
             nextTurn = interviewService.nextQuestion(userId, interviewId);
         } else if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (interview.isFinishedByCount()) {
-                interview.finish();
-            } else {
+            if (!interview.isFinishedByCount()) {
                 int nextIndex = interview.getAskedCount() + 1;
 
                 Question nextQuestion = null;

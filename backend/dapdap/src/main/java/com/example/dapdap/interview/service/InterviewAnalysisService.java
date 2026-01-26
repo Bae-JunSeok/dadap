@@ -94,9 +94,7 @@ public class InterviewAnalysisService {
         String selectedQuestionText = aiRes.getSelectedQuestionText();
 
         if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (interview.isFinishedByCount()) {
-                interview.finish();
-            } else {
+            if (!interview.isFinishedByCount()) {
                 int nextIndex = interview.getAskedCount() + 1;
 
                 Question nextQuestion = null;
