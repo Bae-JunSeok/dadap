@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { 
   ChevronLeft, Camera, User, Mail, Lock, 
   Briefcase, Save, AlertCircle, CheckCircle2, ChevronDown 
 } from 'lucide-react';
+import type { RootState } from '../../redux/store';
 
 // 직무 선택 옵션 리스트
 const JOB_TITLES = [
@@ -22,18 +24,30 @@ const JOB_TITLES = [
 
 const AccountSettings: React.FC = () => {
   const navigate = useNavigate();
+  const { nickname, email, profileImage } = useSelector((state: RootState) => state.auth);
   const [isLoading, setIsLoading] = useState(false);
 
   // 폼 상태 관리
   const [formData, setFormData] = useState({
-    nickname: 'Choi Jae Gak',
-    email: 'dev_jaegak@DADAP.com',
-    jobTitle: 'Senior Developer',
+    nickname: '',
+    email: '',
+    jobTitle: 'Student / Job Seeker',
     bio: '한줄로 나를 소개해주세요.',
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
+
+  // 초기 정보 세팅
+  useEffect(() => {
+    if (nickname || email) {
+      setFormData(prev => ({
+        ...prev,
+        nickname: nickname || '',
+        email: email || '',
+      }));
+    }
+  }, [nickname, email]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -91,7 +105,7 @@ const AccountSettings: React.FC = () => {
             <div className="flex flex-col items-center sm:flex-row gap-8 pb-10 border-b border-white/5">
               <div className="relative group cursor-pointer">
                 <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900">
-                  <img src="/images/cat_mascot.png" alt="Profile" className="w-full h-full object-cover" />
+                  <img src={profileImage || "/images/cat_mascot.png"} alt="Profile" className="w-full h-full object-cover" />
                 </div>
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
