@@ -5,6 +5,7 @@
 - AI 응답에서 선택된 다음 질문 정보를 내부 응답 모델로 반영했습니다.
 - 분석 서비스가 선택된 질문을 기반으로 다음 질문 턴을 생성하도록 변경했습니다.
 - AI 분석 요청 경로를 `/api/v1/ai/interview/cs`로 맞췄습니다.
+- 오디오/비디오 분석도 동일한 AI 엔드포인트(`/api/v1/ai/interview/cs`)로 호출하도록 설정했습니다.
 
 # 주요 변경 사항
 
@@ -28,6 +29,7 @@
 
 - src/main/resources/application.properties
   - AI 분석 요청 경로(app.ai.analyze-path)를 `/api/v1/ai/interview/cs`로 변경했습니다.
+  - 오디오/비디오 분석 경로(app.ai.analyze-audio-path, app.ai.analyze-video-path)를 동일한 엔드포인트로 설정했습니다.
 
 - src/main/java/com/example/dapdap/ai/service/AiAnalyzeService.java
   - 매핑 레이어를 통해 외부 DTO를 생성/해석하도록 변경했습니다.
