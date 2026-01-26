@@ -5,7 +5,9 @@ import {
   Menu, Timer, Mic, MicOff, Lightbulb, X, Play, Square, HelpCircle
 } from 'lucide-react';
 
-// ★ Redux 관련 임포트
+// ★ 공통 모달 임포트
+import ConfirmModal from '../../components/Common/ConfirmModal';
+
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   selectInterviewState, 
@@ -25,10 +27,8 @@ const PracticeMode: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  // Redux Store에서 데이터 가져오기
+  // Redux Store
   const { questions, currentIndex } = useSelector(selectInterviewState);
-  
-  // 현재 질문 객체 (없을 경우 대비)
   const currentQuestion = questions[currentIndex];
 
   // Refs
@@ -46,34 +46,30 @@ const PracticeMode: React.FC = () => {
   const [isMicOn, setIsMicOn] = useState(true);
   const [audioLevel, setAudioLevel] = useState(0); 
   const [showHint, setShowHint] = useState(false);
-  
-  // 시간 측정 State
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
-
-  // AI State
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
 
-  // ★ [수정됨] 미디어 정리 함수 (에러 원인 해결)
+  // ★ 모달 상태
+  const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
+
+  // 미디어 정리
   const stopMedia = () => {
-    // 1. 스트림 정지
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-    // 2. 오디오 컨텍스트 정지 (이미 닫혀있으면 pass)
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(e => console.log("Audio close error ignored:", e));
     }
-    // 3. 애니메이션 및 인터벌 정지
     if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     
     setStream(null);
   };
 
-  // 1. 모델 로드
+  // 모델 로드
   useEffect(() => {
     const loadModels = async () => {
       try {
@@ -88,13 +84,13 @@ const PracticeMode: React.FC = () => {
         setModelsLoaded(true);
       } catch (err) {
         console.error("모델 로드 실패:", err);
-        setDebugMsg(`모델 로드 실패 (Check /public/models)`);
+        setDebugMsg(`모델 로드 실패`);
       }
     };
     loadModels();
   }, []);
 
-  // 2. 웹캠 스트림 가져오기
+  // 웹캠 스트림
   useEffect(() => {
     if (!modelsLoaded) return;
     const getWebcamStream = async () => {
@@ -106,7 +102,6 @@ const PracticeMode: React.FC = () => {
         streamRef.current = mediaStream;
         setStream(mediaStream);
 
-        // 오디오 설정
         const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
         const audioContext = new AudioContextClass();
         const analyser = audioContext.createAnalyser();
@@ -137,42 +132,25 @@ const PracticeMode: React.FC = () => {
     return () => stopMedia();
   }, [modelsLoaded]);
 
-  // ★ [수정됨] 비디오 태그 연결 (재생 충돌 방지)
   const setVideoRef = useCallback((videoElement: HTMLVideoElement | null) => {
     videoRef.current = videoElement;
     if (videoElement && stream) {
         videoElement.srcObject = stream;
-        // play() 실패 시 에러 무시 (페이지 이동 시 자주 발생함)
         videoElement.play().catch(() => {});
     }
   }, [stream]);
 
-  // 얼굴 인식 루프
   const handleVideoOnPlay = () => {
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
-
     detectionIntervalRef.current = setInterval(async () => {
       if (!videoRef.current || !canvasRef.current || videoRef.current.videoWidth === 0) return;
-
-      const displaySize = { 
-        width: videoRef.current.videoWidth, 
-        height: videoRef.current.videoHeight 
-      };
+      const displaySize = { width: videoRef.current.videoWidth, height: videoRef.current.videoHeight };
       faceapi.matchDimensions(canvasRef.current, displaySize);
-
       try {
-        const detections = await faceapi.detectAllFaces(
-          videoRef.current, 
-          new faceapi.TinyFaceDetectorOptions()
-        )
-        .withFaceLandmarks()
-        .withFaceExpressions();
-
+        const detections = await faceapi.detectAllFaces(videoRef.current, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks().withFaceExpressions();
         const ctx = canvasRef.current.getContext('2d');
-        if (ctx) {
-            ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        }
-
+        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         if (detections.length > 0) {
           const expressions = detections[0].expressions;
           let score = 50; 
@@ -181,7 +159,6 @@ const PracticeMode: React.FC = () => {
           score -= expressions.sad * 20;
           score -= expressions.angry * 20;
           score = Math.min(100, Math.max(0, score));
-
           expressionHistoryRef.current.push({
               timestamp: Date.now(),
               expressions: expressions,
@@ -193,7 +170,6 @@ const PracticeMode: React.FC = () => {
     }, 100);
   };
 
-  // 타이머
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isRecording) {
@@ -221,19 +197,15 @@ const PracticeMode: React.FC = () => {
 
   const handleStopRecording = () => {
     setIsRecording(false);
-    
-    // 답변 저장
     dispatch(saveAnswer({
       questionId: currentIndex,
       content: `[음성 녹음 완료] ${currentQuestion?.text}에 대한 답변입니다. (소요 시간: ${answerTime}초)`,
       duration: answerTime
     }));
-
     handleNext(); 
   };
 
   const handleNext = () => {
-    // 다음 질문으로 이동 or 종료
     if (currentIndex < questions.length - 1) {
       dispatch(nextQuestion());
       setShowHint(false);
@@ -243,12 +215,17 @@ const PracticeMode: React.FC = () => {
     }
   };
 
+  // ★ 모달 열기
   const handleFinish = () => {
-    if(confirm("모든 연습이 끝났습니다. 결과를 확인하시겠습니까?")) {
-      dispatch(finishInterview());
-      stopMedia();
-      navigate('/interview/report');
-    }
+    setIsFinishModalOpen(true);
+  };
+
+  // ★ 모달 확인 로직
+  const onConfirmFinish = () => {
+    dispatch(finishInterview());
+    stopMedia();
+    navigate('/interview/report');
+    setIsFinishModalOpen(false);
   };
 
   const toggleHint = () => {
@@ -282,10 +259,9 @@ const PracticeMode: React.FC = () => {
           </button>
       </header>
 
-      {/* 메인 영역 (좌우 분할) */}
+      {/* 메인 영역 */}
       <div className="flex-1 flex min-h-0">
-          
-          {/* 좌측: 비디오 영역 */}
+          {/* 좌측: 비디오 */}
           <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
              <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-zinc-800">
                 {!stream && (
@@ -336,7 +312,7 @@ const PracticeMode: React.FC = () => {
              </div>
           </div>
 
-          {/* 우측: 현재 질문 */}
+          {/* 우측: 질문 */}
           <div className="w-[400px] bg-[#121212] flex flex-col p-8 justify-center relative">
               <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800">
                   <div 
@@ -367,8 +343,6 @@ const PracticeMode: React.FC = () => {
 
       {/* 하단 컨트롤 바 */}
       <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
-          
-          {/* 타이머 */}
           <div className="flex items-center gap-4 min-w-[140px]">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${isRecording ? 'bg-blue-500/10 border-blue-500/50 text-blue-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
                   <Timer className="w-6 h-6" />
@@ -381,7 +355,6 @@ const PracticeMode: React.FC = () => {
               </div>
           </div>
 
-          {/* 힌트 버튼 */}
           <button 
               onClick={toggleHint}
               className={`flex flex-col items-center justify-center gap-1 w-16 h-full hover:bg-white/5 rounded-lg transition-colors ${showHint ? 'text-yellow-400' : 'text-zinc-500'}`}
@@ -391,7 +364,6 @@ const PracticeMode: React.FC = () => {
               <span className="text-[10px] font-bold">HINT</span>
           </button>
 
-          {/* 답변 시작/종료 버튼 (중앙) */}
           <div className="flex-1 flex justify-center">
               {!isRecording ? (
                   <button 
@@ -416,7 +388,6 @@ const PracticeMode: React.FC = () => {
               )}
           </div>
 
-          {/* 오디오 레벨 */}
           <div className="w-48 flex flex-col gap-2">
                <div className="flex justify-between text-[10px] font-bold text-zinc-500">
                    <span>MIC STATUS</span>
@@ -427,15 +398,25 @@ const PracticeMode: React.FC = () => {
                </div>
           </div>
 
-          {/* 마이크 토글 */}
           <button 
               onClick={toggleMic} 
               className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all ${isMicOn ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-red-900/20 border-red-500/50 text-red-500'}`}
           >
               {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
           </button>
-
       </div>
+
+      {/* ★ 모달 사용 */}
+      <ConfirmModal 
+        isOpen={isFinishModalOpen}
+        onClose={() => setIsFinishModalOpen(false)}
+        onConfirm={onConfirmFinish}
+        title="면접 연습 종료"
+        description="모든 질문에 대한 답변이 완료되었습니다. 결과를 확인하시겠습니까?"
+        confirmText="결과 보기"
+        cancelText="더 연습하기"
+        theme="blue"
+      />
     </div>
   );
 };
