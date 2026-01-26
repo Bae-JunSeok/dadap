@@ -88,6 +88,30 @@
 -   **결론:**
     -   이슈는 타입스크립트의 타입(type)과 값(value)이 같은 구문으로 import/export 될 때 발생할 수 있는 혼동 때문이었습니다. `import type`을 사용하여 명확하게 타입을 가져오도록 지정함으로써 이 문제를 해결했습니다.
 
+### 4.2. 개발 편의를 위한 인증 기능 임시 비활성화
+
+-   **문제 발생:**
+    -   팀원 B가 마이페이지 기능 개발을 시작하려 했으나, 현재 백엔드 서버가 없어 로그인 기능을 사용할 수 없었습니다.
+    -   이로 인해 `ProtectedRoute`에 의해 마이페이지 접근이 차단되는 문제가 발생했습니다.
+-   **해결 방안:**
+    -   개발 기간 동안 일시적으로 모든 사용자가 로그인된 것으로 간주하도록 `authSlice`의 초기 상태를 수정했습니다.
+    -   `pjt/src/redux/slices/authSlice.ts` 파일의 `initialState` 객체에서 `isLoggedIn` 값을 `false`에서 `true`로 변경했습니다.
+        ```typescript
+        // 기존
+        const initialState: AuthState = {
+          isLoggedIn: false,
+          // ...
+        };
+
+        // 변경 후
+        const initialState: AuthState = {
+          isLoggedIn: true, // 임시로 true로 설정
+          // ...
+        };
+        ```
+-   **주의사항:**
+    -   **이것은 개발을 위한 임시 조치입니다.** 백엔드 연동 및 실제 로그인 기능 구현이 완료되면, 반드시 이 값을 다시 `false`로 되돌려야 합니다. 이 작업은 팀원 A 또는 최종 통합 단계에서 진행할 예정입니다.
+
 ## 5. 협업 가이드
 
 -   작업 시작 전, `main` 브랜치에서 최신 변경사항을 pull 받아주세요.
