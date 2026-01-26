@@ -99,6 +99,23 @@ import Logo from '../components/Header/Logo';
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
 
+  const handleSocialLogin = (provider: 'github' | 'google') => {
+    const clientId = provider === 'github' 
+      ? import.meta.env.VITE_GITHUB_CLIENT_ID 
+      : import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    
+    const redirectUri = `${window.location.origin}/login/oauth2/code/${provider}`;
+    
+    let authUrl = '';
+    if (provider === 'github') {
+      authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email`;
+    } else {
+      authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=email profile`;
+    }
+
+    window.location.href = authUrl;
+  };
+
   return (
     <div className="relative flex flex-col items-center justify-center w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden p-6">
       {/* 배경 장식 (페이지 깊이감 추가) */}
@@ -124,13 +141,19 @@ const LoginPage: React.FC = () => {
       {/* 인증 버튼 리스트 */}
       <div className="relative z-10 w-full max-w-[420px] flex flex-col gap-4">
         {/* Google 인증 */}
-        <button className="w-full py-4.5 bg-white text-zinc-900 rounded-full flex items-center justify-center gap-4 font-bold hover:bg-zinc-100 transition-all active:scale-[0.98] shadow-xl">
+        <button 
+          onClick={() => handleSocialLogin('google')}
+          className="w-full py-4.5 bg-white text-zinc-900 rounded-full flex items-center justify-center gap-4 font-bold hover:bg-zinc-100 transition-all active:scale-[0.98] shadow-xl"
+        >
           <FcGoogle className="text-2xl" />
           <span className="text-lg">Google로 로그인</span>
         </button>
 
         {/* GitHub 인증 */}
-        <button className="w-full py-4.5 bg-[#24292e] text-white rounded-full flex items-center justify-center gap-4 font-bold hover:bg-[#2f363d] transition-all active:scale-[0.98] shadow-xl">
+        <button 
+          onClick={() => handleSocialLogin('github')}
+          className="w-full py-4.5 bg-[#24292e] text-white rounded-full flex items-center justify-center gap-4 font-bold hover:bg-[#2f363d] transition-all active:scale-[0.98] shadow-xl"
+        >
           <BsGithub className="text-2xl" />
           <span className="text-lg">GitHub으로 로그인</span>
         </button>

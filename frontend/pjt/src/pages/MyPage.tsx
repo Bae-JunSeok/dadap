@@ -1,6 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import type { RootState } from '../redux/store';
+import { setLogout } from '../redux/slices/authSlice';
+import { clearUserInfo } from '../redux/slices/userSlice';
 import { 
   FolderOpen, Heart, MessageSquare, ChevronRight, 
   Settings, LogOut, Award, BarChart3, Bookmark, Activity
@@ -41,6 +45,19 @@ const CONTENT_SECTIONS = [
 
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const user = useSelector((state: RootState) => state.user);
+  const nickname = user?.nickname;
+  const profileImage = user?.profileImage;
+  const email = user?.email;
+
+  const handleLogout = () => {
+    dispatch(setLogout());
+    dispatch(clearUserInfo());
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('userInfo');
+    navigate('/');
+  };
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -83,12 +100,12 @@ const MyPage: React.FC = () => {
             <div className="flex flex-col items-center mb-10">
               <div className="w-28 h-28 rounded-full p-1 border border-white/10 mb-6 relative group cursor-pointer overflow-hidden shadow-inner">
                 <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 via-cyan-500 to-sky-500 opacity-20 group-hover:opacity-40 transition-opacity duration-500" />
-                <img src="/images/cat_mascot.png" alt="Profile" className="w-full h-full object-cover rounded-full bg-zinc-900 relative z-10" />
+                <img src={profileImage || "/images/cat_mascot.png"} alt="Profile" className="w-full h-full object-cover rounded-full bg-zinc-900 relative z-10" />
               </div>
               <div className="text-center">
-                <h2 className="text-3xl font-black italic tracking-tighter uppercase text-white mb-1">Choi Jae Gak</h2>
+                <h2 className="text-3xl font-black italic tracking-tighter uppercase text-white mb-1">{nickname || 'User'}</h2>
                 <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-black tracking-widest text-cyan-400 uppercase shadow-lg">
-                  Elite Candidate
+                  {email || 'MEMBER'}
                 </span>
               </div>
             </div>
@@ -108,17 +125,20 @@ const MyPage: React.FC = () => {
               ))}
             </nav>
 
-            <div className="mt-auto pt-6 border-t border-white/5 space-y-1">
+            <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
               <button 
                 onClick={() => navigate('/mypage/settings')}
-                className="flex items-center gap-4 w-full p-4 rounded-2xl transition-all group hover:bg-white/5 text-zinc-500 hover:text-white"
+                className="flex items-center gap-3 w-full p-4 rounded-2xl text-zinc-400 hover:text-white hover:bg-white/5 transition-all text-sm font-bold tracking-tight group"
               >
-                <Settings size={18} />
-                <span className="text-xs font-bold uppercase tracking-widest">Settings</span>
+                <Settings size={18} className="group-hover:rotate-45 transition-transform" />
+                Account Settings
               </button>
-              <button className="flex items-center gap-4 w-full p-4 rounded-2xl transition-all group hover:bg-cyan-500/10 text-zinc-600 hover:text-cyan-400">
+              <button 
+                onClick={handleLogout}
+                className="flex items-center gap-3 w-full p-4 rounded-2xl text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all text-sm font-bold tracking-tight"
+              >
                 <LogOut size={18} />
-                <span className="text-xs font-bold uppercase tracking-widest">Sign Out</span>
+                Logout
               </button>
             </div>
           </motion.div>

@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { setLoginSuccess } from './redux/slices/authSlice';
+import { setUserInfo } from './redux/slices/userSlice';
 import ScrollToTop from './components/Common/ScrollToTop';
 import Loading from './components/Common/Loading'; // Loading 컴포넌트 임포트
 
@@ -12,6 +15,7 @@ import Login from './pages/Login';
 import EmailLogin from './pages/EmailLogin';
 import SignUp from './pages/SignUp';
 import EmailSignUp from './pages/EmailSignUp';
+import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
 import MyPage from './pages/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
@@ -43,8 +47,34 @@ import MyStories from './pages/MyPage/MyStories';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const dispatch = useDispatch();
 
   useEffect(() => {
+    // 로컬 스토리지에서 인증 정보 복구
+    const accessToken = localStorage.getItem('accessToken');
+    const userInfoString = localStorage.getItem('userInfo');
+
+    if (accessToken && userInfoString) {
+      try {
+        const userInfo = JSON.parse(userInfoString);
+        dispatch(setLoginSuccess({
+          accessToken,
+          refreshToken: '', 
+          userId: userInfo.userId.toString()
+        }));
+        dispatch(setUserInfo({
+          userId: userInfo.userId.toString(),
+          nickname: userInfo.nickname,
+          email: userInfo.email,
+          profileImage: userInfo.profileImageUrl
+        }));
+      } catch (e) {
+        console.error('Failed to parse userInfo from localStorage', e);
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('userInfo');
+      }
+    }
+
     // 앱 로딩을 시뮬레이션하기 위한 타이머
     const timer = setTimeout(() => {
       setIsLoading(false);
@@ -76,6 +106,7 @@ const App: React.FC = () => {
           <Route path="/login">
             <Route index element={<Login />} />
             <Route path="email" element={<EmailLogin />} />
+            <Route path="oauth2/code/:provider" element={<SocialLoginCallback />} />
           </Route>
 
           {/* 회원가입 도메인 */}
