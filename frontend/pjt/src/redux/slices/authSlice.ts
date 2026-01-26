@@ -1,5 +1,7 @@
+// ★ 수정된 부분: PayloadAction 앞에 'type' 키워드 추가
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+// Slice의 state 타입 정의
 interface AuthState {
   isLoggedIn: boolean;
   accessToken: string | null;
@@ -7,8 +9,9 @@ interface AuthState {
   userId: string | null;
 }
 
+// 초기 state
 const initialState: AuthState = {
-  isLoggedIn: false,
+  isLoggedIn: true,
   accessToken: null,
   refreshToken: null,
   userId: null,
