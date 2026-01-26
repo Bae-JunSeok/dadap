@@ -1,231 +1,217 @@
-# DapDap MVP API 명세서 작성 요청 스크립트
+# AI 요청 스크립트: Spring ↔ AI 통신 JSON 통일 + S3 Key → Presigned URL 전환
 
-> 이 문서는 **현재 DapDap 백엔드 프로젝트(MVP)** 를 기준으로, 다른 AI에게 **API 명세서(API.md)** 를 작성하도록 요청하기 위한 스크립트이다.
-> 결과물은 **Markdown 단일 문서**로 출력되어야 하며, 그대로 `API.md` 파일로 커밋 가능해야 한다.
-
----
-
-## 1. 역할(Role)
-
-너는 **백엔드 API 문서 작성자**이다.
-제공된 Spring Boot 프로젝트 소스 코드를 분석하여, 현재 구현된 **MVP 수준의 API 명세서**를 작성하라.
+아래 지시사항을 기준으로 **현재 프로젝트 코드(엔티티/DTO/필드명/변수명)를 최우선(Source of Truth)**으로 삼아, Spring ↔ AI 서버 통신 포맷을 지정된 JSON 표준안에 맞게 **리팩터링/매핑**해 주세요.
 
 ---
 
-## 2. 목표(Goal)
+## 0. 최우선 원칙 (매우 중요)
 
-다음 조건을 만족하는 **API.md** 문서를 생성하라.
+1. **실제 코드 우선**
 
-* 실제 구현된 API 기준으로 작성
-* 각 API에 대해 다음을 명확히 기술
+* 내가 제공한 예시 JSON의 필드명과, 현재 프로젝트의 엔티티/DTO/변수명이 다를 수 있습니다.
+* 이 경우 **예시 JSON의 내부 네이밍을 강제하지 말고**, **현재 코드의 네이밍을 유지**하세요.
 
-  * HTTP Method / URL
-  * 인증 필요 여부
-  * Request (JSON / multipart)
-  * Response JSON (`GlobalApiResponse<T>` 구조)
-  * 에러 케이스
-  * 비즈니스 규칙 및 주의사항
+2. **외부 통신 스펙(JSON)만 표준안 고정**
 
----
+* Spring ↔ AI 서버 간 HTTP 통신에서 오가는 JSON은 아래 표준안을 반드시 따릅니다.
+* 내부 엔티티/서비스 네이밍은 유지하되, **통신 DTO에서만 표준 필드명(snake_case)로 노출**되게 구현하세요.
 
-## 3. 서비스 개요(Context)
+  * 예: `@JsonProperty("interview_id")` 등
 
-* 서비스명: **DapDap**
-* 서비스 유형: **AI 기반 면접 코칭 서비스**
+3. **매핑 계층 분리(Assembler/Mapper)**
 
-### 3.1 면접 흐름
-
-1. 인터뷰 생성
-2. 질문 발급 (메인 질문 또는 꼬리질문)
-3. 클라이언트에서 영상/음성 녹화
-4. 서버가 **multipart 파일을 직접 수신**
-5. 서버가 파일을 AWS S3에 업로드 후 key 저장
-6. 서버가 AI 서버에 S3 key + 질문 텍스트 전달
-7. AI 서버 응답
-
-  * STT 기반 답변 텍스트
-  * 답변 피드백
-  * 꼬리질문 여부
-  * 다음 질문 텍스트
-8. 서버가 턴 데이터 저장 후 다음 질문 반환
-9. 설정된 문제 수 도달 시 인터뷰 종료
-10. 질문별 피드백 조회
-11. 총괄 리포트 생성 및 조회
-
-### 3.2 Turn 정의
-
-* **Turn = 질문 1개 + 답변 1개 + 피드백 1개**
-* 꼬리질문도 Turn으로 간주되며 문제 개수에 포함된다.
+* 엔티티 ↔ 통신 DTO 변환은 **Assembler/Mapper 계층**을 만들어 한 곳에서 관리하세요.
+* 컨트롤러/서비스에 변환 로직이 흩어지지 않도록 구성하세요.
 
 ---
 
-## 4. 문서 작성 범위(MVP)
+## 1. 목표
 
-아래 기능 범위를 반드시 포함하여 API 명세서를 작성하라.
+현재 Spring 서버와 AI 서버 사이의 요청/응답 JSON 구조가 일관되지 않습니다.
+아래 **표준 JSON 포맷**으로 통일하여:
 
-### 4.1 인증(Auth / User)
+* Spring → AI 서버 Request DTO
+* AI 서버 → Spring Response DTO
+* (현재 엔티티/필드명 ↔ 표준 JSON) 매핑
+* 저장(DB) 값 매핑
 
-* 회원가입
-* 로그인
-* 로그아웃
-* 리프레시 토큰 재발급
-* (구현되어 있다면) Github / Google 소셜 로그인
-
-### 4.2 인터뷰(Interview)
-
-* 인터뷰 생성
-* 다음 질문 요청 (메인 질문 / 꼬리질문 포함)
-* 답변 영상/음성 업로드 (multipart)
-* 턴 분석 요청 및 결과 반환
-
-### 4.3 조회(Query)
-
-* 인터뷰 턴 목록 조회 (질문별 피드백 화면)
-* 총괄 리포트 생성 트리거
-* 총괄 리포트 조회
-
-### 4.4 스토리지(Storage)
-
-* presigned download URL 발급 (영상/음성 재생용)
+을 완성해 주세요.
 
 ---
 
-## 5. 코드 기반 추출 규칙 (중요)
+## 2. 표준 Request JSON (Spring → AI)
 
-* 반드시 실제 코드 기준으로 API를 추출하라.
-* 다음 요소를 기준으로 분석하라.
+Spring 서버는 “현재 질문 정보 + 사용자 음성 파일 접근 URL + 꼬리질문 후보”를 AI 서버에 전달합니다.
 
-  * `@RestController`
-  * `@RequestMapping`, `@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping`
-  * Request DTO (`*Request`)
-  * Response DTO (`*Response`)
-  * 공통 응답 래퍼 `GlobalApiResponse<T>`
-
-### 5.1 추정이 필요한 경우
-
-* 코드에 일부 정보가 누락된 경우, 합리적인 범위 내에서 추정할 수 있다.
-* 단, 반드시 아래와 같이 표기하라.
-
-```
-[ASSUMPTION] 이 필드는 코드에 명시되어 있지 않으나, MVP 동작을 위해 추정함
-```
-
----
-
-## 6. 출력 포맷 (반드시 준수)
-
-각 API는 아래 템플릿을 그대로 사용하여 작성하라.
-
-### API 템플릿
-
-* **API 이름**
-* **Method**: `GET | POST | PUT | DELETE`
-* **URL**: `/api/...`
-* **Auth**: `Required | Optional | None`
-* **Description**: 한 줄 설명
-
-#### Headers
-
-* `Authorization: Bearer <accessToken>` (필요 시)
-* `Content-Type: application/json` 또는 `multipart/form-data`
-
-#### Path Variables
-
-* `변수명: 타입`
-
-#### Query Parameters
-
-* `파라미터명: 타입`
-
-#### Request Body (JSON)
+### ✅ Request JSON 형식
 
 ```json
 {
-  "example": "value"
+  "interview_id": 102,
+  "current_question_id": 5,
+  "current_question_text": "DB 인덱스(Index)란 무엇이고 왜 사용하나요?",
+  "model_answer": "데이터베이스의 검색 속도를 높이기 위해 사용하는 별도의 자료구조입니다. 책의 색인처럼 동작하며 주로 B-Tree 구조를 사용합니다. 조회 성능은 높여주지만, 인덱스 생성에 따른 추가 저장 공간이 필요하고 삽입/수정/삭제 시 성능 저하가 발생할 수 있습니다.",
+  "key_terms": [
+    "검색 속도",
+    "자료구조",
+    "B-Tree",
+    "쓰기 성능 저하",
+    "추가 저장 공간"
+  ],
+  "user_audio_url": "https://<presigned-url>",
+  "next_question_candidates": [
+    { "id": 6, "text": "DB 인덱스 자료구조로 해시 테이블보다 B-Tree를 선호하는 이유는?" },
+    { "id": 7, "text": "DB 클러스터드 인덱스와 넌-클러스터드 인덱스의 차이는?" }
+  ]
 }
 ```
 
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
+### Request 필드 의미
 
-#### Request (multipart)
+* `interview_id`: 인터뷰 세션 ID
+* `current_question_id`: 현재 질문 ID
+* `current_question_text`: 현재 질문 본문
+* `model_answer`: 모범 답안
+* `key_terms`: 평가 키워드 목록
+* `user_audio_url`: **Presigned GET URL** (Spring에서 발급)
+* `next_question_candidates`: 다음 질문 후보 배열
 
-| 파트명 | 타입 | 설명 |
-| --- | -- | -- |
+> 필요 시 비디오 분석까지 포함하려면 `user_video_url`도 동일 방식으로 추가하세요.
 
-#### Response Body (JSON)
+---
+
+## 3. 표준 Response JSON (AI → Spring)
+
+AI 서버는 STT 결과, 평가 결과, 선택된 꼬리질문 정보를 반환합니다.
+
+### ✅ Response JSON 형식
 
 ```json
 {
-  "status": 200,
-  "message": "OK",
-  "data": {
-    "example": "value"
-  }
+  "status": "success",
+  "stt_text": "데이터베이스의 검색 속도를 높이기 위해 사용하는 별도의 자료 구조입니다. 책의 색인처럼 동작하며 주로 B-Tree 구조를 사용합니다.",
+  "evaluation": {
+    "score": 100,
+    "feedback": "사용자의 답변은 DB 인덱스의 개념과 장단점을 정확히 설명하고 있습니다.",
+    "missing_keywords": [],
+    "found_keywords": [
+      "검색 속도",
+      "자료구조",
+      "B-Tree",
+      "쓰기 성능 저하",
+      "추가 저장 공간"
+    ]
+  },
+  "selected_question_id": 6,
+  "selected_question_text": null
 }
 ```
 
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
+### Response 필드 의미
 
-#### Error Cases
-
-* `400 BAD_REQUEST` – 잘못된 요청
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 리소스 없음
-
-#### Notes
-
-* 턴 증가 규칙
-* 꼬리질문 포함 규칙
-* presigned URL 만료 관련 주의사항
+* `status`: 처리 상태 (`success` / `fail`)
+* `stt_text`: STT 변환 텍스트
+* `evaluation.score`: 점수
+* `evaluation.feedback`: 피드백
+* `evaluation.missing_keywords`: 누락 키워드
+* `evaluation.found_keywords`: 포함 키워드
+* `selected_question_id`: 선택된 다음 질문 ID
+* `selected_question_text`: (옵션) 질문 텍스트
 
 ---
 
-## 7. JSON 작성 규칙
+## 4. 핵심 변경 요구사항: S3 Key 전달 → Presigned URL 전달
 
-* 모든 Request / Response 예시는
+현재는 Spring이 AI 서버에게 S3 객체의 `key`(예: `interviews/..../audio-uuid.webm`)를 전달하고 있습니다.
+이를 아래와 같이 변경해 주세요.
 
-  * 실제 DTO 필드명 사용
-  * 현실적인 예시 값 사용
-  * nullable 여부 명확히 표현
+1. **Spring은 DB에 저장된 S3 key를 유지**한다. (DB에는 key 저장 권장)
+2. Spring은 **AI 호출 직전에** S3 key로부터 **Presigned GET URL(다운로드용)**을 발급한다.
+3. Spring → AI 요청에는 key를 보내지 않고, 아래 필드로 보낸다.
 
-* 문서 전체에서 아래 중 **하나의 방식만** 사용하라.
+  * `user_audio_url`: Presigned GET URL
+  * (필요 시) `user_video_url`: Presigned GET URL
+4. Presigned URL 만료시간은 application 설정을 사용한다.
 
-  * JSON 예시 + 필드 테이블
-  * 필드 테이블만
+  * `app.s3.presign.download-expire-seconds`
+5. AI 서버는 AWS 자격증명 없이, 전달받은 URL로 HTTP GET 다운로드 후 처리한다.
+6. 다운로드 실패(만료/권한/404 등) 시 Response는 아래 원칙으로 반환한다.
 
-권장: **JSON 예시 + 필드 테이블**
+  * `status = "fail"`
+  * 실패 사유를 담는 필드 추가를 허용 (예: `error_code`, `message`)
 
----
-
-## 8. 비즈니스 규칙(반드시 문서화)
-
-* `isFollowUp = true` → 다음 질문은 꼬리질문
-* 꼬리질문도 문제 개수에 포함됨
-* `askedCount >= maxQuestions` 시 인터뷰 종료
-* presigned URL은 만료되므로 영구 저장하지 않음
+> 참고: Spring에서 Presigned URL 발급을 위해 IAM 권한에 `s3:GetObject`가 필요합니다.
 
 ---
 
-## 10. 품질 요구사항
+## 5. 네이밍 불일치 처리 요구사항 (중요)
 
-* 기능 단위로 API를 묶어 작성할 것
-* 테스트용 API는 `[TEST ONLY]` 라벨을 붙일 것
-* 불확실한 부분은 반드시 `[ASSUMPTION]` 표기
-* 문서는 바로 `API.md`로 커밋 가능해야 함
+예시 JSON의 snake_case 필드명과, 실제 코드의 camelCase/다른 네이밍이 다를 수 있습니다.
+
+### 반드시 지킬 것
+
+1. **통신 DTO에서만** 표준 필드명(snake_case)을 노출한다.
+
+* `@JsonProperty("interview_id")` 등 사용
+
+2. **내부 엔티티/서비스 네이밍은 기존 코드 유지**
+
+* 엔티티/도메인 모델/변수명을 예시 JSON에 맞춰 억지로 바꾸지 않는다.
+
+3. **Assembler/Mapper 계층에서 변환 책임을 집중**
+
+* 엔티티/도메인 → Request DTO 변환
+* AI Response DTO → 도메인/저장 모델 변환
 
 ---
 
-## 11. AI에게 제공할 입력 자료
+## 6. DB 저장 매핑 요구사항
 
-* Controller 전체 코드
-* Request / Response DTO 전체
-* `GlobalApiResponse`
-* 인증/보안 흐름(JWT)
-* Enum 정의 (`InterviewStatus`, `AnalysisStatus`, `ReportStatus` 등)
+AI 응답으로부터 아래 값은 반드시 DB에 저장 가능해야 합니다.
+
+* `stt_text` (STT 결과)
+* `evaluation.score` (점수)
+* `evaluation.feedback` (피드백)
+* `selected_question_id` (선택된 다음 질문 ID)
+* (선택) `missing_keywords`, `found_keywords` 목록
+
+DB 구조가 다르다면, **기존 테이블/컬럼을 우선으로 매핑**하고 필요한 경우 최소 변경(컬럼 추가) 제안도 포함해 주세요.
 
 ---
 
-이 스크립트를 기반으로 **DapDap MVP API 명세서(API.md)** 를 작성하라.
+## 7. 최종 산출물(반드시 포함)
+
+1. **Spring → AI 요청 DTO 코드**
+
+  * 현재 코드 네이밍과의 매핑 포함(@JsonProperty)
+2. **AI → Spring 응답 DTO 코드**
+
+  * 현재 코드 네이밍과의 매핑 포함(@JsonProperty)
+3. **Assembler/Mapper 코드**
+
+  * 엔티티/도메인 ↔ 통신 DTO 변환
+4. **Spring의 Presigned URL 발급 코드**
+
+  * `S3Presigner` 기반
+  * 만료시간은 `app.s3.presign.download-expire-seconds`
+5. **Spring에서 AI 호출부 리팩터링 포인트**
+
+  * WebClient/RestTemplate 중 현재 프로젝트에 맞춰 반영
+6. **저장 로직(엔티티/테이블/컬럼 매핑)**
+7. **변경 영향 범위 체크리스트**
+
+  * 컨트롤러/서비스/테스트/설정(app.s3.*)
+
+---
+
+## 8. 추가 조건
+
+* 프로젝트는 Spring Boot 기반이며, 기존에 `GlobalApiResponse` 같은 래퍼 응답이 있을 수 있습니다.
+* 단, **Spring ↔ AI 내부 통신 JSON은 래퍼 없이 위 표준안을 그대로 사용**하세요.
+* 가능한 한 breaking change를 최소화하고, 필요한 경우 단계적 마이그레이션(기존 API 유지 + 신규 DTO 도입)도 제안해 주세요.
+
+---
+
+## 9. 한 줄 요약
+
+> 실제 프로젝트 코드(엔티티/변수명)를 최우선으로 유지하되, Spring ↔ AI 서버 간 통신 DTO에서만 표준 JSON(snake_case)을 강제하고, S3 key 대신 Spring이 발급한 Presigned GET URL로 AI 서버가 음성/영상 파일을 가져가도록 리팩터링해 주세요.

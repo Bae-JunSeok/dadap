@@ -8,10 +8,14 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.question.entity.Question;
+import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -20,6 +24,7 @@ public class InterviewAnalysisService {
 
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
+    private final QuestionRepository questionRepository;
 
     private final AiAnalyzeService aiAnalyzeService;
 
@@ -27,35 +32,43 @@ public class InterviewAnalysisService {
     public AnalyzeTurnResponse analyzeTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
-        // 분석 조건 검증
+        // 遺꾩꽍 議곌굔 寃利?
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료하세요.");
+            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?섏꽭??");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("이미 분석 완료된 턴입니다.");
+            throw new IllegalArgumentException("?대? 遺꾩꽍 ?꾨즺???댁엯?덈떎.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("현재 분석 중인 턴입니다.");
+            throw new IllegalArgumentException("?꾩옱 遺꾩꽍 以묒씤 ?댁엯?덈떎.");
         }
 
-        // 중복 호출 방지: AI 호출 전에 RUNNING 표시
+        // 以묐났 ?몄텧 諛⑹?: AI ?몄텧 ?꾩뿉 RUNNING ?쒖떆
         turn.markAnalysisRunning();
+
+        Question question = turn.getQuestion();
+        Long questionId = question != null ? question.getId() : null;
+        String modelAnswer = question != null ? question.getModelAnswer() : null;
 
         AiAnalyzeRequest req = new AiAnalyzeRequest(
                 interviewId,
                 turnId,
                 turn.getQuestionText(),
                 turn.getAudioKey(),
-                turn.getVideoKey()
+                turn.getVideoKey(),
+                questionId,
+                modelAnswer,
+                List.of(),
+                List.of()
         );
 
         AiAnalyzeResponse aiRes;
@@ -64,10 +77,10 @@ public class InterviewAnalysisService {
         } catch (Exception e) {
             log.error("AI analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("AI 분석 실패: " + e.getMessage(), e);
+            throw new IllegalStateException("AI 遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
         }
 
-        // 현재 턴에 분석 결과 저장
+        // ?꾩옱 ?댁뿉 遺꾩꽍 寃곌낵 ???
         turn.applyAnalysisResult(
                 aiRes.getAnswerText(),
                 aiRes.getFeedbackText(),
@@ -77,34 +90,41 @@ public class InterviewAnalysisService {
         turn.markAnalysisDone();
 
         NextQuestionResponse nextTurn = null;
+        Long selectedQuestionId = aiRes.getSelectedQuestionId();
+        String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        // 꼬리질문 생성 여부
-        if (aiRes.isFollowUp()) {
-
-            if (aiRes.getNextQuestionText() == null || aiRes.getNextQuestionText().isBlank()) {
-                throw new IllegalStateException("AI 응답 isFollowUp=true 이지만 nextQuestionText가 비어있습니다.");
-            }
-
-            // 규칙: 꼬리질문도 문제 개수에 포함
-            // - 이미 askedCount가 target에 도달했다면 꼬리질문 발급 불가 → 종료 처리
+        if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
             if (interview.isFinishedByCount()) {
                 interview.finish();
             } else {
                 int nextIndex = interview.getAskedCount() + 1;
 
-                InterviewTurn followUpTurn = InterviewTurn.builder()
+                Question nextQuestion = null;
+                String nextText = selectedQuestionText;
+
+                if (selectedQuestionId != null) {
+                    nextQuestion = questionRepository.findById(selectedQuestionId)
+                            .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
+                    if (nextText == null || nextText.isBlank()) {
+                        nextText = nextQuestion.getContent();
+                    }
+                }
+
+                if (nextText == null || nextText.isBlank()) {
+                    throw new IllegalStateException("AI response missing selected question text.");
+                }
+
+                InterviewTurn next = InterviewTurn.builder()
                         .interview(interview)
                         .turnIndex(nextIndex)
-                        .followUp(true)
-                        .parentTurn(turn)
-                        .question(null) // AI 생성 질문
-                        .questionText(aiRes.getNextQuestionText())
+                        .followUp(false)
+                        .parentTurn(null)
+                        .question(nextQuestion)
+                        .questionText(nextText)
                         .analysisStatus(AnalysisStatus.PENDING)
                         .build();
 
-                InterviewTurn saved = turnRepository.save(followUpTurn);
-
-                // 꼬리질문을 "발급"했으므로 askedCount 증가
+                InterviewTurn saved = turnRepository.save(next);
                 interview.increaseAskedCount();
 
                 nextTurn = new NextQuestionResponse(
@@ -112,13 +132,13 @@ public class InterviewAnalysisService {
                         saved.getId(),
                         nextIndex,
                         saved.getQuestionText(),
-                        true,
-                        turn.getId()
+                        false,
+                        null
                 );
             }
         }
 
-        // 면접 종료 판단 (최종)
+        // 硫댁젒 醫낅즺 ?먮떒 (理쒖쥌)
         boolean finished = false;
         if (interview.isFinishedByCount()) {
             interview.finish();
