@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../redux/store';
 import { setLogout } from '../redux/slices/authSlice';
-import { clearUserInfo } from '../redux/slices/userSlice';
 import { 
   FolderOpen, Heart, MessageSquare, ChevronRight, 
   Settings, LogOut, Award, BarChart3, Bookmark, Activity
@@ -46,14 +45,12 @@ const CONTENT_SECTIONS = [
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.user);
-  const nickname = user?.nickname;
-  const profileImage = user?.profileImage;
-  const email = user?.email;
+  
+  // 통합된 auth 슬라이스에서 정보를 가져옴
+  const { nickname, profileImage, email } = useSelector((state: RootState) => state.auth);
 
   const handleLogout = () => {
     dispatch(setLogout());
-    dispatch(clearUserInfo());
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userInfo');
     navigate('/');

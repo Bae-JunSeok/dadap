@@ -3,7 +3,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { authService } from '../../api/services/authService';
 import { setLoginSuccess } from '../../redux/slices/authSlice';
-import { setUserInfo } from '../../redux/slices/userSlice';
 import Loading from '../../components/Common/Loading';
 
 const SocialLoginCallback: React.FC = () => {
@@ -32,20 +31,17 @@ const SocialLoginCallback: React.FC = () => {
         response = await authService.googleLogin(code);
       }
 
-      if (response && response.status === 200 && response.data) {
+      if (response && response.data) {
         const { accessToken, userId, nickname, email, profileImageUrl } = response.data;
 
+        // 통합된 authSlice의 setLoginSuccess 하나만 디스패치
         dispatch(setLoginSuccess({
           accessToken,
           refreshToken: '',
-          userId: userId.toString()
-        }));
-
-        dispatch(setUserInfo({
           userId: userId.toString(),
           nickname,
           email,
-          profileImage: profileImageUrl || undefined
+          profileImage: profileImageUrl
         }));
 
         localStorage.setItem('accessToken', accessToken);
