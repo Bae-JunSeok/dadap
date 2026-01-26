@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as faceapi from 'face-api.js';
 import { 
-  Menu, Timer, Mic, MicOff, Activity, 
-  Play, Square // 아이콘
+  Menu, Timer, Mic, MicOff, Play, Square
 } from 'lucide-react';
 
-// ★ Redux 관련 임포트
+// ★ 공통 모달 임포트
+import ConfirmModal from '../../components/Common/ConfirmModal';
+
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   selectInterviewState, 
@@ -14,9 +15,6 @@ import {
   saveAnswer, 
   finishInterview 
 } from '../../redux/slices/interviewSlice';
-
-// 질문 상태 타입 (필요 시 유지)
-type QuestionStatus = 'waiting' | 'current' | 'completed' | 'skipped';
 
 interface ExpressionData {
   timestamp: number;
@@ -29,13 +27,9 @@ const RealMode: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  // ★ Redux Store에서 데이터 가져오기
   const { questions, currentIndex } = useSelector(selectInterviewState);
-  
-  // 현재 질문 객체
   const currentQuestion = questions[currentIndex];
 
-  // Refs
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -45,26 +39,22 @@ const RealMode: React.FC = () => {
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // State
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isMicOn, setIsMicOn] = useState(true);
   const [audioLevel, setAudioLevel] = useState(0); 
-  
-  // 시간 측정 State
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
-
-  // AI State
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
 
-  // ★ 미디어 정리 함수 (에러 방지)
+  // ★ 모달 상태
+  const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
+
   const stopMedia = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-    // 오디오 닫기 전 상태 확인
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(e => console.log("Audio close error ignored:", e));
     }
@@ -74,7 +64,6 @@ const RealMode: React.FC = () => {
     setStream(null);
   };
 
-  // 1. 모델 로드
   useEffect(() => {
     const loadModels = async () => {
       try {
@@ -95,7 +84,6 @@ const RealMode: React.FC = () => {
     loadModels();
   }, []);
 
-  // 2. 웹캠 스트림 가져오기
   useEffect(() => {
     if (!modelsLoaded) return;
     const getWebcamStream = async () => {
@@ -107,7 +95,6 @@ const RealMode: React.FC = () => {
         streamRef.current = mediaStream;
         setStream(mediaStream);
 
-        // 오디오 설정
         const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
         const audioContext = new AudioContextClass();
         const analyser = audioContext.createAnalyser();
@@ -138,40 +125,25 @@ const RealMode: React.FC = () => {
     return () => stopMedia();
   }, [modelsLoaded]);
 
-  // ★ 비디오 태그 연결 (재생 충돌 방지)
   const setVideoRef = useCallback((videoElement: HTMLVideoElement | null) => {
     videoRef.current = videoElement;
     if (videoElement && stream) {
         videoElement.srcObject = stream;
-        videoElement.play().catch(() => {}); // 에러 무시
+        videoElement.play().catch(() => {}); 
     }
   }, [stream]);
 
   const handleVideoOnPlay = () => {
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
-
     detectionIntervalRef.current = setInterval(async () => {
       if (!videoRef.current || !canvasRef.current || videoRef.current.videoWidth === 0) return;
-
-      const displaySize = { 
-        width: videoRef.current.videoWidth, 
-        height: videoRef.current.videoHeight 
-      };
+      const displaySize = { width: videoRef.current.videoWidth, height: videoRef.current.videoHeight };
       faceapi.matchDimensions(canvasRef.current, displaySize);
-
       try {
-        const detections = await faceapi.detectAllFaces(
-          videoRef.current, 
-          new faceapi.TinyFaceDetectorOptions()
-        )
-        .withFaceLandmarks()
-        .withFaceExpressions();
-
+        const detections = await faceapi.detectAllFaces(videoRef.current, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks().withFaceExpressions();
         const ctx = canvasRef.current.getContext('2d');
-        if (ctx) {
-            ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        }
-
+        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         if (detections.length > 0) {
           const expressions = detections[0].expressions;
           let score = 50; 
@@ -180,7 +152,6 @@ const RealMode: React.FC = () => {
           score -= expressions.sad * 20;
           score -= expressions.angry * 20;
           score = Math.min(100, Math.max(0, score));
-
           expressionHistoryRef.current.push({
               timestamp: Date.now(),
               expressions: expressions,
@@ -192,7 +163,6 @@ const RealMode: React.FC = () => {
     }, 100);
   };
 
-  // 타이머
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isRecording) {
@@ -219,33 +189,34 @@ const RealMode: React.FC = () => {
 
   const handleStopRecording = () => {
     setIsRecording(false);
-    
-    // ★ [Redux] 답변 저장
     dispatch(saveAnswer({
       questionId: currentIndex,
       content: `[실전 면접 답변] ${currentQuestion?.text}에 대한 답변입니다. (소요 시간: ${answerTime}초)`,
       duration: answerTime
     }));
-
     handleNext(); 
   };
 
   const handleNext = () => {
-    // ★ [Redux] 다음 질문 또는 종료
     if (currentIndex < questions.length - 1) {
       dispatch(nextQuestion());
       setAnswerTime(0);
     } else {
-      handleFinish();
+      handleFinish(); 
     }
   };
 
+  // ★ 모달 열기
   const handleFinish = () => {
-    if(confirm("면접이 종료되었습니다. 결과를 확인하시겠습니까?")) {
-      dispatch(finishInterview());
-      stopMedia();
-      navigate('/interview/report');
-    }
+    setIsFinishModalOpen(true);
+  };
+
+  // ★ 모달 확인
+  const onConfirmFinish = () => {
+    dispatch(finishInterview());
+    stopMedia();
+    navigate('/interview/report');
+    setIsFinishModalOpen(false);
   };
 
   const handleExit = () => {
@@ -265,10 +236,9 @@ const RealMode: React.FC = () => {
       <header className="px-6 py-4 flex items-center justify-between bg-[#121212] border-b border-white/5 z-10 flex-shrink-0">
           <div className="flex items-center gap-4">
               <Menu className="w-6 h-6 text-zinc-400" />
-              {/* 테마 색상 Red로 변경 */}
               <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
-                 Question {currentIndex + 1} / {questions.length}
+                  Question {currentIndex + 1} / {questions.length}
               </div>
           </div>
           <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
@@ -276,10 +246,9 @@ const RealMode: React.FC = () => {
           </button>
       </header>
 
-      {/* 메인 영역 (좌우 분할) */}
+      {/* 메인 영역 */}
       <div className="flex-1 flex min-h-0">
-          
-          {/* 좌측: 비디오 영역 */}
+          {/* 좌측: 비디오 */}
           <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
              <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-red-900/20">
                 {!stream && (
@@ -312,7 +281,7 @@ const RealMode: React.FC = () => {
              </div>
           </div>
 
-          {/* 우측: 현재 질문 */}
+          {/* 우측: 질문 */}
           <div className="w-[400px] bg-[#121212] flex flex-col p-8 justify-center relative">
               <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800">
                   <div 
@@ -343,8 +312,6 @@ const RealMode: React.FC = () => {
 
       {/* 하단 컨트롤 바 */}
       <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
-          
-          {/* 타이머 */}
           <div className="flex items-center gap-4 min-w-[140px]">
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${isRecording ? 'bg-red-500/10 border-red-500/50 text-red-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
                   <Timer className="w-6 h-6" />
@@ -357,10 +324,6 @@ const RealMode: React.FC = () => {
               </div>
           </div>
 
-          {/* 빈 공간 (힌트 버튼 없음) */}
-          <div className="w-16 h-full" />
-
-          {/* 답변 시작/종료 버튼 (중앙) - Red Theme */}
           <div className="flex-1 flex justify-center">
               {!isRecording ? (
                   <button 
@@ -385,7 +348,6 @@ const RealMode: React.FC = () => {
               )}
           </div>
 
-          {/* 오디오 레벨 */}
           <div className="w-48 flex flex-col gap-2">
                <div className="flex justify-between text-[10px] font-bold text-zinc-500">
                    <span>MIC STATUS</span>
@@ -396,15 +358,25 @@ const RealMode: React.FC = () => {
                </div>
           </div>
 
-          {/* 마이크 토글 */}
           <button 
               onClick={toggleMic} 
               className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all ${isMicOn ? 'bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700' : 'bg-red-900/20 border-red-500/50 text-red-500'}`}
           >
               {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
           </button>
-
       </div>
+
+      {/* ★ 모달 사용 (theme='red') */}
+      <ConfirmModal 
+        isOpen={isFinishModalOpen}
+        onClose={() => setIsFinishModalOpen(false)}
+        onConfirm={onConfirmFinish}
+        title="면접 종료"
+        description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
+        confirmText="결과 분석 요청"
+        cancelText="돌아가기"
+        theme="red"
+      />
     </div>
   );
 };
