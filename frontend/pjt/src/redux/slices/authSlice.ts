@@ -11,7 +11,7 @@ interface AuthState {
 
 // 초기 state
 const initialState: AuthState = {
-  isLoggedIn: true,
+  isLoggedIn: false,
   accessToken: null,
   refreshToken: null,
   userId: null,
