@@ -1,7 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
 import { X, User, LogOut, Home, BookOpen, Mic, Info } from 'lucide-react'; // 아이콘 추가
 import Logo from './Logo';
+import type { RootState } from '../../redux/store';
+import { setLogout } from '../../redux/slices/authSlice';
 
 interface Props {
   isOpen: boolean;
@@ -10,11 +13,23 @@ interface Props {
 
 const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  
+  // 통합된 auth 슬라이스에서 정보를 가져옴
+  const { isLoggedIn, nickname, profileImage } = useSelector((state: RootState) => state.auth);
 
   const handleNav = (path: string, category?: string) => {
     const fullPath = category ? `${path}/${category.toLowerCase()}` : path;
     navigate(fullPath);
     setIsOpen(false);
+  };
+
+  const handleLogout = () => {
+    dispatch(setLogout());
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('userInfo');
+    setIsOpen(false);
+    navigate('/');
   };
 
   const MENU = [
@@ -94,20 +109,40 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
 
         {/* 하단 프로필 영역 */}
         <div className="py-6 px-8 border-t border-white/5 bg-white/[0.01]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 cursor-pointer group" onClick={() => handleNav('/mypage')}>
-              <div className="w-12 h-12 rounded-full bg-zinc-800/50 border border-white/10 flex items-center justify-center overflow-hidden group-hover:border-indigo-500 group-hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-sm">
-                 <img src="/images/cat_mascot.png" alt="User" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+          {isLoggedIn ? (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4 cursor-pointer group" onClick={() => handleNav('/mypage')}>
+                <div className="w-12 h-12 rounded-full bg-zinc-800/50 border border-white/10 flex items-center justify-center overflow-hidden group-hover:border-indigo-500 group-hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-sm">
+                  <img 
+                    src={profileImage || "/images/cat_mascot.png"} 
+                    alt="User" 
+                    className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" 
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
+                    }}
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
+                    {nickname || 'User'}
+                  </p>
+                  <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase">
+                    MEMBER
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">Choi Jae Gak</p>
-                <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase">Senior Developer</p>
-              </div>
+              <button onClick={handleLogout} className="text-zinc-600 hover:text-rose-500 transition-colors p-2 hover:bg-white/5 rounded-lg backdrop-blur-sm" title="Logout">
+                  <LogOut size={20} />
+              </button>
             </div>
-            <button onClick={() => handleNav('/login')} className="text-zinc-600 hover:text-rose-500 transition-colors p-2 hover:bg-white/5 rounded-lg backdrop-blur-sm" title="Logout">
-                <LogOut size={20} />
+          ) : (
+            <button 
+              onClick={() => handleNav('/login')}
+              className="w-full py-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black tracking-widest uppercase text-xs transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] active:scale-[0.98]"
+            >
+              Sign In
             </button>
-          </div>
+          )}
         </div>
       </aside>
     </>

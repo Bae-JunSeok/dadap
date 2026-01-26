@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { setLoginSuccess } from './redux/slices/authSlice';
-import { setUserInfo } from './redux/slices/userSlice';
 import ScrollToTop from './components/Common/ScrollToTop';
 import Loading from './components/Common/Loading'; // Loading 컴포넌트 임포트
 
@@ -44,35 +41,10 @@ import MyStories from './pages/MyPage/MyStories';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const dispatch = useDispatch();
 
   useEffect(() => {
-    // 로컬 스토리지에서 인증 정보 복구
-    const accessToken = localStorage.getItem('accessToken');
-    const userInfoString = localStorage.getItem('userInfo');
-
-    if (accessToken && userInfoString) {
-      try {
-        const userInfo = JSON.parse(userInfoString);
-        dispatch(setLoginSuccess({
-          accessToken,
-          refreshToken: '', 
-          userId: userInfo.userId.toString()
-        }));
-        dispatch(setUserInfo({
-          userId: userInfo.userId.toString(),
-          nickname: userInfo.nickname,
-          email: userInfo.email,
-          profileImage: userInfo.profileImageUrl
-        }));
-      } catch (e) {
-        console.error('Failed to parse userInfo from localStorage', e);
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('userInfo');
-      }
-    }
-
     // 앱 로딩을 시뮬레이션하기 위한 타이머
+    // (인증 정보 복구는 authSlice의 initialState에서 이미 처리됨)
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, 2000); // 2초 후 로딩 상태 해제
