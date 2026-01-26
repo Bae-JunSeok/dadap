@@ -3,7 +3,6 @@ import { motion, useScroll } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import Dashboard from '../components/Content/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
-import Footer from '../components/Footer/Footer';
 
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (
   <button
@@ -24,14 +23,14 @@ const Main: React.FC = () => {
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: {
+    visible: { 
       opacity: 1,
-      transition: {
-        staggerChildren: 0.3,
-        ease: [0.16, 1, 0.3, 1],
-        duration: 1.2,
-      },
-    },
+      transition: { 
+        staggerChildren: 0.1,
+        ease: [0.16, 1, 0.3, 1] as any,
+        duration: 0.8
+      }
+    }
   };
   
   const itemVariants = {
