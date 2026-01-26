@@ -5,6 +5,7 @@ import Loading from './components/Common/Loading'; // Loading 컴포넌트 임�
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
+import ProtectedRoute from './components/Common/ProtectedRoute';
 // ... (rest of the page imports are the same)
 import Main from './pages/Main';
 import Login from './pages/Login';
@@ -83,13 +84,20 @@ const App: React.FC = () => {
             <Route path="email" element={<EmailSignUp />} />
           </Route>
 
-          {/* 마이페이지 라우트 그룹 */}
-          <Route path="/mypage">
-            <Route index element={<MyPage />} />
-            <Route path="ai-log" element={<AiInterviewLog />} />
-            <Route path="cs-log" element={<CsInterviewLog />} />
-            <Route path="saved" element={<SavedProblems />} />
-            <Route path="settings" element={<AccountSettings />} />
+          {/* ✅ [수정됨] 보호된 마이페이지 라우트 그룹 */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/mypage">
+              <Route index element={<MyPage />} />
+              <Route path="ai-log" element={<AiInterviewLog />} />
+              <Route path="cs-log" element={<CsInterviewLog />} />
+              <Route path="saved" element={<SavedProblems />} />
+              <Route path="settings" element={<AccountSettings />} />
+              <Route path="portfolio" element={<MyPortfolio />} />
+              <Route path="likes" element={<LikedPosts />} />
+              <Route path="stories"
+                element={<MyStories />}
+              />
+            </Route>
           </Route>
         
           {/* 학습 커뮤니티 도메인 */}
@@ -120,16 +128,6 @@ const App: React.FC = () => {
         {/* 없는 페이지는 메인으로 리다이렉트 */}
         <Route path="*" element={<Navigate to="/" replace />} />
 
-        <Route path="/mypage">
-          <Route index element={<MyPage />} />
-          <Route path="ai-log" element={<AiInterviewLog />} />
-          <Route path="cs-log" element={<CsInterviewLog />} />
-          <Route path="saved" element={<SavedProblems />} />
-          <Route path="settings" element={<AccountSettings />} />
-          <Route path="portfolio" element={<MyPortfolio />} />
-          <Route path="likes" element={<LikedPosts />} />
-          <Route path="stories" element={<MyStories />} />
-        </Route>
       </Routes>
     </Router>
   );
