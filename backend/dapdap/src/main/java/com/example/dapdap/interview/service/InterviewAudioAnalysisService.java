@@ -8,10 +8,14 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.question.entity.Question;
+import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -20,43 +24,54 @@ public class InterviewAudioAnalysisService {
 
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
+    private final QuestionRepository questionRepository;
     private final AiAnalyzeService aiAnalyzeService;
+    private final InterviewService interviewService;
 
     @Transactional
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("인터뷰를 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 인터뷰가 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
 
-        // 오디오는 필수
+        // 오디오 분석 조건 검사
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료하세요.");
+            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
         }
 
-        // 현재 analysisStatus는 '오디오 분석 상태'로만 사용 (변경 최소화)
+        // analysisStatus가 DONE/RUNNING이면 재실행 금지
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("이미 오디오 분석 완료된 턴입니다.");
+            throw new IllegalArgumentException("이미 오디오 분석이 완료되었습니다.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("현재 오디오 분석 중인 턴입니다.");
+            throw new IllegalArgumentException("현재 오디오 분석이 진행 중입니다.");
         }
 
-        // 중복 호출 방지
+        // 분석 시작 전에 상태 변경
         turn.markAnalysisRunning();
 
-        // 오디오만 전송 (videoKey 제외)
-        AiAnalyzeRequest req = AiAnalyzeRequest.audioOnly(
+        Question question = turn.getQuestion();
+        Long questionId = question != null ? question.getId() : null;
+        String modelAnswer = question != null ? question.getModelAnswer() : null;
+
+        // 오디오 분석 요청 payload (videoKey 없음)
+        AiAnalyzeRequest req = new AiAnalyzeRequest(
                 interviewId,
                 turnId,
                 turn.getQuestionText(),
-                turn.getAudioKey()
+                turn.getAudioKey(),
+                null,
+                questionId,
+                modelAnswer,
+                List.of(),
+                List.of()
         );
 
         AiAnalyzeResponse aiRes;
@@ -68,7 +83,7 @@ public class InterviewAudioAnalysisService {
             throw new IllegalStateException("오디오 분석 실패: " + e.getMessage(), e);
         }
 
-        // 오디오 분석 결과 저장(STT/피드백/점수)
+        // 오디오 분석 결과 적용 (STT/피드백/점수)
         turn.applyAnalysisResult(
                 aiRes.getAnswerText(),
                 aiRes.getFeedbackText(),
@@ -78,29 +93,41 @@ public class InterviewAudioAnalysisService {
         turn.markAnalysisDone();
 
         NextQuestionResponse nextTurn = null;
+        Long selectedQuestionId = aiRes.getSelectedQuestionId();
+        String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        // 꼬리질문 생성
-        if (aiRes.isFollowUp()) {
-            if (aiRes.getNextQuestionText() == null || aiRes.getNextQuestionText().isBlank()) {
-                throw new IllegalStateException("AI 응답 isFollowUp=true 이지만 nextQuestionText가 비어있습니다.");
-            }
-
-            if (interview.isFinishedByCount()) {
-                interview.finish();
-            } else {
+        if (selectedQuestionId != null && selectedQuestionId == -1L) {
+            nextTurn = interviewService.nextQuestion(userId, interviewId);
+        } else if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
+            if (!interview.isFinishedByCount()) {
                 int nextIndex = interview.getAskedCount() + 1;
 
-                InterviewTurn followUpTurn = InterviewTurn.builder()
+                Question nextQuestion = null;
+                String nextText = selectedQuestionText;
+
+                if (selectedQuestionId != null) {
+                    nextQuestion = questionRepository.findById(selectedQuestionId)
+                            .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
+                    if (nextText == null || nextText.isBlank()) {
+                        nextText = nextQuestion.getContent();
+                    }
+                }
+
+                if (nextText == null || nextText.isBlank()) {
+                    throw new IllegalStateException("AI response missing selected question text.");
+                }
+
+                InterviewTurn next = InterviewTurn.builder()
                         .interview(interview)
                         .turnIndex(nextIndex)
-                        .followUp(true)
-                        .parentTurn(turn)
-                        .question(null)
-                        .questionText(aiRes.getNextQuestionText())
+                        .followUp(false)
+                        .parentTurn(null)
+                        .question(nextQuestion)
+                        .questionText(nextText)
                         .analysisStatus(AnalysisStatus.PENDING)
                         .build();
 
-                InterviewTurn saved = turnRepository.save(followUpTurn);
+                InterviewTurn saved = turnRepository.save(next);
                 interview.increaseAskedCount();
 
                 nextTurn = new NextQuestionResponse(
@@ -108,8 +135,8 @@ public class InterviewAudioAnalysisService {
                         saved.getId(),
                         nextIndex,
                         saved.getQuestionText(),
-                        true,
-                        turn.getId()
+                        false,
+                        null
                 );
             }
         }

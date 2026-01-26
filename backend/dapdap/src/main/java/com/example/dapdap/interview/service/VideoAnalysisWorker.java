@@ -7,11 +7,14 @@ import com.example.dapdap.interview.entity.AnalysisJob;
 import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.question.entity.Question;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Component
@@ -39,11 +42,20 @@ public class VideoAnalysisWorker {
             var turn = turnRepository.findByIdAndInterview_Id(job.getTurnId(), job.getInterviewId())
                     .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + job.getTurnId()));
 
-            AiAnalyzeRequest req = AiAnalyzeRequest.videoOnly(
+            Question question = turn.getQuestion();
+            Long questionId = question != null ? question.getId() : null;
+            String modelAnswer = question != null ? question.getModelAnswer() : null;
+
+            AiAnalyzeRequest req = new AiAnalyzeRequest(
                     job.getInterviewId(),
                     job.getTurnId(),
                     turn.getQuestionText(),
-                    turn.getVideoKey()
+                    null,
+                    turn.getVideoKey(),
+                    questionId,
+                    modelAnswer,
+                    List.of(),
+                    List.of()
             );
 
             AiAnalyzeResponse aiRes = aiAnalyzeService.analyzeVideo(req);
