@@ -26,6 +26,7 @@ public class InterviewAudioAnalysisService {
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
     private final AiAnalyzeService aiAnalyzeService;
+    private final InterviewService interviewService;
 
     @Transactional
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
@@ -95,7 +96,9 @@ public class InterviewAudioAnalysisService {
         Long selectedQuestionId = aiRes.getSelectedQuestionId();
         String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
+        if (selectedQuestionId != null && selectedQuestionId == -1L) {
+            nextTurn = interviewService.nextQuestion(userId, interviewId);
+        } else if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
             if (interview.isFinishedByCount()) {
                 interview.finish();
             } else {
