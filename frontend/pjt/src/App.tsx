@@ -5,6 +5,7 @@ import Loading from './components/Common/Loading'; // Loading 컴포넌트 임�
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
+import ProtectedRoute from './components/Common/ProtectedRoute';
 // ... (rest of the page imports are the same)
 import Main from './pages/Main';
 import Login from './pages/Login';
@@ -39,7 +40,6 @@ import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 import MyPortfolio from './pages/MyPage/MyPortfolio';
 import LikedPosts from './pages/MyPage/LikedPosts';
 import MyStories from './pages/MyPage/MyStories';
-import ProtectedRoute from './components/Common/ProtectedRoute';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
