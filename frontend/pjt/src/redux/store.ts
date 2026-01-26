@@ -4,7 +4,7 @@ import interviewReducer from './slices/interviewSlice';
 // ★ 1. studyReducer 임포트 (새로 만든 파일)
 import studyReducer from './slices/studySlice';
 
-// Redux 스토어 설정
+// Redux 스토어 설정s
 export const store = configureStore({
   // combineReducers를 직접 호출할 필요 없이, reducer 객체에 슬라이스 리듀서를 전달합니다.
   reducer: {

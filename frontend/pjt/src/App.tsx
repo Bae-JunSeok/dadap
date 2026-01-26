@@ -84,8 +84,9 @@ const App: React.FC = () => {
             <Route path="email" element={<EmailSignUp />} />
           </Route>
 
-          {/* ✅ [수정됨] 보호된 마이페이지 라우트 그룹 */}
+          {/* 보호된 라우트 */}
           <Route element={<ProtectedRoute />}>
+            {/* 마이페이지 라우트 그룹 */}
             <Route path="/mypage">
               <Route index element={<MyPage />} />
               <Route path="ai-log" element={<AiInterviewLog />} />
@@ -94,27 +95,25 @@ const App: React.FC = () => {
               <Route path="settings" element={<AccountSettings />} />
               <Route path="portfolio" element={<MyPortfolio />} />
               <Route path="likes" element={<LikedPosts />} />
-              <Route path="stories"
-                element={<MyStories />}
-              />
+              <Route path="stories" element={<MyStories />} />
+            </Route>
+          
+            {/* 면접 시스템 도메인 */}
+            <Route path="/interview">
+              <Route index element={<Navigate to="/interview/check" replace />} />
+              <Route path="check" element={<EnvironmentCheck />} />
+              <Route path="real" element={<RealMode />} />
+              <Route path="practice" element={<PracticeMode />} />
+              <Route path="report" element={<InterviewReport />} />
             </Route>
           </Route>
-        
+
           {/* 학습 커뮤니티 도메인 */}
           <Route path="/study">
             <Route index element={<Navigate to="/study/category/all" replace />} />
             <Route path="category/:category" element={<StudyList />} />
             <Route path="post/:id" element={<StudyDetail />} />
           </Route>          
-
-          {/* 면접 시스템 도메인 */}
-          <Route path="/interview">
-            <Route index element={<Navigate to="/interview/check" replace />} />
-            <Route path="check" element={<EnvironmentCheck />} />
-            <Route path="real" element={<RealMode />} />
-            <Route path="practice" element={<PracticeMode />} />
-            <Route path="report" element={<InterviewReport />} />
-          </Route>
 
           {/* ✅ [추가됨] 고객지원(Support) 도메인 */}
           <Route path="/support">
