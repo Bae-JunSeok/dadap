@@ -6,6 +6,7 @@ import com.example.dapdap.interview.entity.Interview;
 import com.example.dapdap.interview.entity.InterviewTurn;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.storage.service.PresignService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ public class InterviewQueryService {
 
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
+    private final PresignService presignService;
 
     @Transactional(readOnly = true)
     public InterviewTurnsResponse getTurns(Long userId, Long interviewId) {
@@ -36,9 +38,10 @@ public class InterviewQueryService {
                         t.getQuestionText(),
                         t.getAnswerText(),
                         t.getFeedbackText(),
+                        t.getSttScore(),
                         t.getAnalysisStatus(),
-                        t.getAudioKey(),
-                        t.getVideoKey()
+                        presignUrlOrNull(t.getAudioKey()),
+                        presignUrlOrNull(t.getVideoKey())
                 ))
                 .toList();
 
@@ -49,5 +52,12 @@ public class InterviewQueryService {
                 interview.getAskedCount(),
                 items
         );
+    }
+
+    private String presignUrlOrNull(String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        return presignService.presignDownload(key).getUrl();
     }
 }
