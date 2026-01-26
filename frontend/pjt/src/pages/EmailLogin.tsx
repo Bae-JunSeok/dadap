@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IoCloseOutline } from "react-icons/io5";
 import Logo from '../components/Header/Logo';
 import { authService } from '../api/services/authService';
+import { useDispatch } from 'react-redux';
+import { setLoginSuccess } from '../redux/slices/authSlice';
+import { setUserInfo } from '../redux/slices/userSlice';
 
 const EmailLogin: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [formData, setFormData] = useState({ id: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -20,21 +23,35 @@ const EmailLogin: React.FC = () => {
     setErrorMsg('');
     
     try {
-      // 명세서에 맞춰 email 필드로 전달 (formData.id를 email로 사용하거나 명세서 확인 필요)
-      // 현재 UI는 id/email 혼용이므로 email로 매핑하여 전송
       const response = await authService.login({
         email: formData.id, 
         password: formData.password
       });
 
       if (response.status === 200 && response.data) {
-        // 성공 시 토큰 저장
-        localStorage.setItem('accessToken', response.data.accessToken);
-        // 사용자 정보 필요 시 추가 저장 (예: nickname, email 등)
-        localStorage.setItem('user', JSON.stringify({
-          userId: response.data.userId,
-          nickname: response.data.nickname,
-          email: response.data.email
+        const { accessToken, userId, nickname, email, profileImageUrl } = response.data;
+
+        // Redux 상태 업데이트
+        dispatch(setLoginSuccess({
+          accessToken,
+          refreshToken: '', // 백엔드에서 리프레시 토큰을 따로 안주면 빈값 처리 (또는 쿠키로 올 수도 있음)
+          userId: userId.toString()
+        }));
+
+        dispatch(setUserInfo({
+          userId: userId.toString(),
+          nickname,
+          email,
+          profileImage: profileImageUrl || undefined
+        }));
+
+        // 로컬 스토리지 저장 (자동 로그인/새로고침 유지용)
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('userInfo', JSON.stringify({
+          userId,
+          nickname,
+          email,
+          profileImageUrl
         }));
         
         navigate('/');
