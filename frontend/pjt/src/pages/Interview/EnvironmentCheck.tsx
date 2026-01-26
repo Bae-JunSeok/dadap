@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+
+// ★ [Redux] 임포트
+import { useDispatch, useSelector } from 'react-redux';
+import { updateDeviceStatus, selectDeviceStatus, type CheckStatus } from '../../redux/slices/interviewSlice'; 
+
 import { 
   ArrowLeft, 
   CheckCircle2, 
@@ -9,8 +14,6 @@ import {
   PanelRightOpen,
   ScanFace
 } from 'lucide-react';
-
-type CheckStatus = 'pending' | 'loading' | 'success' | 'error';
 
 interface FaceDetection {
   boundingBox: DOMRectReadOnly;
@@ -26,6 +29,11 @@ const EnvironmentCheck: React.FC = () => {
   const location = useLocation();
   const mode = location.state?.mode || 'practice'; 
 
+  // ★ [Redux] 연결
+  const dispatch = useDispatch();
+  const status = useSelector(selectDeviceStatus);
+  const lastStatusRef = useRef(status);
+
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null); 
@@ -36,7 +44,6 @@ const EnvironmentCheck: React.FC = () => {
   const statusCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const barsRef = useRef<(HTMLDivElement | null)[]>([]);
   
-  // 상태 유지용
   const lastFaceDetectedTime = useRef<number>(0);
   const lastVoiceDetectedTime = useRef<number>(0);
   const isSpeakingRef = useRef(false);
@@ -48,18 +55,7 @@ const EnvironmentCheck: React.FC = () => {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [faceMessage, setFaceMessage] = useState("카메라를 응시해주세요");
 
-  const [status, setStatus] = useState<{
-    webcam: CheckStatus;
-    face: CheckStatus;
-    mic: CheckStatus;
-    voice: CheckStatus;
-  }>({
-    webcam: 'loading',
-    face: 'loading',
-    mic: 'loading',
-    voice: 'loading',
-  });
-
+  // 미디어 정리 함수
   const stopMedia = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
@@ -72,6 +68,7 @@ const EnvironmentCheck: React.FC = () => {
     if (statusCheckIntervalRef.current) clearInterval(statusCheckIntervalRef.current);
   };
 
+  // 1. 초기화 및 감지 시작
   useEffect(() => {
     const initDevices = async () => {
       try {
@@ -88,18 +85,28 @@ const EnvironmentCheck: React.FC = () => {
 
       } catch (err) {
         console.error("장치 접근 실패:", err);
-        setStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' });
+        dispatch(updateDeviceStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' }));
       }
     };
 
     initDevices();
     return () => stopMedia();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ★ [수정됨] 화면 이동 로직을 useEffect로 분리 (렌더링 충돌 해결)
+  useEffect(() => {
+    if (isTransitioning && countdown === 0) {
+        stopMedia();
+        if (mode === 'real') navigate('/interview/real');
+        else navigate('/interview/practice');
+    }
+  }, [isTransitioning, countdown, mode, navigate]);
 
   const startMonitoringLoop = () => {
     statusCheckIntervalRef.current = setInterval(async () => {
       if (!streamRef.current || !streamRef.current.active) {
-        setStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' });
+        dispatch(updateDeviceStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' }));
         return;
       }
 
@@ -125,10 +132,8 @@ const EnvironmentCheck: React.FC = () => {
           canvas.height = video.videoHeight;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-          // 1. 구조적 특징 분석 (T-Zone 검사)
           const structuralCheck = analyzeFaceStructure(ctx, canvas.width, canvas.height);
           
-          // 2. FaceDetector API 확인 (보조)
           let apiDetected = false;
           if ('FaceDetector' in window) {
              try {
@@ -140,10 +145,6 @@ const EnvironmentCheck: React.FC = () => {
              } catch (e) { /* API 무시 */ }
           }
 
-          // ★ [최종 판단]
-          // API가 얼굴을 찾았더라도, 우리의 '구조적 분석(눈코입 명암)'을 통과하지 못하면
-          // 그것은 얼굴로 오인된 손이나 사물일 확률이 높음.
-          // 따라서 structuralCheck가 true여야만 인정함.
           if (structuralCheck) {
               isLiveFace = true;
           } else {
@@ -183,22 +184,26 @@ const EnvironmentCheck: React.FC = () => {
           voiceStatus = 'loading';
       }
 
-      setStatus({
+      // [Redux] 상태 비교 및 Dispatch
+      const newStatus = {
         webcam: webcamStatus,
         mic: micStatus,
         face: faceStatus,
         voice: voiceStatus
-      });
+      };
+
+      if (JSON.stringify(lastStatusRef.current) !== JSON.stringify(newStatus)) {
+          dispatch(updateDeviceStatus(newStatus));
+          lastStatusRef.current = newStatus;
+      }
 
     }, 500);
   };
 
-  // ★ [핵심] 얼굴 구조 분석: "눈은 어둡고, 코는 밝다" (T-Zone)
-  // 이 로직은 평평한 '손'이나 '타공판'을 완벽히 걸러냅니다.
   const analyzeFaceStructure = (ctx: CanvasRenderingContext2D, width: number, height: number): boolean => {
     const centerX = width / 2;
     const centerY = height / 2;
-    const size = 220; // 얼굴 크기 가정
+    const size = 220; 
     const half = size / 2;
     const startX = centerX - half;
     const startY = centerY - half;
@@ -206,15 +211,10 @@ const EnvironmentCheck: React.FC = () => {
     const imageData = ctx.getImageData(startX, startY, size, size);
     const data = imageData.data;
     
-    // --- 1. 영역별 밝기 계산 ---
-    // 얼굴을 대략적인 3x3 그리드로 생각했을 때
-    // 눈 위치: 상단 25%~45% 지점의 좌우
-    // 코/볼 위치: 중단 45%~70% 지점의 중앙 및 좌우
-    
     let leftEyeLuma = 0, leftEyeCount = 0;
     let rightEyeLuma = 0, rightEyeCount = 0;
     let noseCheekLuma = 0, noseCheekCount = 0;
-    let skinPixelCount = 0; // 피부색 체크용
+    let skinPixelCount = 0; 
 
     for (let y = 0; y < size; y += 4) {
         for (let x = 0; x < size; x += 4) {
@@ -223,27 +223,20 @@ const EnvironmentCheck: React.FC = () => {
             const g = data[index + 1];
             const b = data[index + 2];
             
-            // 밝기(Luminance)
             const luma = 0.299 * r + 0.587 * g + 0.114 * b;
 
-            // 피부색 체크 (기초 필터)
-            // 검은 타공판이나 파란 장갑 낀 손 등을 1차로 거름
             if (r > 60 && g > 40 && b > 20 && r > b) {
                 skinPixelCount++;
             }
 
-            // 영역별 밝기 누적
-            // 좌측 눈 영역 (x: 15%~40%, y: 25%~45%)
             if (x > size * 0.15 && x < size * 0.40 && y > size * 0.25 && y < size * 0.45) {
                 leftEyeLuma += luma;
                 leftEyeCount++;
             }
-            // 우측 눈 영역 (x: 60%~85%, y: 25%~45%)
             else if (x > size * 0.60 && x < size * 0.85 && y > size * 0.25 && y < size * 0.45) {
                 rightEyeLuma += luma;
                 rightEyeCount++;
             }
-            // 코 & 볼 영역 (중앙 하단부, x: 30%~70%, y: 50%~75%)
             else if (x > size * 0.30 && x < size * 0.70 && y > size * 0.50 && y < size * 0.75) {
                 noseCheekLuma += luma;
                 noseCheekCount++;
@@ -251,36 +244,23 @@ const EnvironmentCheck: React.FC = () => {
         }
     }
 
-    // --- 2. 값 정규화 ---
     const avgLeftEye = leftEyeCount > 0 ? leftEyeLuma / leftEyeCount : 0;
     const avgRightEye = rightEyeCount > 0 ? rightEyeLuma / rightEyeCount : 0;
     const avgNoseCheek = noseCheekCount > 0 ? noseCheekLuma / noseCheekCount : 0;
     const avgEyes = (avgLeftEye + avgRightEye) / 2;
 
-    // --- 3. 최종 판단 (손 vs 얼굴) ---
-    
-    // (1) 피부색 비율 체크
-    // 전체 분석 영역 중 20% 이상이 피부색이어야 함 (검은 타공판 방지)
     const totalSampled = (size/4) * (size/4);
     if (skinPixelCount / totalSampled < 0.2) return false;
 
-    // (2) 구조적 명암 차이 (Contrast) ★ 핵심
-    // 얼굴은 안와상융기 때문에 '눈'이 '코/볼'보다 반드시 어두움.
-    // 손바닥은 평평하므로 위쪽과 아래쪽 밝기가 비슷하거나 조명에 따라 랜덤함.
-    // 밝기 차이가 최소 10 이상 나야 함.
     if (avgNoseCheek - avgEyes < 15) {
-        return false; // 눈과 볼의 밝기 차이가 없으면(평면) 손/타공판임
+        return false; 
     }
 
-    // (3) 대칭성 (Symmetry)
-    // 정면 얼굴은 양쪽 눈의 밝기가 비슷함.
-    // 손은 기울어지거나 그림자가 져서 좌우 차이가 큼.
     const symmetryDiff = Math.abs(avgLeftEye - avgRightEye);
     if (symmetryDiff > 30) {
-        return false; // 좌우 밝기 차이가 너무 크면 얼굴 아님
+        return false; 
     }
 
-    // 위 3가지 관문을 모두 통과해야 비로소 '얼굴'
     return true;
   };
 
@@ -333,16 +313,14 @@ const EnvironmentCheck: React.FC = () => {
 
   const isAllReady = Object.values(status).every(s => s === 'success');
 
+  // ★ [수정됨] navigate 제거, 상태만 변경
   const handleStartInterview = () => {
       setIsTransitioning(true);
       const timer = setInterval(() => {
           setCountdown((prev) => {
               if (prev <= 1) {
                   clearInterval(timer);
-                  stopMedia();
-                  if (mode === 'real') navigate('/interview/real');
-                  else navigate('/interview/practice');
-                  return 0;
+                  return 0; // 0이 되면 위쪽 useEffect에서 감지하여 이동합니다.
               }
               return prev - 1;
           });
