@@ -1,20 +1,20 @@
 package com.example.dapdap.interview.service;
 
-import com.example.dapdap.ai.dto.AiAnalyzeRequest;
-import com.example.dapdap.ai.dto.AiAnalyzeResponse;
-import com.example.dapdap.ai.service.AiAnalyzeService;
+import com.example.dapdap.ai.config.AiProperties;
 import com.example.dapdap.interview.entity.AnalysisJob;
 import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
-import com.example.dapdap.question.entity.Question;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Component
@@ -24,7 +24,9 @@ public class VideoAnalysisWorker {
     private final AnalysisJobRepository jobRepository;
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
-    private final AiAnalyzeService aiAnalyzeService;
+    private final WebClient aiWebClient;
+    private final AiProperties aiProperties;
+    private final ObjectMapper objectMapper;
 
     @Async("analysisTaskExecutor")
     @Transactional
@@ -42,27 +44,31 @@ public class VideoAnalysisWorker {
             var turn = turnRepository.findByIdAndInterview_Id(job.getTurnId(), job.getInterviewId())
                     .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + job.getTurnId()));
 
-            Question question = turn.getQuestion();
-            Long questionId = question != null ? question.getId() : null;
-            String modelAnswer = question != null ? question.getModelAnswer() : null;
+            if (job.getInputJson() == null || job.getInputJson().isBlank()) {
+                throw new IllegalArgumentException("video analysis input json is missing.");
+            }
 
-            AiAnalyzeRequest req = new AiAnalyzeRequest(
-                    job.getInterviewId(),
-                    job.getTurnId(),
-                    turn.getQuestionText(),
-                    null,
-                    turn.getVideoKey(),
-                    questionId,
-                    modelAnswer,
-                    List.of(),
-                    List.of()
-            );
+            JsonNode mediapipe = objectMapper.readTree(job.getInputJson());
+            var payload = objectMapper.createObjectNode()
+                    .put("interview_id", job.getInterviewId())
+                    .put("turn_id", job.getTurnId())
+                    .set("mediapipe", mediapipe);
 
-            AiAnalyzeResponse aiRes = aiAnalyzeService.analyzeVideo(req);
+            String path = Objects.requireNonNullElse(aiProperties.getAnalyzeVideoPath(), aiProperties.getAnalyzePath());
 
-            // 비디오 결과는 AnalysisJob에 저장(면접 종료 후 조회)
-            // 필요 시 aiRes.feedbackJson 안에 표정/시선/제스처 등 비디오 분석 결과를 넣어주면 됨.
-            job.markDone(aiRes.getFeedbackJson(), aiRes.getScore());
+            JsonNode aiRes = aiWebClient.post()
+                    .uri(path)
+                    .bodyValue(payload)
+                    .retrieve()
+                    .bodyToMono(JsonNode.class)
+                    .block();
+
+            if (aiRes == null) {
+                throw new IllegalStateException("AI video response is empty.");
+            }
+
+            Integer totalScore = aiRes.hasNonNull("total_score") ? aiRes.get("total_score").asInt() : null;
+            job.markDone(objectMapper.writeValueAsString(aiRes), totalScore);
 
         } catch (Exception e) {
             log.error("AI video analyze failed: jobId={}, interviewId={}, turnId={}",
