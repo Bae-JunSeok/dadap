@@ -13,9 +13,14 @@ interface AuthState {
 }
 
 // Hydration: localStorage에서 초기 상태 복구
+const getValidProfileImage = (url: string | null | undefined) => {
+  if (!url || url.includes('default.png')) return '/images/cat_mascot.png';
+  return url;
+};
+
 const savedAccessToken = localStorage.getItem('accessToken');
 const savedUserInfo = localStorage.getItem('userInfo');
-let initialUserInfo = { userId: null, nickname: null, email: null, profileImage: '/images/cat_mascot.png' };
+let initialUserInfo = { userId: null, nickname: null, email: null, profileImage: '/images/cat_mascot.png' as string | null };
 
 if (savedUserInfo) {
   try {
@@ -24,9 +29,7 @@ if (savedUserInfo) {
       userId: parsed.userId?.toString() || null,
       nickname: parsed.nickname || null,
       email: parsed.email || null,
-      // 로컬 테스트 중이므로 우선 고정 이미지 사용 (필요 시 주석 해제)
-      // profileImage: parsed.profileImageUrl || parsed.profileImage || '/images/cat_mascot.png',
-      profileImage: '/images/cat_mascot.png',
+      profileImage: getValidProfileImage(parsed.profileImageUrl || parsed.profileImage),
     };
   } catch (e) {
     console.error('Failed to parse saved user info', e);
@@ -59,8 +62,7 @@ const authSlice = createSlice({
       state.userId = action.payload.userId;
       state.nickname = action.payload.nickname;
       state.email = action.payload.email;
-      // 배포 시 실제 데이터(action.payload.profileImage)로 변경 필요
-      state.profileImage = '/images/cat_mascot.png';
+      state.profileImage = action.payload.profileImage || null;
     },
     setLogout: (state) => {
       state.isLoggedIn = false;
@@ -69,14 +71,29 @@ const authSlice = createSlice({
       state.userId = null;
       state.nickname = null;
       state.email = null;
-      state.profileImage = '/images/cat_mascot.png';
+      state.profileImage = null;
     },
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
     },
     updateUserInfo: (state, action: PayloadAction<Partial<Pick<AuthState, 'nickname' | 'profileImage'>>>) => {
-      if (action.payload.nickname) state.nickname = action.payload.nickname;
-      if (action.payload.profileImage) state.profileImage = action.payload.profileImage;
+      if (action.payload.nickname !== undefined) state.nickname = action.payload.nickname;
+      if (action.payload.profileImage !== undefined) {
+        state.profileImage = getValidProfileImage(action.payload.profileImage);
+      }
+      
+      // 로컬 스토리지 업데이트 동기화
+      const savedUserInfo = localStorage.getItem('userInfo');
+      if (savedUserInfo) {
+        const parsed = JSON.parse(savedUserInfo);
+        const updated = { 
+          ...parsed, 
+          nickname: action.payload.nickname !== undefined ? action.payload.nickname : parsed.nickname,
+          profileImageUrl: action.payload.profileImage !== undefined ? action.payload.profileImage : (parsed.profileImageUrl || parsed.profileImage),
+          profileImage: action.payload.profileImage !== undefined ? getValidProfileImage(action.payload.profileImage) : (parsed.profileImage || getValidProfileImage(parsed.profileImageUrl))
+        };
+        localStorage.setItem('userInfo', JSON.stringify(updated));
+      }
     }
   },
 });

@@ -89,6 +89,20 @@ export const mypageService = {
     });
   },
 
+  // 프로필 이미지 업로드
+  uploadProfileImage: async (file: File): Promise<GlobalApiResponse<{ profileImageUrl: string; updatedAt: string }>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axiosInstance.post('/users/me/profile-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+
+  // 프로필 이미지 삭제
+  deleteProfileImage: async (): Promise<GlobalApiResponse<{ profileImageUrl: null; updatedAt: string }>> => {
+    return axiosInstance.delete('/users/me/profile-image');
+  },
+
   // 프로필 정보 업데이트 (예시)
   updateProfile: async (data: any): Promise<GlobalApiResponse<null>> => {
     return { status: 200, message: "프로필이 업데이트되었습니다.", data: null };

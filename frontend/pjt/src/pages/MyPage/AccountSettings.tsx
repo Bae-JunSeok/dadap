@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { 
   Camera, User, Mail, Lock, 
   Briefcase, Save, AlertCircle, CheckCircle2, ChevronDown 
 } from 'lucide-react';
 import type { RootState } from '../../redux/store';
+import { updateUserInfo } from '../../redux/slices/authSlice';
+import { mypageService } from '../../api/services/mypageService';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import { motion } from 'framer-motion';
 
@@ -26,8 +28,11 @@ const JOB_TITLES = [
 
 const AccountSettings: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { nickname, email, profileImage } = useSelector((state: RootState) => state.auth);
   const [isLoading, setIsLoading] = useState(false);
+  const [isImageLoading, setIsImageLoading] = useState(false);
 
   // 폼 상태 관리
   const [formData, setFormData] = useState({
@@ -54,6 +59,53 @@ const AccountSettings: React.FC = () => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 용량 제한 체크 (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      alert("이미지 크기는 2MB를 초과할 수 없습니다.");
+      return;
+    }
+
+    setIsImageLoading(true);
+    try {
+      const response = await mypageService.uploadProfileImage(file);
+      if (response.status === 200) {
+        // 캐시 방지를 위해 타임스탬프 추가
+        const newImageUrl = `${response.data.profileImageUrl}?t=${new Date().getTime()}`;
+        dispatch(updateUserInfo({ profileImage: newImageUrl }));
+        alert("프로필 이미지가 변경되었습니다.");
+      }
+    } catch (error) {
+      console.error("Failed to upload image:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setIsImageLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleImageRemove = async () => {
+    if (!profileImage) return;
+    if (!confirm("프로필 이미지를 삭제하시겠습니까?")) return;
+
+    setIsImageLoading(true);
+    try {
+      const response = await mypageService.deleteProfileImage();
+      if (response.status === 200) {
+        dispatch(updateUserInfo({ profileImage: null }));
+        alert("프로필 이미지가 삭제되었습니다.");
+      }
+    } catch (error) {
+      console.error("Failed to delete image:", error);
+      alert("이미지 삭제에 실패했습니다.");
+    } finally {
+      setIsImageLoading(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -89,16 +141,24 @@ const AccountSettings: React.FC = () => {
             
             {/* 1. Profile Image Section */}
             <div className="flex flex-col items-center sm:flex-row gap-8 pb-10 border-b border-white/5">
-              <div className="relative group cursor-pointer">
-                <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900">
+              <div 
+                className="relative group cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900 relative">
                   <img 
                     src={profileImage || "/images/cat_mascot.png"} 
                     alt="Profile" 
-                    className="w-full h-full object-cover" 
+                    className={`w-full h-full object-cover transition-opacity ${isImageLoading ? 'opacity-30' : 'opacity-100'}`} 
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
                     }}
                   />
+                  {isImageLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                  )}
                 </div>
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -112,10 +172,30 @@ const AccountSettings: React.FC = () => {
                   .png, .jpg 파일을 업로드해주세요. (최대 2MB)
                 </p>
                 <div className="flex gap-3 justify-center sm:justify-start">
-                  <button type="button" className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-white transition-colors">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                  />
+                  <button 
+                    type="button" 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    disabled={isImageLoading}
+                    className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-50"
+                  >
                     Upload New
                   </button>
-                  <button type="button" className="px-4 py-2 rounded-lg border border-white/10 hover:border-rose-500/50 hover:text-rose-400 text-xs font-bold uppercase tracking-wider text-zinc-500 transition-colors">
+                  <button 
+                    type="button" 
+                    onClick={handleImageRemove}
+                    disabled={isImageLoading || !profileImage}
+                    className="px-4 py-2 rounded-lg border border-white/10 hover:border-rose-500/50 hover:text-rose-400 text-xs font-bold uppercase tracking-wider text-zinc-500 transition-colors disabled:opacity-50"
+                  >
                     Remove
                   </button>
                 </div>
