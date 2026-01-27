@@ -48,11 +48,11 @@ public class InterviewTurn extends BaseTimeEntity {
     private Question question; // 질문은행 기반이면 설정, AI 생성이면 null 가능
 
     @Lob
-    @Column(name = "question_text", nullable = false)
+    @Column(name = "question_text", nullable = false, columnDefinition = "TEXT")
     private String questionText; // 스냅샷
 
     @Lob
-    @Column(name = "answer_text")
+    @Column(name = "answer_text", columnDefinition = "TEXT")
     private String answerText;
 
     @Column(name = "audio_key", length = 500)
@@ -62,7 +62,7 @@ public class InterviewTurn extends BaseTimeEntity {
     private String videoKey;
 
     @Lob
-    @Column(name = "feedback_text")
+    @Column(name = "feedback_text", columnDefinition = "TEXT")
     private String feedbackText;
 
     @Column(name = "feedback_json", columnDefinition = "json")
