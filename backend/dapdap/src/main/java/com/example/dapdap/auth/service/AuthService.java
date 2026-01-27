@@ -35,6 +35,12 @@ public class AuthService {
     @Value("${app.user.default-profile-image-url:https://cdn.dapdap.com/profile/default.png}")
     private String defaultProfileImageUrl;
 
+    @Transactional(readOnly = true)
+    public boolean isNicknameAvailable(String rawNickname) {
+        String nickname = normalizeNickname(rawNickname);
+        return !userRepository.existsByNickname(nickname);
+    }
+
     public void signup(SignupRequest request) {
 
         // 409가 더 의미적으로 맞음 (이미 존재)
@@ -59,6 +65,13 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
+    }
+
+    private String normalizeNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "Nickname is required.");
+        }
+        return nickname.trim();
     }
 
     @Transactional(readOnly = true)

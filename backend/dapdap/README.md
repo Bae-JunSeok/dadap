@@ -1,62 +1,150 @@
-## 1. 면접 대화 진행 (Synchronous)
+너는 Spring Boot 백엔드 개발자야.
+우리 프로젝트(DapDap)에서 마이페이지(Account Settings) 기능을 REST API로만 구현해야 해.
 
-> 목표: 사용자의 답변(Audio)을 텍스트로 변환 및 분석하고, **다음에 물어볼 질문(ID & Text)**을 즉시 결정하여 반환합니다.
->
+중요 조건:
+- 프론트 구현은 필요 없음. REST API만 구현.
+- DB 테이블/엔티티는 이미 프로젝트에 존재함. 엔티티/DDL을 새로 만들지 말 것.
+- users/ 모듈 하위 패키지에 코드를 구성할 것.
+- JWT 인증 기반이며 컨트롤러에서 @AuthenticationPrincipal CustomUserDetails 로 현재 사용자 식별.
+- 응답은 프로젝트의 GlobalApiResponse<T> 래핑 규칙을 따를 것.
 
-### 1.1 CS 기술 면접 턴 (Turn)
+구현해야 하는 기능:
+1) 내 정보 조회
+2) 기본 정보 수정(닉네임/직무/소개)
+3) 프로필 이미지 업로드(multipart) + 프로필 이미지 제거(동작 필수)
+4) 비밀번호 변경
 
-- **Endpoint:** `POST /api/v1/ai/interview/cs`
-- **Host:** AI Server
-- **Logic:** RAG 기반. Spring이 후보군(DB)을 주면, AI는 그중 가장 적절한 **ID 하나**를 선택합니다.
+-----------------------------------------
+1) API 명세
+-----------------------------------------
 
-### **Request (Spring → AI)**
+[1.1] 내 정보 조회
+- Method: GET
+- URL: /users/me
+- Auth: Required
+- Response data 예시:
+  {
+  "userId": 1,
+  "email": "dev_jaegak@DADAP.com",
+  "nickname": "Choi Jae Gak",
+  "jobTitle": "FRONTEND_DEVELOPER",
+  "bio": "한줄로 나를 소개해주세요.",
+  "profileImageUrl": "https://.../users/1/profile.png",
+  "createdAt": "2026-01-26T10:00:00",
+  "updatedAt": "2026-01-26T10:00:00"
+  }
 
-```json
-{
-  "interview_id": 102,
-  "current_question_id": 5,
-  "current_question_text": "DB 인덱스(Index)란 무엇이고 왜 사용하나요?",
-  "model_answer": "데이터베이스의 검색 속도를 높이기 위해 사용하는 별도의 자료구조입니다. 책의 색인처럼 동작하며 주로 B-Tree 구조를 사용합니다. 조회 성능은 높여주지만, 인덱스 생성에 따른 추가 저장 공간이 필요하고 삽입/수정/삭제 시 성능 저하가 발생할 수 있습니다.",
-  "key_terms": [
-    "검색 속도",
-    "자료구조",
-    "B-Tree",
-    "쓰기 성능 저하",
-    "추가 저장 공간"
-  ],
-  "user_audio_url": "https://d203.s3.ap-northeast-2.amazonaws.com/test.wav",
-  "next_question_candidates": [
-    {
-      "id": 6,
-      "text": "DB 인덱스 자료구조로 해시 테이블보다 B-Tree를 선호하는 이유는?"
-    },
-    {
-      "id": 7,
-      "text": "DB 클러스터드 인덱스와 넌-클러스터드 인덱스의 차이는?"
-    }
-  ]
-}
-```
+[1.2] 기본 정보 수정 (JSON)
+- Method: PATCH
+- URL: /users/me
+- Auth: Required
+- Content-Type: application/json
+- Request:
+  {
+  "nickname": "Choi Jae Gak",
+  "jobTitle": "FRONTEND_DEVELOPER",
+  "bio": "안녕하세요. 프론트엔드 개발자입니다."
+  }
+- Validation:
+    - nickname: 미전달(null)이면 변경 안 함 / 전달 시 2~20자
+    - bio: 미전달(null)이면 변경 안 함 / 전달 시 0~100자
+    - jobTitle: 미전달(null)이면 변경 안 함 / 전달 시 enum 검증
+- Response data 예시:
+  {
+  "userId": 1,
+  "email": "dev_jaegak@DADAP.com",
+  "nickname": "Choi Jae Gak",
+  "jobTitle": "FRONTEND_DEVELOPER",
+  "bio": "안녕하세요. 프론트엔드 개발자입니다.",
+  "profileImageUrl": "https://.../users/1/profile.png",
+  "updatedAt": "2026-01-26T10:05:00"
+  }
 
-### **Response (AI → Spring)**
+[1.3] 프로필 이미지 업로드 (Multipart, 동작 필수)
+- Method: POST
+- URL: /users/me/profile-image
+- Auth: Required
+- Content-Type: multipart/form-data
+- Form Data:
+    - file: (jpg/png), max 2MB
+- 요구사항:
+    - 파일 MIME 검사(image/png, image/jpeg)
+    - 크기 검사(<= 2MB)
+    - 기존 이미지가 존재하면:
+        - (옵션) S3에서 이전 파일 삭제 또는 DB만 갱신 (프로젝트 정책에 맞춰)
+    - 업로드 성공 시 DB에 profileImageUrl(또는 key+url)을 저장하고 반환
+- Response:
+  {
+  "profileImageUrl": "https://.../users/1/profile/20260126_100000.png",
+  "updatedAt": "2026-01-26T10:05:30"
+  }
 
-```json
-{
-  "status": "success",
-  "stt_text": "데이터베이스의 검색 속도를 높이기 위해 사용하는 별도의 자료 구조입니다. 책의 세김처럼 동작하며 주로 비트리 구조를 사용합니다. 조회 성능은 높여주지만, 인덱스 생성에 따른 추가 저장 공간이 필요하고, 삽입, 수정, 삭제 시 성능 저하가 발생할 수 있습니다.",
-  "evaluation": {
-    "score": 100,
-    "feedback": "사용자의 답변은 정밀하게 DB 인덱스의 역할과 사용 이유를 설명하고 있으며, 모범 답안과 매우 유사합니다. DB 인덱스가 검색 속도를 높이는 데 사용된다는 정확한 개념을 전달했고, 인덱스 생성에 따른 단점까지 잘 설명하였습니다. 제공된 모든 필수 키워드를 빠짐없이 포함하여 완벽한 답변을 작성하였습니다.",
-    "missing_keywords": [],
-    "found_keywords": [
-      "검색 속도",
-      "자료구조",
-      "B-Tree",
-      "쓰기 성능 저하",
-      "추가 저장 공간"
-    ]
-  },
-  "selected_question_id": 6,
-  "selected_question_text": null
-}
-```
+[1.4] 프로필 이미지 제거 (동작 필수)
+- Method: DELETE
+- URL: /users/me/profile-image
+- Auth: Required
+- 요구사항:
+    - DB의 프로필 이미지 필드(url/key)를 null 처리
+    - (옵션) S3에서 실제 파일 삭제까지 수행할지 정책에 따라 구현
+    - “이미 프로필이 없는 상태”에서도 멱등하게 동작(에러 대신 성공 반환 권장)
+- Response:
+  {
+  "profileImageUrl": null,
+  "updatedAt": "2026-01-26T10:06:00"
+  }
+
+[1.5] 비밀번호 변경
+- Method: PATCH
+- URL: /users/me/password
+- Auth: Required
+- Content-Type: application/json
+- Request:
+  {
+  "currentPassword": "oldPass123!",
+  "newPassword": "newPass123!",
+  "confirmPassword": "newPass123!"
+  }
+- Validation:
+    - current/new/confirm 모두 필수
+    - new == confirm
+    - new password 정책: 최소 8자 + 영문/숫자/특수문자 조합
+    - currentPassword 불일치 시 400 또는 401 중 프로젝트 규칙으로 통일
+- Response:
+  {
+  "success": true
+  }
+
+-----------------------------------------
+2) 백엔드 구현 요구사항
+-----------------------------------------
+- 패키지 구조(users/ 하위):
+    - com.example.dapdap.users.controller.UserMeController
+    - com.example.dapdap.users.service.UserMeService
+    - com.example.dapdap.users.dto.request.*
+    - com.example.dapdap.users.dto.response.*
+    - 필요 시 users.exception.* (프로젝트 전역 예외 스타일과 일관성 유지)
+
+- 기존 User 엔티티/Repository를 사용하여 구현할 것.
+- CustomUserDetails에서 userId(또는 email)로 사용자 조회.
+- 수정은 @Transactional로 처리.
+- SecurityConfig에 /users/me/** 인증 필요하도록 matcher 추가가 필요하면 “추가 코드”로 제시.
+- 비밀번호 인코딩은 프로젝트의 PasswordEncoder 빈을 사용.
+
+- 파일 저장은 프로젝트의 기존 S3 업로더/스토리지 컴포넌트가 있으면 그것을 사용하고,
+  없으면 최소 구현으로:
+    - S3 버킷 경로 예: users/{userId}/profile/{uuid}.png
+    - 업로드 후 public URL 생성(또는 CloudFront URL) 방식은 프로젝트 설정에 맞춰
+    - 삭제 시 key 기반 삭제
+
+-----------------------------------------
+3) 산출물(반드시)
+-----------------------------------------
+1) 위 API가 실제로 동작하도록 “파일 단위”로 코드 전체 작성
+    - Controller / Service / DTO / (필요 시) Exception / Validator / S3 업로드/삭제 연동 코드
+2) 각 API별 Request/Response JSON 스키마 정리
+3) curl 또는 Postman 테스트 예시 제공
+4) 프론트 SAVE 버튼 1번 기준 호출 흐름 설명
+    - 예: PATCH /users/me -> (선택) POST /users/me/profile-image -> (선택) PATCH /users/me/password
+      주의:
+- 엔티티/테이블 새로 만들지 말 것. 이미 존재한다고 가정하고 연결만.
+- GlobalApiResponse 스타일을 깨지 말 것.
