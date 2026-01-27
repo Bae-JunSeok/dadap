@@ -1,11 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video } from 'lucide-react';
+import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Loader } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 
 // Redux 연결
 import { useSelector } from 'react-redux';
 import { selectInterviewState } from '../../redux/slices/interviewSlice';
+import { interviewService } from '../../api/interviewService';
 // RootState 타입을 가져오기 위해 import (경로가 다를 경우 본인 프로젝트에 맞게 수정해주세요)
 import type { RootState } from '../../redux/store';
 
@@ -18,35 +19,79 @@ const InterviewReport: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // 1. Redux에서 데이터 가져오기
-  const { questions, answers, analysisResult } = useSelector(selectInterviewState);
-  const user = useSelector((state: RootState) => state.auth.user); // 로그인한 사용자 정보
+  const reduxData = useSelector(selectInterviewState) as any;
+  // 유저 정보 가져오기 (auth.user 우선, 없으면 user 슬라이스 확인)
+  const user = useSelector((state: RootState) => 
+    (state.auth as any)?.user || 
+    (state.auth as any)?.userInfo ||
+    (state as any).user?.user || 
+    (state as any).user
+  ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null');
+  const sessionInterviewId = useSelector((state: RootState) => state.interviewSession?.interviewId);
+  const interviewId = sessionInterviewId || reduxData.interviewId;
 
   // 2. State 설정
+  const [apiReport, setApiReport] = useState<any>(null);
+  const [apiTurns, setApiTurns] = useState<any[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
-  const [analysisRange, setAnalysisRange] = useState(85);
+  const [isSaving, setIsSaving] = useState(false);
+  const [analysisRange, setAnalysisRange] = useState(0);
+
+  // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
+  useEffect(() => {
+    const loadReportFromBackend = async () => {
+      if (!interviewId) return;
+      
+      try {
+        setIsLoadingData(true);
+        // API 명세 4.2: 총괄 리포트 조회 (점수, 총평 등)
+        const reportRes = await (interviewService as any).getReport(Number(interviewId));
+        if (reportRes?.data) setApiReport(reportRes.data);
+
+        // API 명세 3.1: 인터뷰 턴 목록 조회 (질문, 답변 텍스트, 개별 점수 등)
+        const turnsRes = await (interviewService as any).getInterviewTurns(Number(interviewId));
+        if (turnsRes?.data?.turns) setApiTurns(turnsRes.data.turns);
+      } catch (err) {
+        console.error("서버로부터 리포트 데이터를 가져오는데 실패했습니다:", err);
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
+    loadReportFromBackend();
+  }, [interviewId]);
+
+  // API 데이터가 있으면 우선 사용, 없으면 Redux(로컬) 데이터 사용
+  const displayTurns = apiTurns.length > 0 ? apiTurns : reduxData.answers;
+  const displayQuestions = apiTurns.length > 0 
+    ? apiTurns.map(t => ({ text: t.questionText })) 
+    : reduxData.questions;
 
   // 질문 목록 생성
-  const questionCount = questions.length > 0 ? questions.length : 1;
+  const questionCount = displayQuestions.length > 0 ? displayQuestions.length : 1;
   const questionList = Array.from({ length: questionCount }, (_, i) => i + 1);
 
   // ★ [핵심 수정] 현재 보여줄 데이터 추출
-  // questions 배열의 요소가 이제 객체이므로, .text 속성을 명시적으로 가져와야 합니다.
-  const currentQuestionItem = questions[currentQuestion - 1];
-  // 객체가 있으면 text를, 없으면(혹은 문자열이면) 그대로 처리
+  const currentQuestionItem = displayQuestions[currentQuestion - 1];
   const currentQuestionText = currentQuestionItem 
-    ? (typeof currentQuestionItem === 'object' ? currentQuestionItem.text : currentQuestionItem)
+    ? (typeof currentQuestionItem === 'object' ? (currentQuestionItem.text || currentQuestionItem.questionText) : currentQuestionItem)
     : "질문 데이터가 없습니다.";
     
-  const currentAnswerData = answers.find(a => a.questionId === (currentQuestion - 1));
-  const currentAnswerText = currentAnswerData?.content || "답변 내용이 없습니다.";
+  const currentAnswerData = displayTurns?.find((a: any) => {
+    if (a.questionId !== undefined) return a.questionId === (currentQuestion - 1);
+    if (a.turnIndex !== undefined) return a.turnIndex === currentQuestion;
+    return false;
+  });
+  const currentAnswerText = currentAnswerData?.content || currentAnswerData?.answerText || "답변 내용이 없습니다.";
   
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
   // 분석 데이터가 없을 경우를 대비한 기본값
-  const result = analysisResult || {
+  const defaultResult = {
     overallScore: 0,
     eyeContactScore: 0,
     voiceStabilityScore: 0,
@@ -56,15 +101,46 @@ const InterviewReport: React.FC = () => {
     improvements: "분석 결과가 없습니다."
   };
 
+  // 최종 결과 매핑 (API 리포트 우선)
+  // Redux의 analysisResult는 초기 Mock 데이터일 가능성이 크므로, 
+  // 답변을 하지 않았을 때 점수가 나오는 현상을 방지하기 위해 API 데이터만 사용합니다.
+  // 만약 서버 분석이 완료되지 않았다면 0점(defaultResult)이 표시됩니다.
+  const finalAnalysis = apiReport; 
+  const result = finalAnalysis ? {
+    overallScore: finalAnalysis.totalScore ?? finalAnalysis.overallScore ?? 0,
+    eyeContactScore: finalAnalysis.eyeContactScore ?? 0,
+    voiceStabilityScore: finalAnalysis.voiceStabilityScore ?? 0,
+    logicScore: finalAnalysis.logicScore ?? 0,
+    expressionScore: finalAnalysis.expressionScore ?? 0,
+    strengths: finalAnalysis.totalFeedback ?? finalAnalysis.strengths ?? "분석 결과가 없습니다.",
+    improvements: finalAnalysis.improvements ?? "분석 결과가 없습니다."
+  } : defaultResult;
+
   const handleDownloadPDF = useReactToPrint({
     contentRef: reportRef,
-    documentTitle: `Interview_Report_${user?.name || 'User'}_${today}`,
+    documentTitle: `Interview_Report_${user?.nickname || user?.name || 'User'}_${today}`,
   });
 
-  const handleFinalSave = (title: string) => {
-    console.log("Saving report:", { title, user, analysisResult });
-    alert(`"${title}" 리포트가 저장되었습니다.`);
-    setIsSaveModalOpen(false);
+  const handleFinalSave = async (title: string) => {
+    if (!interviewId) {
+      alert('면접 세션 ID를 찾을 수 없습니다. 다시 시도해주세요.');
+      return;
+    }
+
+    setIsSaving(true);
+    console.log("Saving report with title:", title, "for interviewId:", interviewId);
+
+    try {
+      await interviewService.generateReport(Number(interviewId));
+      alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
+      setIsSaveModalOpen(false);
+      navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동
+    } catch (error) {
+      console.error('리포트 저장에 실패했습니다:', error);
+      alert('리포트 저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -115,10 +191,6 @@ const InterviewReport: React.FC = () => {
           ref={reportRef}
           className="print-root max-w-4xl mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-16 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
         >
-          <div className="cursor-pointer inline-block mb-8">
-            <Logo className="text-slate-900" />
-          </div>
-
           <div className="flex flex-col md:flex-row justify-between items-start border-b-4 border-slate-900 pb-10 mb-12 gap-6">
             <div>
               <h1 className="text-5xl font-black tracking-tighter mb-2 italic text-slate-900 uppercase">Interview Report</h1>
@@ -155,13 +227,11 @@ const InterviewReport: React.FC = () => {
                 {/* 비디오 영역 */}
                 <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
                   {currentAnswerData?.videoUrl ? (
-                    <video className="w-full h-full object-cover" controls>
-                      <source src={currentAnswerData.videoUrl} type="video/mp4" />
-                    </video>
+                    <video className="w-full h-full object-cover" controls src={currentAnswerData.videoUrl} />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-500">
                       <PlayCircle className="w-16 h-16 mb-2 opacity-50" />
-                      <span className="text-xs font-bold">영상 없음</span>
+                      <p className="text-[10px] font-black uppercase tracking-widest">No Video Recorded</p>
                     </div>
                   )}
                 </div>
@@ -170,7 +240,16 @@ const InterviewReport: React.FC = () => {
                   <button 
                     onMouseEnter={() => setShowTooltip(true)}
                     onMouseLeave={() => setShowTooltip(false)}
-                    onClick={() => alert("영상 다운로드 기능 준비중")}
+                    onClick={() => {
+                      if (currentAnswerData?.videoUrl) {
+                        const link = document.createElement('a');
+                        link.href = currentAnswerData.videoUrl;
+                        link.download = `Interview_Q${currentQuestion}_${user?.nickname || 'User'}.webm`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                      }
+                    }}
                     disabled={!currentAnswerData?.videoUrl}
                     className="w-full py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[11px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -185,7 +264,7 @@ const InterviewReport: React.FC = () => {
 
                 <div className="mt-8 text-center">
                   <h2 className="text-3xl font-black italic text-slate-900">
-                    {user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
+                    {user?.nickname || user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
                   </h2>
                   <p className="text-[10px] font-black text-slate-300 mt-2 tracking-widest uppercase font-mono italic">
                     {today}
@@ -196,7 +275,11 @@ const InterviewReport: React.FC = () => {
               <div className="mt-10 p-3 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-mono">Overall Score</p>
                 <p className="text-6xl font-black text-indigo-600 tracking-tighter">
-                  {result.overallScore}
+                  {isLoadingData ? (
+                    <Loader className="w-10 h-10 animate-spin mx-auto text-indigo-300" />
+                  ) : (
+                    finalAnalysis ? result.overallScore : 0
+                  )}
                   <span className="text-xl text-indigo-300 ml-1 italic font-light">/100</span>
                 </p>
               </div>
@@ -217,8 +300,12 @@ const InterviewReport: React.FC = () => {
                       className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                     />
                   </div>
-                  <div className="w-full h-32 border-2 border-dashed border-slate-200 rounded-full flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest text-center">
-                    Radar Chart<br/>Ready
+                  <div className="w-full h-32 border-2 border-dashed border-slate-200 rounded-[1.5rem] flex flex-col items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest text-center gap-2">
+                    <div className="relative w-12 h-12">
+                      <div className="absolute inset-0 border-2 border-indigo-500/20 rounded-full animate-ping" />
+                      <div className="relative flex items-center justify-center w-full h-full bg-slate-100 rounded-full text-indigo-500">?</div>
+                    </div>
+                    Analysis Pending
                   </div>
                 </div>
               </div>
@@ -236,7 +323,7 @@ const InterviewReport: React.FC = () => {
                   <div className="flex-1 p-5 bg-indigo-50 rounded-2xl border border-indigo-100">
                     <p className="text-[10px] font-black text-indigo-400 mb-2 uppercase tracking-widest font-mono">Status</p>
                     <p className="text-sm font-black text-indigo-900 tracking-tight italic font-mono uppercase">
-                      {currentAnswerData ? "ANSWERED" : "SKIPPED"}
+                      {currentAnswerData && (currentAnswerData.content || currentAnswerData.answerText) ? "ANSWERED" : "SKIPPED"}
                     </p>
                   </div>
                 </div>
@@ -305,6 +392,7 @@ const InterviewReport: React.FC = () => {
         isOpen={isSaveModalOpen} 
         onClose={() => setIsSaveModalOpen(false)} 
         onSave={handleFinalSave}
+        isSaving={isSaving}
       />
     </div>
   );

@@ -40,6 +40,9 @@ const PracticeMode: React.FC = () => {
   const animationFrameRef = useRef<number | null>(null);
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const answerTimeRef = useRef(0);
 
   // State
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -180,6 +183,10 @@ const PracticeMode: React.FC = () => {
     return () => clearInterval(interval);
   }, [isRecording]);
 
+  useEffect(() => {
+    answerTimeRef.current = answerTime;
+  }, [answerTime]);
+
   const toggleMic = () => {
     if (streamRef.current) {
       const audioTrack = streamRef.current.getAudioTracks()[0];
@@ -191,18 +198,50 @@ const PracticeMode: React.FC = () => {
   };
 
   const handleStartRecording = () => {
+    if (!streamRef.current) return;
+
+    recordedChunksRef.current = [];
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') 
+      ? 'video/webm;codecs=vp8,opus' 
+      : 'video/webm';
+    
+    const recorder = new MediaRecorder(streamRef.current, { mimeType });
+    
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      
+      dispatch(saveAnswer({
+        questionId: currentIndex,
+        content: `[연습 답변] ${currentQuestion?.text}에 대한 답변입니다.`,
+        duration: answerTimeRef.current,
+        videoUrl: url
+      }));
+
+      if (currentIndex < questions.length - 1) {
+        dispatch(nextQuestion());
+        setShowHint(false);
+        setAnswerTime(0);
+      } else {
+        handleFinish();
+      }
+    };
+
+    mediaRecorderRef.current = recorder;
+    recorder.start();
     setIsRecording(true);
     setShowHint(false); 
   };
 
   const handleStopRecording = () => {
-    setIsRecording(false);
-    dispatch(saveAnswer({
-      questionId: currentIndex,
-      content: `[음성 녹음 완료] ${currentQuestion?.text}에 대한 답변입니다. (소요 시간: ${answerTime}초)`,
-      duration: answerTime
-    }));
-    handleNext(); 
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
   };
 
   const handleNext = () => {
