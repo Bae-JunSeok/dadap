@@ -81,6 +81,15 @@ const EnvironmentCheck: React.FC = () => {
     dispatch(resetSession());         // interviewSessionSlice 초기화
     dispatch(resetInterviewUI());     // interviewUISlice 초기화
 
+    // [Fix] 리덕스 상태를 초기화했으므로, 중복 디스패치 방지용 Ref도 초기 상태로 동기화해야 합니다.
+    // 그렇지 않으면 이전 상태(모두 success)를 기억하고 있어서, 실제 장비가 준비되어도 상태 업데이트를 건너뛸 수 있습니다.
+    lastStatusRef.current = {
+      webcam: 'loading',
+      mic: 'loading',
+      face: 'loading',
+      voice: 'loading'
+    };
+
     const initDevices = async () => {
       try {
         const mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -337,7 +346,7 @@ const EnvironmentCheck: React.FC = () => {
 
   // ★ [수정됨] navigate 제거, 상태만 변경
   const handleStartInterview = async () => {
-    if (isCreatingSession) return; // [디버깅용] !isAllReady 제거하여 강제 실행 허용
+    if (!isAllReady || isCreatingSession) return;
     setIsCreatingSession(true);
 
     try {
@@ -505,7 +514,7 @@ const EnvironmentCheck: React.FC = () => {
 
             <div className="mt-8 pt-8 border-t border-white/10">
                  <button 
-                    disabled={isCreatingSession} // [디버깅용] !isAllReady 제거하여 버튼 강제 활성화
+                    disabled={!isAllReady || isCreatingSession}
                     onClick={handleStartInterview}
                     className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 group
                         ${isAllReady && !isCreatingSession

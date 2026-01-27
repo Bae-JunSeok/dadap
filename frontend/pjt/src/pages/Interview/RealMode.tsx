@@ -58,6 +58,8 @@ const RealMode: React.FC = () => {
   const [audioLevel, setAudioLevel] = useState(0); 
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
   const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
@@ -161,7 +163,6 @@ const RealMode: React.FC = () => {
               timestamp: Date.now(),
               expressions: expressions,
               score: Math.round(Math.min(100, Math.max(0, score))),
-              questionId: currentQuestion?.id || 0
           });
         }
       } catch (error) {}
@@ -224,20 +225,133 @@ const RealMode: React.FC = () => {
     }
   };
   
+  // ★ 향후 영상 분석 결과를 redux에 저장하기 위한 작업
+  const pollVideoAnalysis = (turnId: number, jobId: number) => {
+    const interval = setInterval(async () => {
+      try {
+        const jobResult = await interviewService.getAnalysisJob(jobId);
+        if (jobResult.status === 'DONE') {
+          clearInterval(interval);
+          console.log(`[Turn ${turnId}] 영상 분석 완료:`, jobResult);
+          // TODO: 분석 결과를 Redux에 저장하거나 UI에 표시하는 로직 추가
+        } else if (jobResult.status === 'FAILED') {
+          clearInterval(interval);
+          console.error(`[Turn ${turnId}] 영상 분석 실패:`, jobResult.errorMessage);
+        }
+      } catch (error) {
+        clearInterval(interval);
+        console.error(`[Turn ${turnId}] 영상 분석 폴링 오류:`, error);
+      }
+    }, 3000); // 3초마다 폴링
+  };
+
+  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
+    try {
+      const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
+      const audioFile = new File([audioBlob], `a_${turnId}.webm`, { type: 'audio/webm' });
+
+      // 1. 순차 업로드 (video -> audio)
+      await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
+      await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
+      
+      // 2. 서버 파일 처리 딜레이
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // 3. 영상 분석 비활성화 (사용자 요청)
+      // const videoAnalysisResponse = await interviewService.analyzeVideo(
+      //   Number(interviewId),
+      //   turnId,
+      //   { expressions: expressionHistoryRef.current }
+      // );
+      // if (videoAnalysisResponse.jobId) {
+      //   pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
+      // }
+      
+      // 4. 음성 분석 시도 및 오류 처리
+      let analyzeResponse;
+      try {
+        analyzeResponse = await interviewService.analyzeAudio(Number(interviewId), turnId);
+      } catch (audioError) {
+        console.error("음성 분석 실패 (AI 서버 문제로 추정):", audioError);
+        // AI 서버가 다운되었을 경우를 대비하여 흐름을 계속 진행하기 위한 대체 응답
+        analyzeResponse = { 
+          finished: false, 
+          nextTurn: null, 
+          answerText: "[음성 분석에 실패했습니다. AI 서버 상태를 확인해주세요.]" 
+        };
+      }
+      
+      const { finished, nextTurn, answerText } = analyzeResponse;
+
+      if (answerText) dispatch(updateAnswer({ turnId: Number(turnId), answerText }));
+
+      if (finished) {
+        handleFinish();
+      } else {
+        const hasNextTurn = !!nextTurn?.questionText;
+        const canFetchMain = questions.length < targetQuestionCount;
+
+        if (!hasNextTurn && !canFetchMain) {
+          handleFinish();
+          return;
+        }
+
+        setIsTransitioning(true);
+        const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
+
+        let nextQ = null;
+
+        if (hasNextTurn) {
+          nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
+          await fadeOutPromise;
+        } else {
+          const [nextMain] = await Promise.all([
+            interviewService.getNextQuestion(Number(interviewId)),
+            fadeOutPromise
+          ]);
+          if (nextMain?.questionText) {
+            nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
+          }
+        }
+
+        if (nextQ) {
+          dispatch(addQuestion(nextQ));
+          dispatch(nextQuestion());
+          setAnswerTime(0);
+          setIsTransitioning(false);
+        } else {
+          handleFinish();
+          setIsTransitioning(false);
+        }
+      }
+    } catch (error) {
+      console.error("전송 오류:", error);
+      alert('답변 전송 중 오류가 발생했습니다.');
+      handleFinish(); // 실패 시에도 종료 처리는 해야 함
+    } finally {
+      setIsRecording(false);
+      setIsProcessing(false);
+      setIsTransitioning(false);
+      expressionHistoryRef.current = []; // 다음 질문을 위해 표정 데이터 초기화
+    }
+  };
+
   // ★ 답변 처리 로직 (Blob 크기 체크 추가)
   const processAndAdvance = async (videoBlob: Blob, audioBlob: Blob) => {
     if (audioBlob.size === 0) {
       console.error("[RealMode] 오디오 데이터가 비어있습니다.");
       alert("음성 녹음 데이터가 정상적으로 생성되지 않았습니다. 다시 시도해주세요.");
       setIsRecording(false);
+      setIsProcessing(false);
       return;
     }
 
     const videoUrl = URL.createObjectURL(videoBlob);
-    const turnId = (currentQuestion as any)?.turnId;
+    const turnId = Number((currentQuestion as any)?.turnId);
 
     if (!interviewId || !turnId) {
       alert('세션 정보가 부족합니다.');
+      setIsProcessing(false);
       return;
     }
 
@@ -245,61 +359,11 @@ const RealMode: React.FC = () => {
       questionId: currentIndex,
       content: `[녹화 완료]`,
       duration: answerTimeRef.current,
-      videoUrl: videoUrl
+      videoUrl: videoUrl,
+      turnId: turnId
     }));
-
-    try {
-      const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
-      const audioFile = new File([audioBlob], `a_${turnId}.webm`, { type: 'audio/webm' });
-
-      // 1. 업로드 (Key 명칭은 백엔드 명세에 맞게 'audioFile', 'videoFile' 유지)
-      const uploadAudio = async () => {
-        const formData = new FormData();
-        formData.append('audioFile', audioFile);
-        return axiosInstance.post(`/api/interviews/${interviewId}/turns/${turnId}/upload-audio`, formData);
-      };
-
-      const uploadVideo = async () => {
-        const formData = new FormData();
-        formData.append('videoFile', videoFile);
-        return axiosInstance.post(`/api/interviews/${interviewId}/turns/${turnId}/upload-video`, formData);
-      };
-
-      await Promise.all([uploadAudio(), uploadVideo()]);
-
-      // 2. 분석 요청
-      interviewService.analyzeVideo(Number(interviewId), Number(turnId), { expressions: expressionHistoryRef.current });
-      
-      const analyzeResponse = await interviewService.analyzeAudio(Number(interviewId), Number(turnId));
-      const { finished, nextTurn, answerText } = analyzeResponse;
-
-      if (answerText) dispatch(updateAnswer({ turnId: Number(turnId), answerText }));
-
-      if (finished) {
-        handleFinish();
-      } else if (nextTurn?.questionText) {
-        const newQuestion = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
-        dispatch(addQuestion(newQuestion));
-        dispatch(nextQuestion());
-        setAnswerTime(0);
-      } else {
-        // 메인 질문 추가 로직
-        if (questions.length < targetQuestionCount) {
-          const nextMain = await interviewService.getNextQuestion(Number(interviewId));
-          if (nextMain?.questionText) {
-            dispatch(addQuestion({ id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' }));
-            dispatch(nextQuestion());
-            setAnswerTime(0);
-          } else { handleFinish(); }
-        } else { handleFinish(); }
-      }
-    } catch (error) {
-      console.error("전송 오류:", error);
-      alert('답변 전송 중 오류가 발생했습니다.');
-      handleFinish();
-    } finally {
-      setIsRecording(false);
-    }
+    
+    uploadAndAnalyze(videoBlob, audioBlob, turnId);
   };
 
   // ★ 녹화 시작 (두 녹화기 동기화 수정)
@@ -349,6 +413,7 @@ const RealMode: React.FC = () => {
 
   const handleStopRecording = () => {
     if (isRecording) {
+      setIsProcessing(true);
       mediaRecorderRef.current?.stop();
       audioRecorderRef.current?.stop();
     }
@@ -429,7 +494,7 @@ const RealMode: React.FC = () => {
                   />
               </div>
 
-              <div className="flex-1 flex flex-col justify-center">
+              <div className={`flex-1 flex flex-col justify-center transition-opacity duration-500 ease-in-out ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
                   <span className="text-red-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
                   <div className="min-h-[120px] mb-8">
                     {isFetchingQuestion ? (
@@ -468,8 +533,17 @@ const RealMode: React.FC = () => {
           </div>
 
           <div className="flex-1 flex justify-center">
-              {!isRecording ? (
-                  <button onClick={handleStartRecording} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all">
+              {isProcessing ? (
+                  <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-400 font-bold text-lg border border-zinc-700 cursor-not-allowed">
+                      <Loader className="w-6 h-6 animate-spin" />
+                      제출 및 분석 중...
+                  </button>
+              ) : !isRecording ? (
+                  <button 
+                    onClick={handleStartRecording} 
+                    disabled={!currentQuestion || isFetchingQuestion || !stream}
+                    className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
                       <Play className="w-4 h-4 fill-current" /> 답변 시작하기
                   </button>
               ) : (
