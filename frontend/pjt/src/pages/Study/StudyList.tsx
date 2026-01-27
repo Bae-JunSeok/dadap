@@ -50,6 +50,8 @@ const StudyList: React.FC = () => {
                 category={post.category}
                 comments={post.comments}
                 views={post.views}
+                likes={post.likes}
+                isLiked={post.isLiked}
               />
             ))
           ) : (

@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { 
-  ChevronLeft, Camera, User, Mail, Lock, 
+  Camera, User, Mail, Lock, 
   Briefcase, Save, AlertCircle, CheckCircle2, ChevronDown 
 } from 'lucide-react';
 import type { RootState } from '../../redux/store';
+import MyPageHeader from '../../components/MyPage/MyPageHeader';
+import { motion } from 'framer-motion';
 
 // 직무 선택 옵션 리스트
 const JOB_TITLES = [
@@ -65,36 +67,20 @@ const AccountSettings: React.FC = () => {
   };
 
   return (
-    <div className="relative flex flex-col w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden pt-24 pb-12">
-      {/* Background Effects */}
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
-      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
-
-      {/* ✅ 수정됨: max-w-3xl -> max-w-6xl로 변경하여 전체 박스 너비를 대폭 늘림 */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="w-full"
+    >
+      <div className="relative z-10 w-full max-w-6xl mx-auto">
         
         {/* Header Section */}
-        <div className="flex flex-col gap-6 mb-10">
-          <button 
-            onClick={() => navigate('/mypage')}
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors w-fit group"
-          >
-            <div className="p-2 rounded-full border border-white/5 bg-white/[0.02] group-hover:border-indigo-500/50 transition-colors">
-               <ChevronLeft size={16} />
-            </div>
-            <span className="text-xs font-bold tracking-[0.2em] uppercase">Back to Dashboard</span>
-          </button>
-
-          <div>
-            <h1 className="text-4xl md:text-5xl font-black italic text-white tracking-tighter uppercase mb-2">
-              Account Settings
-            </h1>
-            <p className="text-zinc-400 font-medium">
-              개인정보 및 계정 보안 설정을 관리하세요.
-            </p>
-          </div>
-        </div>
+        <MyPageHeader
+          title="Account Settings"
+          description="개인정보 및 계정 보안 설정을 관리하세요."
+          backLabel="Back to Dashboard"
+          showDot={false}
+        />
 
         {/* Settings Form Container */}
         <div className="p-8 md:p-10 border border-white/10 rounded-3xl bg-white/[0.02] backdrop-blur-md">
@@ -245,7 +231,7 @@ const AccountSettings: React.FC = () => {
         </div>
 
       </div>
-    </div>
+    </motion.div>
   );
 };
 
