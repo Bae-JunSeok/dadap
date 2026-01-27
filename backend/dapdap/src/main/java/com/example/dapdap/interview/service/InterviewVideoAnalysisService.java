@@ -9,6 +9,7 @@ import com.example.dapdap.interview.entity.Interview;
 import com.example.dapdap.interview.entity.InterviewStatus;
 import com.example.dapdap.interview.entity.VideoAnalysisSummary;
 import com.example.dapdap.interview.entity.VideoEmotionScore;
+import com.example.dapdap.interview.event.VideoAnalysisRequestedEvent;
 import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
@@ -16,6 +17,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,8 +30,8 @@ public class InterviewVideoAnalysisService {
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
     private final AnalysisJobRepository jobRepository;
-    private final VideoAnalysisWorker videoAnalysisWorker;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public VideoAnalysisJobStartResponse startVideoAnalysis(Long userId, Long interviewId, Long turnId) {
@@ -56,7 +58,7 @@ public class InterviewVideoAnalysisService {
         job.applyInputSummary(summary, emotions);
         AnalysisJob saved = jobRepository.save(job);
 
-        videoAnalysisWorker.runVideoAnalysisAsync(saved.getId(), userId);
+        eventPublisher.publishEvent(new VideoAnalysisRequestedEvent(saved.getId(), userId));
 
         return new VideoAnalysisAcceptedResponse(interviewId, turnId, saved.getId(), "PROCESSING");
     }
