@@ -16,6 +16,7 @@ public class BoardPostDetailResponse {
     private String imageUrl;
     private long views;
     private long likes;
+    private boolean liked;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<BoardCommentResponse> comments;
