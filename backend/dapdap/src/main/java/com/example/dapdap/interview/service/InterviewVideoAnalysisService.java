@@ -1,6 +1,5 @@
 package com.example.dapdap.interview.service;
 
-import com.example.dapdap.interview.dto.request.VideoAnalysisRequest;
 import com.example.dapdap.interview.dto.response.VideoAnalysisAcceptedResponse;
 import com.example.dapdap.interview.dto.response.VideoAnalysisJobStartResponse;
 import com.example.dapdap.interview.dto.response.VideoAnalysisResultResponse;
@@ -8,6 +7,8 @@ import com.example.dapdap.interview.entity.AnalysisJob;
 import com.example.dapdap.interview.entity.AnalysisJobStatus;
 import com.example.dapdap.interview.entity.Interview;
 import com.example.dapdap.interview.entity.InterviewStatus;
+import com.example.dapdap.interview.entity.VideoAnalysisSummary;
+import com.example.dapdap.interview.entity.VideoEmotionScore;
 import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
@@ -36,7 +37,7 @@ public class InterviewVideoAnalysisService {
     }
 
     @Transactional
-    public VideoAnalysisAcceptedResponse submitVideoAnalysis(Long userId, Long interviewId, Long turnId, VideoAnalysisRequest request) {
+    public VideoAnalysisAcceptedResponse submitVideoAnalysis(Long userId, Long interviewId, Long turnId, JsonNode payload) {
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
@@ -47,9 +48,12 @@ public class InterviewVideoAnalysisService {
         turnRepository.findByIdAndInterview_Id(turnId, interviewId)
                 .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
-        String inputJson = writeJson(request);
+        String inputJson = writeJson(payload);
+        VideoAnalysisSummary summary = parseSummary(payload);
+        List<VideoEmotionScore> emotions = parseEmotions(payload);
 
-        AnalysisJob job = AnalysisJob.queuedVideo(interviewId, turnId, inputJson);
+        AnalysisJob job = AnalysisJob.queuedVideo(interview, turnId, inputJson);
+        job.applyInputSummary(summary, emotions);
         AnalysisJob saved = jobRepository.save(job);
 
         videoAnalysisWorker.runVideoAnalysisAsync(saved.getId(), userId);
@@ -65,7 +69,7 @@ public class InterviewVideoAnalysisService {
         turnRepository.findByIdAndInterview_Id(turnId, interviewId)
                 .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
-        AnalysisJob job = jobRepository.findTopByInterviewIdAndTurnIdOrderByIdDesc(interviewId, turnId)
+        AnalysisJob job = jobRepository.findTopByInterview_IdAndTurnIdOrderByIdDesc(interviewId, turnId)
                 .orElseThrow(() -> new IllegalArgumentException("video analysis job not found."));
 
         String status = mapStatus(job.getStatus());
@@ -73,15 +77,15 @@ public class InterviewVideoAnalysisService {
             return new VideoAnalysisResultResponse(status, null, null, null, null);
         }
 
-        JsonNode res = readJson(job.getResultJson());
-        Integer totalScore = res.hasNonNull("total_score") ? res.get("total_score").asInt() : null;
-        String feedbackTitle = res.hasNonNull("feedback_title") ? res.get("feedback_title").asText() : null;
-        String coachingMessage = res.hasNonNull("coaching_message") ? res.get("coaching_message").asText() : null;
-        List<String> detailedFeedback = res.hasNonNull("detailed_feedback")
-                ? objectMapper.convertValue(res.get("detailed_feedback"), objectMapper.getTypeFactory().constructCollectionType(List.class, String.class))
-                : null;
+        List<String> detailedFeedback = job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback();
 
-        return new VideoAnalysisResultResponse(status, totalScore, feedbackTitle, detailedFeedback, coachingMessage);
+        return new VideoAnalysisResultResponse(
+                status,
+                job.getScore(),
+                job.getFeedbackTitle(),
+                detailedFeedback,
+                job.getCoachingMessage()
+        );
     }
 
     private String mapStatus(AnalysisJobStatus status) {
@@ -100,11 +104,42 @@ public class InterviewVideoAnalysisService {
         }
     }
 
-    private JsonNode readJson(String json) {
-        try {
-            return objectMapper.readTree(json);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("video analysis result parsing failed.", e);
+    private VideoAnalysisSummary parseSummary(JsonNode payload) {
+        JsonNode summary = payload != null ? payload.get("summary") : null;
+        if (summary == null || summary.isNull()) {
+            return null;
         }
+        Integer duration = asInt(summary, "duration");
+        Integer eyeContactScore = asInt(summary, "eyeContactScore");
+        Integer poseStabilityScore = asInt(summary, "poseStabilityScore");
+        Integer movementScore = asInt(summary, "movementScore");
+        String mainEmotion = asText(summary, "mainEmotion");
+        return new VideoAnalysisSummary(duration, eyeContactScore, poseStabilityScore, movementScore, mainEmotion);
+    }
+
+    private List<VideoEmotionScore> parseEmotions(JsonNode payload) {
+        JsonNode summary = payload != null ? payload.get("summary") : null;
+        if (summary == null || summary.isNull()) {
+            return null;
+        }
+        JsonNode top3 = summary.get("emotionTop3");
+        if (top3 == null || !top3.isArray()) {
+            return null;
+        }
+        List<VideoEmotionScore> emotions = new java.util.ArrayList<>();
+        for (JsonNode node : top3) {
+            String emotion = asText(node, "emotion");
+            Integer percent = asInt(node, "percent");
+            emotions.add(new VideoEmotionScore(emotion, percent));
+        }
+        return emotions;
+    }
+
+    private Integer asInt(JsonNode node, String field) {
+        return node.hasNonNull(field) ? node.get(field).asInt() : null;
+    }
+
+    private String asText(JsonNode node, String field) {
+        return node.hasNonNull(field) ? node.get(field).asText() : null;
     }
 }
