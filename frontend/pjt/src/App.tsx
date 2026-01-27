@@ -85,7 +85,7 @@ const App: React.FC = () => {
               <Route path="cs-log" element={<CsInterviewLog />} />
               <Route path="saved" element={<SavedProblems />} />
               <Route path="settings" element={<AccountSettings />} />
-              <Route path="portfolio" element={<MyPortfolio />} />
+              <Route path="docs" element={<MyPortfolio />} />
               <Route path="likes" element={<LikedPosts />} />
               <Route path="stories" element={<MyStories />} />
             </Route>
