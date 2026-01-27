@@ -66,8 +66,9 @@ public class VideoAnalysisWorker {
             Integer totalScore = aiRes.hasNonNull("total_score") ? aiRes.get("total_score").asInt() : null;
             String feedbackTitle = aiRes.hasNonNull("feedback_title") ? aiRes.get("feedback_title").asText() : null;
             String coachingMessage = aiRes.hasNonNull("coaching_message") ? aiRes.get("coaching_message").asText() : null;
+            @SuppressWarnings("unchecked")
             java.util.List<String> detailedFeedback = aiRes.hasNonNull("detailed_feedback")
-                    ? objectMapper.convertValue(
+                    ? (java.util.List<String>) objectMapper.convertValue(
                     aiRes.get("detailed_feedback"),
                     objectMapper.getTypeFactory().constructCollectionType(java.util.List.class, String.class)
             )

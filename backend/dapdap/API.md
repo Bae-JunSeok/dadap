@@ -510,7 +510,7 @@ Fields
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
 - Auth: Required
 - Content-Type: `application/json`
-- Description: MediaPipe 분석 결과(JSON)를 업로드하고 비동기 분석을 요청합니다.
+- Description: MediaPipe 분석 결과(JSON)를 업로드하고 비동기 분석을 요청합니다. 요청 바디는 그대로 저장되며 AI 서버로 전달됩니다.
 
 Path Variables
 
@@ -522,11 +522,13 @@ Path Variables
 Request Body (JSON)
 ```json
 {
+  "interview_id": 101,
+  "turn_id": 1,
   "summary": {
-    "duration": 15,
+    "duration": 45,
     "eyeContactScore": 85,
     "poseStabilityScore": 92,
-    "movementScore": 45,
+    "movementScore": 30,
     "mainEmotion": "smile",
     "emotionTop3": [
       { "emotion": "smile", "percent": 60 },
@@ -541,6 +543,8 @@ Fields
 
 | 필드명 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
+| interview_id | Long | X | 인터뷰 ID (옵션, 저장 및 AI 전달용) |
+| turn_id | Long | X | 턴 ID (옵션, 저장 및 AI 전달용) |
 | summary | Object | O | MediaPipe 요약 결과 |
 
 Response
