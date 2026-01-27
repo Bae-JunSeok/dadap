@@ -11,21 +11,6 @@ import { mypageService } from '../../api/services/mypageService';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import { motion } from 'framer-motion';
 
-// 직무 선택 옵션 리스트
-const JOB_TITLES = [
-  "Frontend Developer",
-  "Backend Developer",
-  "Full Stack Developer",
-  "Mobile App Developer",
-  "DevOps Engineer",
-  "AI/ML Engineer",
-  "Data Scientist",
-  "UI/UX Designer",
-  "Product Manager",
-  "Student / Job Seeker",
-  "Other"
-];
-
 const AccountSettings: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -38,23 +23,43 @@ const AccountSettings: React.FC = () => {
   const [formData, setFormData] = useState({
     nickname: '',
     email: '',
-    jobTitle: 'Student / Job Seeker',
     bio: '한줄로 나를 소개해주세요.',
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
 
-  // 초기 정보 세팅
+  // 초기 정보 세팅 (서버에서 상세 정보 가져오기)
   useEffect(() => {
-    if (nickname || email) {
-      setFormData(prev => ({
-        ...prev,
-        nickname: nickname || '',
-        email: email || '',
-      }));
-    }
-  }, [nickname, email]);
+    const fetchUserData = async () => {
+      try {
+        const response = await mypageService.getUserMe();
+        if (response.status === 200) {
+          const { nickname, email, bio } = response.data;
+          setFormData(prev => ({
+            ...prev,
+            nickname: nickname || '',
+            email: email || '',
+            bio: bio || '',
+          }));
+          // 전역 상태도 한 번 더 업데이트 (동기화)
+          dispatch(updateUserInfo({ nickname, profileImage: response.data.profileImageUrl }));
+        }
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+        // 에러 시 Redux에 있는 기본 정보라도 사용
+        if (nickname || email) {
+          setFormData(prev => ({
+            ...prev,
+            nickname: nickname || '',
+            email: email || '',
+          }));
+        }
+      }
+    };
+
+    fetchUserData();
+  }, [dispatch]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -108,14 +113,59 @@ const AccountSettings: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // API 호출 시뮬레이션
-    setTimeout(() => {
+
+    try {
+      // 1. 프로필 정보 업데이트 (닉네임, 소개)
+      const profileResponse = await mypageService.updateProfile({
+        nickname: formData.nickname,
+        bio: formData.bio
+      });
+
+      if (profileResponse.status === 200) {
+        dispatch(updateUserInfo({ 
+          nickname: formData.nickname,
+          bio: formData.bio
+        }));
+      }
+
+      // 2. 비밀번호 변경 (입력된 경우에만)
+      if (formData.currentPassword && formData.newPassword) {
+        if (formData.newPassword !== formData.confirmPassword) {
+          alert("새 비밀번호가 일치하지 않습니다.");
+          setIsLoading(false);
+          return;
+        }
+
+        const passwordResponse = await mypageService.changePassword({
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword,
+          confirmPassword: formData.confirmPassword
+        });
+
+        if (passwordResponse.status !== 200) {
+          throw new Error("비밀번호 변경에 실패했습니다.");
+        }
+      }
+
+      alert("정보가 성공적으로 수정되었습니다.");
+      
+      // 비밀번호 필드 초기화
+      setFormData(prev => ({
+        ...prev,
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      }));
+
+    } catch (error: any) {
+      console.error("Update failed:", error);
+      alert(error.response?.data?.message || "정보 수정 중 오류가 발생했습니다.");
+    } finally {
       setIsLoading(false);
-      alert("정보가 수정되었습니다.");
-    }, 1500);
+    }
   };
 
   return (
@@ -206,23 +256,13 @@ const AccountSettings: React.FC = () => {
             <div className="space-y-6">
               <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Basic Information</h3>
               
-              {/* ✅ 내용은 원래대로 2열 배치 유지 (grid-cols-2) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6">
                 <InputField 
                   label="Nickname" 
                   name="nickname" 
                   icon={<User size={16} />} 
                   value={formData.nickname} 
                   onChange={handleChange} 
-                />
-                
-                <SelectField
-                  label="Job Title"
-                  name="jobTitle"
-                  icon={<Briefcase size={16} />}
-                  value={formData.jobTitle}
-                  onChange={handleChange}
-                  options={JOB_TITLES}
                 />
               </div>
 

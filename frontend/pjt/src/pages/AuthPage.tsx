@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FcGoogle } from 'react-icons/fc';
 import { BsGithub } from 'react-icons/bs';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
 
@@ -12,7 +12,13 @@ import { setLoginSuccess } from '../redux/slices/authSlice';
 import AlertModal from '../components/Common/AlertModal';
 
 export function AuthPage() {
-  const [isLoginMode, setIsLoginMode] = useState(true);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useDispatch();
+
+  // URL 경로에 따라 로그인/회원가입 모드 결정
+  const isLoginMode = location.pathname === '/login';
+  
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -43,6 +49,12 @@ export function AuthPage() {
     confirmPassword: '',
     nickname: ''
   });
+
+  // 모드 전환 시 에러 초기화
+  useEffect(() => {
+    setApiError(null);
+    setErrors({ email: '', password: '', confirmPassword: '', nickname: '' });
+  }, [isLoginMode]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -84,12 +96,8 @@ export function AuthPage() {
     return isValid;
   };
 
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-
   const toggleMode = () => {
-    setIsLoginMode((prev) => !prev);
-    setApiError(null);
+    navigate(isLoginMode ? '/signup' : '/login');
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -132,7 +140,7 @@ export function AuthPage() {
           description: '회원가입이 완료되었습니다.\n로그인 페이지로 이동합니다.',
           type: 'success',
           onOk: () => {
-            setIsLoginMode(true); // 확인 누르면 로그인 모드로 전환
+            navigate('/login'); // 확인 누르면 로그인 페이지로 이동
           }
         });
       }
