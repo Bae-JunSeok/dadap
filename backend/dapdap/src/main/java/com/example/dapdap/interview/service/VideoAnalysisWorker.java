@@ -38,21 +38,17 @@ public class VideoAnalysisWorker {
 
         try {
             // 권한/존재 확인
-            interviewRepository.findByIdAndUser_Id(job.getInterviewId(), userId)
-                    .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + job.getInterviewId()));
+            interviewRepository.findByIdAndUser_Id(job.getInterview().getId(), userId)
+                    .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + job.getInterview().getId()));
 
-            var turn = turnRepository.findByIdAndInterview_Id(job.getTurnId(), job.getInterviewId())
+            var turn = turnRepository.findByIdAndInterview_Id(job.getTurnId(), job.getInterview().getId())
                     .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + job.getTurnId()));
 
             if (job.getInputJson() == null || job.getInputJson().isBlank()) {
                 throw new IllegalArgumentException("video analysis input json is missing.");
             }
 
-            JsonNode mediapipe = objectMapper.readTree(job.getInputJson());
-            var payload = objectMapper.createObjectNode()
-                    .put("interview_id", job.getInterviewId())
-                    .put("turn_id", job.getTurnId())
-                    .set("mediapipe", mediapipe);
+            JsonNode payload = objectMapper.readTree(job.getInputJson());
 
             String path = Objects.requireNonNullElse(aiProperties.getAnalyzeVideoPath(), aiProperties.getAnalyzePath());
 
@@ -68,11 +64,20 @@ public class VideoAnalysisWorker {
             }
 
             Integer totalScore = aiRes.hasNonNull("total_score") ? aiRes.get("total_score").asInt() : null;
-            job.markDone(objectMapper.writeValueAsString(aiRes), totalScore);
+            String feedbackTitle = aiRes.hasNonNull("feedback_title") ? aiRes.get("feedback_title").asText() : null;
+            String coachingMessage = aiRes.hasNonNull("coaching_message") ? aiRes.get("coaching_message").asText() : null;
+            @SuppressWarnings("unchecked")
+            java.util.List<String> detailedFeedback = aiRes.hasNonNull("detailed_feedback")
+                    ? (java.util.List<String>) objectMapper.convertValue(
+                    aiRes.get("detailed_feedback"),
+                    objectMapper.getTypeFactory().constructCollectionType(java.util.List.class, String.class)
+            )
+                    : null;
+            job.markDone(objectMapper.writeValueAsString(aiRes), totalScore, feedbackTitle, detailedFeedback, coachingMessage);
 
         } catch (Exception e) {
             log.error("AI video analyze failed: jobId={}, interviewId={}, turnId={}",
-                    jobId, job.getInterviewId(), job.getTurnId(), e);
+                    jobId, job.getInterview().getId(), job.getTurnId(), e);
             job.markFailed(e.getMessage());
         }
     }
