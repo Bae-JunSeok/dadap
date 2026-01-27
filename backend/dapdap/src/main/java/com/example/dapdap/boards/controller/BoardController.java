@@ -25,10 +25,12 @@ public class BoardController {
 
     @GetMapping
     public GlobalApiResponse<BoardPostListResponse> list(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false, defaultValue = "latest") String sort
     ) {
         String normalized = normalizeSort(sort);
-        return GlobalApiResponse.ok(boardService.listPosts(normalized));
+        User user = userDetails != null ? userDetails.getUser() : null;
+        return GlobalApiResponse.ok(boardService.listPosts(normalized, user));
     }
 
     @PostMapping
@@ -42,9 +44,11 @@ public class BoardController {
 
     @GetMapping("/{postId}")
     public GlobalApiResponse<BoardPostDetailResponse> get(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long postId
     ) {
-        return GlobalApiResponse.ok(boardService.getPost(postId, true));
+        User user = userDetails != null ? userDetails.getUser() : null;
+        return GlobalApiResponse.ok(boardService.getPost(postId, true, user));
     }
 
     @PatchMapping("/{postId}")

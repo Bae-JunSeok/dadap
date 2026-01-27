@@ -40,12 +40,15 @@ public class BoardService {
     private final S3KeyFactory keyFactory;
 
     @Transactional(readOnly = true)
-    public BoardPostListResponse listPosts(String sort) {
+    public BoardPostListResponse listPosts(String sort, User user) {
         List<BoardPost> posts = switch (sort) {
             case "likes" -> postRepository.findAllByOrderByLikesDescCreatedAtDesc();
             case "views" -> postRepository.findAllByOrderByViewsDescCreatedAtDesc();
             case null, default -> postRepository.findAllByOrderByCreatedAtDesc();
         };
+
+        List<Long> postIds = posts.stream().map(BoardPost::getId).toList();
+        var likedPostIds = resolveLikedPostIds(postIds, user);
 
         List<BoardPostListItemResponse> items = posts
                 .stream()
@@ -55,6 +58,7 @@ public class BoardService {
                         p.getAuthor().getNickname(),
                         p.getViews(),
                         p.getLikes(),
+                        likedPostIds.contains(p.getId()),
                         p.getCreatedAt(),
                         p.getUpdatedAt()
                 ))
@@ -71,11 +75,11 @@ public class BoardService {
                 user
         );
         BoardPost saved = postRepository.save(post);
-        return toDetailResponse(saved, List.of());
+        return toDetailResponse(saved, false, List.of());
     }
 
     @Transactional
-    public BoardPostDetailResponse getPost(Long postId, boolean increaseViews) {
+    public BoardPostDetailResponse getPost(Long postId, boolean increaseViews, User user) {
         BoardPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
 
@@ -86,7 +90,8 @@ public class BoardService {
         List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
         List<BoardCommentResponse> commentTree = buildCommentTree(comments);
 
-        return toDetailResponse(post, commentTree);
+        boolean liked = isLiked(postId, user);
+        return toDetailResponse(post, liked, commentTree);
     }
 
     @Transactional
@@ -100,7 +105,8 @@ public class BoardService {
 
         post.update(req.getTitle(), req.getContent(), req.getImageUrl());
         List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
-        return toDetailResponse(post, buildCommentTree(comments));
+        boolean liked = isLiked(postId, user);
+        return toDetailResponse(post, liked, buildCommentTree(comments));
     }
 
     @Transactional
@@ -192,10 +198,11 @@ public class BoardService {
 
         post.update(null, null, buildPublicUrl(key));
         List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
-        return toDetailResponse(post, buildCommentTree(comments));
+        boolean liked = isLiked(postId, user);
+        return toDetailResponse(post, liked, buildCommentTree(comments));
     }
 
-    private BoardPostDetailResponse toDetailResponse(BoardPost post, List<BoardCommentResponse> comments) {
+    private BoardPostDetailResponse toDetailResponse(BoardPost post, boolean liked, List<BoardCommentResponse> comments) {
         return new BoardPostDetailResponse(
                 post.getId(),
                 post.getTitle(),
@@ -204,10 +211,28 @@ public class BoardService {
                 post.getImageUrl(),
                 post.getViews(),
                 post.getLikes(),
+                liked,
                 post.getCreatedAt(),
                 post.getUpdatedAt(),
                 comments
         );
+    }
+
+    private boolean isLiked(Long postId, User user) {
+        if (user == null) {
+            return false;
+        }
+        return likeRepository.existsByPost_IdAndUser_Id(postId, user.getId());
+    }
+
+    private java.util.Set<Long> resolveLikedPostIds(List<Long> postIds, User user) {
+        if (user == null || postIds.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return likeRepository.findByPost_IdInAndUser_Id(postIds, user.getId())
+                .stream()
+                .map(like -> like.getPost().getId())
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     private List<BoardCommentResponse> buildCommentTree(List<BoardComment> comments) {

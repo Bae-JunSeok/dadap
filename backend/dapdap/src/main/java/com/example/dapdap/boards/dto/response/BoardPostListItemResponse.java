@@ -13,6 +13,7 @@ public class BoardPostListItemResponse {
     private String authorName;
     private long views;
     private long likes;
+    private boolean liked;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
