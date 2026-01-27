@@ -42,7 +42,8 @@ public class SecurityConfig {
 
                 configuration.setAllowedOrigins(List.of(
                         "http://localhost:3000",
-                        "http://localhost:5173"
+                        "http://localhost:5173",
+                        "https://www.dadap.site"
                 ));
                 configuration.setAllowedMethods(List.of("*"));
                 configuration.setAllowedHeaders(List.of("*"));
@@ -70,6 +71,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/test/**").permitAll()
                 .requestMatchers("/learning/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
                 // 나머지는 인증 필요
                 .anyRequest().authenticated()

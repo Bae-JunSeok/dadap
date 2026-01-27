@@ -28,7 +28,7 @@ const InterviewReport: React.FC = () => {
     (state.auth as any)?.userInfo ||
     (state as any).user?.user || 
     (state as any).user
-  ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null');
+  ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null'); //
   const { interviewId, runMode } = reduxData;
 
   // 2. State 설정
@@ -183,7 +183,8 @@ const InterviewReport: React.FC = () => {
     console.log("Saving report with title:", title, "for interviewId:", interviewId);
 
     try {
-    await interviewService.generateReport(Number(interviewId), { title: title }); // title을 요청 본문에 포함하여 전송
+      // Spec 5.1: No request body defined for report generation
+      await interviewService.generateReport(Number(interviewId)); 
       alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
       setIsSaveModalOpen(false);
       navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동

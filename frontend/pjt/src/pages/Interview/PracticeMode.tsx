@@ -66,7 +66,6 @@ const PracticeMode: React.FC = () => {
 
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [currentFeedback, setCurrentFeedback] = useState<string | null>(null);
-  const [turnInfo, setTurnInfo] = useState<{ id: number; index: number} | null>(null);
 
   const stopMedia = useCallback(() => {
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -82,6 +81,14 @@ const PracticeMode: React.FC = () => {
     
     setStream(null);
   }, []);
+
+  // 세션 ID 체크
+  useEffect(() => {
+    if (!interviewId) {
+      // alert("면접 세션 정보가 없습니다. 메인으로 이동합니다.");
+      // navigate('/');
+    }
+  }, [interviewId, navigate]);
 
   useEffect(() => {
     const loadModels = async () => {
@@ -189,10 +196,9 @@ const PracticeMode: React.FC = () => {
           const firstQ: NextQuestionResponse = await interviewService.getNextQuestion(Number(interviewId));
           
           if (firstQ && firstQ.questionText && firstQ.turnId) {
-            const formattedQuestion = { id: firstQ.turnId, text: firstQ.questionText, keywords: [], hint: '' };
+            const formattedQuestion = { id: firstQ.turnId, text: firstQ.questionText, turnId: firstQ.turnId, keywords: [], hint: '' };
             dispatch(setQuestions([formattedQuestion]));
             dispatch(setCurrentIndex(0));
-            setTurnInfo({ id: firstQ.turnId, index: firstQ.turnIndex });
             setDebugMsg("첫 질문 로드 완료!");
           } else {
             setDebugMsg("질문을 가져올 수 없습니다.");
@@ -217,10 +223,23 @@ const PracticeMode: React.FC = () => {
   }, [currentQuestion?.text]);
 
   const handleStartRecording = () => {
-    if (!streamRef.current || !audioStreamRef.current || !turnInfo) return;
+    const turnId = (currentQuestion as any)?.turnId;
+    
+    if (!streamRef.current) {
+      alert("카메라가 연결되지 않았습니다. 권한을 확인해주세요.");
+      return;
+    }
+    if (!audioStreamRef.current) {
+      alert("마이크가 연결되지 않았습니다. 권한을 확인해주세요.");
+      return;
+    }
+    if (!turnId) {
+      alert("현재 질문 정보를 찾을 수 없습니다. 잠시 후 다시 시도해주세요.");
+      return;
+    }
 
     // 새 답변을 위한 Redux 상태 생성
-    dispatch(startNewAnswer({ turnId: turnInfo.id }));
+    dispatch(startNewAnswer({ turnId }));
 
     recordedChunksRef.current = [];
     audioChunksRef.current = [];
@@ -250,32 +269,33 @@ const PracticeMode: React.FC = () => {
   };
 
   const processAndAdvance = async (videoBlob: Blob, audioBlob: Blob) => {
-    if (!interviewId || !turnInfo) return;
+    const turnId = (currentQuestion as any)?.turnId;
+    if (!interviewId || !turnId) return;
 
     setIsUploading(true);
     setDebugMsg("답변 영상/음성 업로드 중...");
 
-    const videoFile = new File([videoBlob], `turn_${turnInfo.index}_video.webm`, { type: 'video/webm' });
-    const audioFile = new File([audioBlob], `turn_${turnInfo.index}_audio.webm`, { type: 'audio/webm' });
+    const videoFile = new File([videoBlob], `practice-turn-${turnId}-video.webm`, { type: 'video/webm' });
+    const audioFile = new File([audioBlob], `practice-turn-${turnId}-audio.webm`, { type: 'audio/webm' });
 
     try {
-      const videoUploadRes = await interviewService.uploadVideo(interviewId, turnInfo.id, videoFile);
+      const videoUploadRes = await interviewService.uploadVideo(interviewId, turnId, videoFile);
       setDebugMsg("음성 업로드 완료, 오디오 분석 중...");
-      const audioUploadRes = await interviewService.uploadAudio(interviewId, turnInfo.id, audioFile);
+      const audioUploadRes = await interviewService.uploadAudio(interviewId, turnId, audioFile);
       
       setIsUploading(false);
       setIsAnalyzing(true);
       setDebugMsg("오디오 분석 완료, AI 피드백 생성 중...");
       
-      const analysisResult = await interviewService.analyzeAudio(interviewId, turnInfo.id);
+      const analysisResult = await interviewService.analyzeAudio(interviewId, turnId);
 
       // Fire-and-forget video analysis
-      interviewService.analyzeVideo(interviewId, turnInfo.id, {
+      interviewService.analyzeVideo(interviewId, turnId, {
         expressions: expressionHistoryRef.current,
       }).catch(e => console.error("Video analysis submission failed:", e));
 
       dispatch(updateAnswer({ 
-        turnId: turnInfo.id,
+        turnId: turnId,
         answerText: analysisResult.answerText || '',
         feedbackText: analysisResult.feedbackText || '',
         videoKey: videoUploadRes.key,
@@ -290,18 +310,16 @@ const PracticeMode: React.FC = () => {
 
       if (analysisResult.followUpTurn && analysisResult.nextTurn) {
         const next = analysisResult.nextTurn;
-        const formatted = { id: next.turnId, text: next.questionText, keywords:[], hint:'' };
+        const formatted = { id: next.turnId, text: next.questionText, turnId: next.turnId, keywords:[], hint:'' };
         dispatch(addQuestion(formatted));
         dispatch(nextQuestion());
-        setTurnInfo({ id: next.turnId, index: next.turnIndex });
       } else if (questions.length < targetQuestionCount) {
         setIsFetchingQuestion(true);
         const nextMain = await interviewService.getNextQuestion(interviewId);
         if (nextMain && nextMain.questionText && nextMain.turnId) {
-          const formatted = { id: nextMain.turnId, text: nextMain.questionText, keywords:[], hint:'' };
+          const formatted = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords:[], hint:'' };
           dispatch(addQuestion(formatted));
           dispatch(nextQuestion());
-          setTurnInfo({ id: nextMain.turnId, index: nextMain.turnIndex });
         } else {
           handleFinish();
         }
@@ -380,8 +398,15 @@ const PracticeMode: React.FC = () => {
         </button>
       );
     }
+    if (!modelsLoaded || !stream) {
+      return (
+        <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-500 font-bold text-lg border border-zinc-700 cursor-not-allowed">
+          <Loader className="w-6 h-6 animate-spin" /> 준비 중...
+        </button>
+      );
+    }
     return (
-      <button onClick={handleStartRecording} disabled={!currentQuestion} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 text-white font-bold text-lg shadow-lg disabled:opacity-50">
+      <button onClick={handleStartRecording} disabled={!currentQuestion} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 text-white font-bold text-lg shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
         <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center"><Play className="w-4 h-4 fill-current" /></div>
         답변 시작
       </button>

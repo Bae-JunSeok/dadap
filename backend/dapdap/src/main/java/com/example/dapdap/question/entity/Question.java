@@ -31,7 +31,7 @@ public class Question extends BaseTimeEntity {
     private String content;
 
     @Lob
-    @Column(name = "model_answer")
+    @Column(name = "model_answer", columnDefinition = "TEXT")
     private String modelAnswer;
 
     @Column(nullable = false)

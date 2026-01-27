@@ -1,33 +1,36 @@
-# DapDap MVP API 명세서
+﻿# DapDap API 명세서 (현재 코드 기준)
 
-이 문서는 DapDap MVP 백엔드 API 명세서입니다.
-대부분의 응답은 `GlobalApiResponse<T>` 형태로 래핑되어 반환됩니다.
+이 문서는 현재 백엔드 구현을 기준으로 작성되었습니다.
+대부분의 응답은 `GlobalApiResponse<T>`로 래핑됩니다.
 
 ```json
 {
   "status": 200,
   "message": "OK",
   "data": {
-    // ... API별 데이터
+    // API별 응답 데이터
   }
 }
 ```
+
+예외
+- `/learning/**`는 `GlobalApiResponse`로 래핑되지 않습니다.
+
+공통
+- Auth: `Required`인 경우 `Authorization: Bearer <accessToken>` 필요
+- Content-Type: JSON 요청은 `application/json`
 
 ---
 
 ## 1. 인증 (Auth)
 
 ### 1.1 회원가입
+- Method: `POST`
+- URL: `/auth/signup`
+- Auth: None
+- Description: 이메일/비밀번호/닉네임으로 회원가입
 
-* **Method**: `POST`
-* **URL**: `/auth/signup`
-* **Auth**: `None`
-* **Description**: 이메일, 비밀번호, 닉네임으로 회원가입합니다.
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "email": "test@example.com",
@@ -35,13 +38,16 @@
   "nickname": "테스트유저"
 }
 ```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `email` | `String` | O | 사용자 이메일 (로그인 ID) |
-| `password` | `String` | O | 비밀번호 |
-| `nickname` | `String` | O | 사용자 닉네임 |
 
-#### Response Body (JSON)
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| email | String | O | 사용자 이메일 |
+| password | String | O | 비밀번호 |
+| nickname | String | O | 닉네임 |
+
+Response
 ```json
 {
   "status": 200,
@@ -50,36 +56,57 @@
 }
 ```
 
-#### Error Cases
-* `409 CONFLICT` – 이미 등록된 이메일일 경우
+---
+
+### 1.1.1 닉네임 중복 체크 (회원가입)
+- Method: `GET`
+- URL: `/auth/nickname-available`
+- Auth: None
+- Description: 닉네임 사용 가능 여부 확인
+
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | O | 확인할 닉네임 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "available": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| available | boolean | X | 사용 가능 여부 |
 
 ---
 
 ### 1.2 로그인
+- Method: `POST`
+- URL: `/auth/login`
+- Auth: None
+- Description: 이메일/비밀번호 로그인 및 토큰 발급
 
-* **Method**: `POST`
-* **URL**: `/auth/login`
-* **Auth**: `None`
-* **Description**: 이메일, 비밀번호로 로그인하고 토큰을 발급받습니다.
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "email": "test@example.com",
   "password": "password123!"
 }
 ```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `email` | `String` | O | 사용자 이메일 |
-| `password` | `String` | O | 비밀번호 |
 
-#### Response Body (JSON)
-* `Authorization` 헤더에 Access Token이 포함됩니다.
-* `refresh` 쿠키에 Refresh Token이 설정됩니다.
+Response
+- `Authorization` 헤더에 Access Token
+- `refresh` 쿠키에 Refresh Token
+
 ```json
 {
   "status": 200,
@@ -94,33 +121,33 @@
   }
 }
 ```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `userId` | `Long` | X | 사용자 ID |
-| `email` | `String` | X | 이메일 |
-| `nickname` | `String` | X | 닉네임 |
-| `role` | `String` | X | 사용자 권한 (`ROLE_USER` 또는 `ROLE_ADMIN`) |
-| `accessToken` | `String` | X | Access Token |
-| `profileImageUrl` | `String` | O | 프로필 이미지 URL |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 이메일 또는 비밀번호가 일치하지 않을 경우
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| userId | Long | X | 사용자 ID |
+| email | String | X | 이메일 |
+| nickname | String | X | 닉네임 |
+| role | String | X | 사용자 권한 (`ROLE_USER`, `ROLE_ADMIN`) |
+| accessToken | String | X | Access Token |
+| profileImageUrl | String | O | 프로필 이미지 URL |
 
 ---
 
 ### 1.3 토큰 재발급
+- Method: `POST`
+- URL: `/auth/reissue`
+- Auth: None
+- Description: Refresh Token으로 Access/Refresh 토큰 재발급
 
-* **Method**: `POST`
-* **URL**: `/auth/reissue`
-* **Auth**: `None`
-* **Description**: 쿠키의 Refresh Token을 사용하여 Access/Refresh 토큰을 재발급합니다.
+Request
+- Cookie: `refresh=<refreshToken>`
 
-#### Headers
-* `Cookie: refresh=<refreshToken>`
+Response
+- `Authorization` 헤더에 새 Access Token
+- `refresh` 쿠키에 새 Refresh Token
 
-#### Response Body (JSON)
-* `Authorization` 헤더에 새로운 Access Token이 포함됩니다.
-* `refresh` 쿠키에 새로운 Refresh Token이 설정됩니다.
 ```json
 {
   "status": 200,
@@ -129,22 +156,15 @@
 }
 ```
 
-#### Error Cases
-* `401 UNAUTHORIZED` – Refresh Token이 없거나, 만료되었거나, 유효하지 않을 경우
-
 ---
 
 ### 1.4 로그아웃
+- Method: `POST`
+- URL: `/auth/logout`
+- Auth: Required
+- Description: Refresh Token 삭제 및 쿠키 만료
 
-* **Method**: `POST`
-* **URL**: `/auth/logout`
-* **Auth**: `Required`
-* **Description**: 서버에 저장된 Refresh Token을 삭제하고 쿠키를 만료시킵니다.
-
-#### Headers
-* `Authorization: Bearer <accessToken>`
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
@@ -153,32 +173,28 @@
 }
 ```
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 정보가 유효하지 않을 경우
-
 ---
 
 ### 1.5 비밀번호 초기화 요청 (인증코드 발송)
+- Method: `POST`
+- URL: `/auth/password/reset`
+- Auth: None
+- Description: 이메일로 인증 코드 발송
 
-* **Method**: `POST`
-* **URL**: `/auth/password/reset`
-* **Auth**: `None`
-* **Description**: 가입된 이메일로 비밀번호 초기화 인증 코드를 발송합니다.
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "email": "test@example.com"
 }
 ```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `email` | `String` | O | 가입된 사용자 이메일 |
 
-#### Response Body (JSON)
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| email | String | O | 가입된 사용자 이메일 |
+
+Response
 ```json
 {
   "status": 200,
@@ -187,34 +203,30 @@
 }
 ```
 
-#### Error Cases
-* `404 NOT_FOUND` – 해당 이메일로 가입된 사용자가 없을 경우
-
 ---
 
 ### 1.6 비밀번호 초기화 확인 (임시 비밀번호 발송)
+- Method: `POST`
+- URL: `/auth/password/reset-confirm`
+- Auth: None
+- Description: 인증코드 확인 후 임시 비밀번호 발송
 
-* **Method**: `POST`
-* **URL**: `/auth/password/reset-confirm`
-* **Auth**: `None`
-* **Description**: 인증 코드를 확인하고, 맞다면 해당 이메일로 임시 비밀번호를 발송합니다.
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "email": "test@example.com",
   "code": "123456"
 }
 ```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `email` | `String` | O | 가입된 사용자 이메일 |
-| `code` | `String` | O | 이메일로 받은 인증 코드 |
 
-#### Response Body (JSON)
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| email | String | O | 가입된 사용자 이메일 |
+| code | String | O | 이메일로 받은 인증 코드 |
+
+Response
 ```json
 {
   "status": 200,
@@ -223,82 +235,65 @@
 }
 ```
 
-#### Error Cases
-* `400 BAD_REQUEST` – 인증 코드가 일치하지 않을 경우
-* `404 NOT_FOUND` – 해당 이메일로 가입된 사용자가 없을 경우
-
 ---
 
 ### 1.7 Github 소셜 로그인
+- Method: `POST`
+- URL: `/auth/github/doLogin`
+- Auth: None
+- Description: Github OAuth 코드로 로그인/회원가입
 
-* **Method**: `POST`
-* **URL**: `/auth/github/doLogin`
-* **Auth**: `None`
-* **Description**: Github OAuth 인증 후 받은 코드로 로그인/회원가입 처리
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "code": "github_oauth_code"
 }
 ```
+
+Fields
+
 | 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `code` | `String` | O | Github에서 리디렉션 시 받은 인증 코드 |
+| --- | --- | --- | --- |
+| code | String | O | Github OAuth 코드 |
 
-#### Response Body (JSON)
-* `login` API와 동일한 `LoginResponse` 반환
-
-#### Error Cases
-* `400 BAD_REQUEST` – Github에서 access token 또는 프로필 정보를 가져오지 못한 경우
+Response
+- 로그인과 동일한 `LoginResponse`
 
 ---
 
 ### 1.8 Google 소셜 로그인
+- Method: `POST`
+- URL: `/auth/google/doLogin`
+- Auth: None
+- Description: Google OAuth 코드로 로그인/회원가입
 
-* **Method**: `POST`
-* **URL**: `/auth/google/doLogin`
-* **Auth**: `None`
-* **Description**: Google OAuth 인증 후 받은 코드로 로그인/회원가입 처리
-
-#### Headers
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "code": "google_oauth_code"
 }
 ```
+
+Fields
+
 | 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `code` | `String` | O | Google에서 리디렉션 시 받은 인증 코드 |
+| --- | --- | --- | --- |
+| code | String | O | Google OAuth 코드 |
 
-#### Response Body (JSON)
-* `login` API와 동일한 `LoginResponse` 반환
-
-#### Error Cases
-* `400 BAD_REQUEST` – Google에서 access token 또는 프로필 정보를 가져오지 못한 경우
+Response
+- 로그인과 동일한 `LoginResponse`
 
 ---
 
 ## 2. 인터뷰 (Interview)
 
 ### 2.1 인터뷰 생성
+- Method: `POST`
+- URL: `/api/interviews`
+- Auth: Required
+- Description: 면접 세션 생성
 
-* **Method**: `POST`
-* **URL**: `/api/interviews`
-* **Auth**: `Required`
-* **Description**: 새로운 면접 세션을 생성합니다.
-
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: application/json`
-
-#### Request Body (JSON)
+Request Body (JSON)
 ```json
 {
   "interviewType": "CS",
@@ -309,16 +304,19 @@
   "optionJson": "{ \"difficulty\": \"easy\" }"
 }
 ```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `interviewType` | `String` | O | `CS` 또는 `PORTFOLIO` |
-| `runMode` | `String` | O | `PRACTICE` 또는 `REAL` |
-| `categoryId` | `Long` | `CS` 선택 시 O | CS 질문 카테고리 ID |
-| `portfolioId` | `Long` | `PORTFOLIO` 선택 시 O | 포트폴리오 ID |
-| `targetQuestionCount` | `Integer` | O | 목표 질문 개수 (꼬리질문 포함) |
-| `optionJson` | `String` | X | 기타 옵션 (JSON 형식의 문자열) |
 
-#### Response Body (JSON)
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewType | String | O | `CS`, `PORTFOLIO` |
+| runMode | String | O | `PRACTICE`, `REAL` |
+| categoryId | Long | 조건 | CS면접일 때 필요 |
+| portfolioId | Long | 조건 | PORTFOLIO면접일 때 사용 |
+| targetQuestionCount | Integer | O | 총 질문 수(꼬리질문 포함) |
+| optionJson | String | X | 옵션(JSON 문자열) |
+
+Response
 ```json
 {
   "status": 201,
@@ -328,30 +326,28 @@
   }
 }
 ```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `interviewId` | `Long` | X | 생성된 면접 ID |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `404 NOT_FOUND` – 카테고리 등 관련 리소스 없음
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 생성된 면접 ID |
 
 ---
 
 ### 2.2 다음 질문 요청
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/next-question`
+- Auth: Required
+- Description: 다음 메인 질문 요청
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/next-question`
-* **Auth**: `Required`
-* **Description**: 면접의 첫 질문 또는 다음 메인 질문을 요청합니다.
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
@@ -361,49 +357,45 @@
     "turnId": 456,
     "turnIndex": 1,
     "questionText": "JVM의 구조에 대해 설명해주세요.",
-    "isFollowUp": false,
+    "followUp": false,
     "parentTurnId": null
   }
 }
 ```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `interviewId` | `Long` | X | 면접 ID |
-| `turnId` | `Long` | X | 생성된 턴 ID |
-| `turnIndex` | `int` | X | 현재 턴 순서 (1부터 시작) |
-| `questionText` | `String` | X | 질문 내용 |
-| `isFollowUp` | `boolean` | X | 꼬리질문 여부 |
-| `parentTurnId` | `Long` | O | 부모 턴 ID (꼬리질문일 경우) |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 해당 면접에 대한 권한 없음
-* `404 NOT_FOUND` – 면접을 찾을 수 없음
-* `409 CONFLICT` – 면접이 이미 종료되었거나, 더 이상 질문을 생성할 수 없음
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| turnId | Long | O | 생성된 턴 ID (없으면 null) |
+| turnIndex | int | X | 턴 순서 |
+| questionText | String | O | 질문 내용 (없으면 null) |
+| followUp | boolean | X | 꼬리질문 여부 |
+| parentTurnId | Long | O | 부모 턴 ID |
 
 ---
 
 ### 2.3 답변 음성 업로드
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/upload-audio`
+- Auth: Required
+- Description: 음성 파일 업로드
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/turns/{turnId}/upload-audio`
-* **Auth**: `Required`
-* **Description**: 특정 턴에 대한 답변 음성 파일을 업로드합니다.
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: multipart/form-data`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
+| turnId | Long | O | 턴 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-* `turnId: Long` - 턴 ID
+Request (multipart/form-data)
 
-#### Request (multipart)
-| 파트명 | 타입 | 설명 |
-| --- | -- | -- |
-| `audioFile` | `File` | 사용자의 답변 음성 파일 |
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| audioFile | File | O | 음성 파일 |
 
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
@@ -413,74 +405,65 @@
     "turnId": 456,
     "turnIndex": 1,
     "mediaType": "AUDIO",
-    "key": "interview/123/audio/1_456.webm",
+    "key": "interviews/123/turn-1/audio-xxxx.webm",
     "size": 123456,
     "contentType": "audio/webm"
   }
 }
 ```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `interviewId` | `Long` | X | 면접 ID |
-| `turnId` | `Long` | X | 턴 ID |
-| `turnIndex` | `int` | X | 현재 턴 순서 |
-| `mediaType` | `String` | X | `"AUDIO"` |
-| `key` | `String` | X | S3에 저장된 객체 키 |
-| `size` | `long` | X | 파일 크기 (bytes) |
-| `contentType` | `String` | X | 파일의 MIME 타입 |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 턴 없음
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| turnId | Long | X | 턴 ID |
+| turnIndex | int | X | 턴 순서 |
+| mediaType | String | X | `AUDIO` |
+| key | String | X | S3 객체 키 |
+| size | long | X | 파일 크기 |
+| contentType | String | X | MIME 타입 |
 
 ---
 
 ### 2.4 답변 영상 업로드
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/upload-video`
+- Auth: Required
+- Description: 영상 파일 업로드
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/turns/{turnId}/upload-video`
-* **Auth**: `Required`
-* **Description**: 특정 턴에 대한 답변 영상 파일을 업로드합니다.
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: multipart/form-data`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
+| turnId | Long | O | 턴 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-* `turnId: Long` - 턴 ID
+Request (multipart/form-data)
 
-#### Request (multipart)
-| 파트명 | 타입 | 설명 |
-| --- | -- | -- |
-| `videoFile` | `File` | 사용자의 답변 영상 파일 |
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| videoFile | File | O | 영상 파일 |
 
-#### Response Body (JSON)
-* `upload-audio` 와 응답 형식 동일 (`mediaType`이 `"VIDEO"`로 변경)
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 턴 없음
+Response
+- `upload-audio`와 동일하며 `mediaType`이 `VIDEO`
 
 ---
 
-### 2.5 턴 음성 분석 요청
+### 2.5 턴 음성 분석 요청 (동기)
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/analyze-audio`
+- Auth: Required
+- Description: AI 음성 분석 및 피드백 반환
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/turns/{turnId}/analyze-audio`
-* **Auth**: `Required`
-* **Description**: 업로드된 음성을 AI로 분석하고 피드백과 다음 질문을 받습니다. (동기)
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
+| turnId | Long | O | 턴 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-* `turnId: Long` - 턴 ID
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
@@ -492,123 +475,194 @@
     "turnIndex": 1,
     "questionText": "JVM의 구조에 대해 설명해주세요.",
     "answerText": "제가 알기로 JVM은...",
-    "feedbackText": "답변이 다소 짧습니다. 클래스 로더 시스템에 대해 더 설명해주시면 좋습니다.",
+    "feedbackText": "답변이 다소 짧습니다...",
     "followUpTurn": true,
     "nextTurn": {
       "interviewId": 123,
       "turnId": 457,
       "turnIndex": 2,
-      "questionText": "클래스 로더 시스템에 대해 더 자세히 설명해주시겠어요?",
-      "isFollowUp": true,
+      "questionText": "클래스 로더 시스템에 대해 더 설명해주세요.",
+      "followUp": true,
       "parentTurnId": 456
     }
   }
 }
 ```
+
+Fields
+
 | 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `finished` | `boolean` | X | 면접이 이 턴으로 종료되었는지 여부 |
-| `interviewId` | `Long` | X | 면접 ID |
-| `turnId` | `Long` | X | 현재 턴 ID |
-| `turnIndex` | `int` | X | 현재 턴 순서 |
-| `questionText` | `String` | X | 현재 턴의 질문 |
-| `answerText` | `String` | X | STT 결과 텍스트 |
-| `feedbackText`| `String` | X | 답변에 대한 AI 피드백 |
-| `followUpTurn`| `boolean` | X | AI가 꼬리질문을 생성했는지 여부 |
-| `nextTurn` | `NextQuestionResponse` | O | 다음 턴 정보. `finished`가 true이거나 꼬리질문이 없으면 null |
-
-#### Notes
-* 이 API는 AI 서버와 통신하므로 응답 시간이 길 수 있습니다.
-* `finished = true` 이면 면접이 종료된 것이므로 클라이언트는 종료 화면으로 이동해야 합니다.
-* `nextTurn`이 존재하면 해당 정보로 다음 턴을 진행합니다.
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 턴 없음
-* `409 CONFLICT` – 아직 미디어 파일이 업로드되지 않았거나 이미 분석된 턴일 경우
+| --- | --- | --- | --- |
+| finished | boolean | X | 면접 종료 여부 |
+| interviewId | Long | X | 면접 ID |
+| turnId | Long | X | 현재 턴 ID |
+| turnIndex | int | X | 턴 순서 |
+| questionText | String | X | 질문 텍스트 |
+| answerText | String | O | STT 결과 텍스트 |
+| feedbackText | String | O | 피드백 텍스트 |
+| followUpTurn | boolean | X | 꼬리질문 생성 여부 |
+| nextTurn | Object | O | 다음 턴 정보 |
 
 ---
 
-### 2.6 턴 영상 분석 시작
+### 2.6 영상 분석 업로드 (MediaPipe JSON)
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
+- Auth: Required
+- Content-Type: `application/json`
+- Description: MediaPipe 분석 결과(JSON)를 업로드하고 비동기 분석을 요청합니다. 요청 바디는 그대로 저장되며 AI 서버로 전달됩니다.
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/turns/{turnId}/analyze-video`
-* **Auth**: `Required`
-* **Description**: 업로드된 영상에 대한 분석 작업을 시작합니다. (비동기)
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
+| turnId | Long | O | 턴 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-* `turnId: Long` - 턴 ID
-
-#### Response Body (JSON)
+Request Body (JSON)
 ```json
 {
-    "status": 200,
-    "message": "비디오 분석 작업이 시작되었습니다.",
-    "data": {
-        "interviewId": 123,
-        "turnId": 456,
-        "jobId": 789,
-        "status": "IN_PROGRESS"
-    }
+  "interview_id": 101,
+  "turn_id": 1,
+  "summary": {
+    "duration": 45,
+    "eyeContactScore": 85,
+    "poseStabilityScore": 92,
+    "movementScore": 30,
+    "mainEmotion": "smile",
+    "emotionTop3": [
+      { "emotion": "smile", "percent": 60 },
+      { "emotion": "neutral", "percent": 30 },
+      { "emotion": "browDown", "percent": 10 }
+    ]
+  }
 }
 ```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interview_id | Long | X | 인터뷰 ID (옵션, 저장 및 AI 전달용) |
+| turn_id | Long | X | 턴 ID (옵션, 저장 및 AI 전달용) |
+| summary | Object | O | MediaPipe 요약 결과 |
+
+Response
+```json
+{
+  "status": 202,
+  "message": "VIDEO_ANALYSIS_ACCEPTED",
+  "data": {
+    "interviewId": 1,
+    "turnId": 10,
+    "status": "PROCESSING"
+  }
+}
+```
+
+Fields
+
 | 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `interviewId` | `Long` | X | 면접 ID |
-| `turnId` | `Long` | X | 턴 ID |
-| `jobId` | `Long` | X | 생성된 분석 작업 ID |
-| `status` | `String` | X | 작업 상태 (예: `IN_PROGRESS`) |
-
-#### Notes
-* 이 API는 비동기적으로 동작하며, 분석 작업 ID(`jobId`)를 즉시 반환합니다.
-* 클라이언트는 반환된 `jobId`를 사용하여 `GET /api/analysis-jobs/{jobId}`로 분석 진행 상태를 폴링해야 합니다.
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 턴 없음
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| turnId | Long | X | 턴 ID |
+| status | String | X | 처리 상태 (`PROCESSING`) |
 
 ---
 
-### 2.7 턴 분석 요청 (Legacy)
+### 2.7 영상 분석 결과 조회
+- Method: `GET`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
+- Auth: Required
+- Description: 영상 분석 결과를 조회합니다.
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/turns/{turnId}/analyze`
-* **Auth**: `Required`
-* **Description**: [하위 호환성용] 턴 분석을 요청합니다. 현재는 음성 분석으로 동작합니다.
+Path Variables
 
-#### Notes
-* 이 API는 `analyze-audio`와 동일하게 동작합니다. 향후 제거될 수 있으므로 `analyze-audio` 사용을 권장합니다.
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
+| turnId | Long | O | 턴 ID |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 턴 없음
-* `409 CONFLICT` – 아직 미디어 파일이 업로드되지 않았거나 이미 분석된 턴일 경우
+Response (Processing)
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "status": "PROCESSING"
+  }
+}
+```
+
+Response (Done)
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "status": "DONE",
+    "totalScore": 88,
+    "feedbackTitle": "자신감 넘치는 미소가 돋보이는 지원자",
+    "detailedFeedback": [
+      "시선 처리가 85점으로 매우 안정적이며, 면접관과 아이컨택이 잘 되고 있습니다.",
+      "자세가 흐트러짐 없이 바르며 불필요한 움직임이 적어 신뢰감을 줍니다.",
+      "전반적으로 미소를 띠고 있어 긍정적인 인상을 주지만, 가끔 미간을 찌푸리는 습관은 주의가 필요합니다."
+    ],
+    "coachingMessage": "지금처럼 밝은 표정을 유지하되, 답변을 고민할 때 무의식적으로 찡그리는 표정만 조금 더 신경 써주세요!"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| status | String | X | `PROCESSING`, `DONE`, `FAILED` |
+| totalScore | Integer | O | 총점 |
+| feedbackTitle | String | O | 피드백 제목 |
+| detailedFeedback | List | O | 상세 피드백 목록 |
+| coachingMessage | String | O | 코칭 메시지 |
+
+---
+
+### 2.8 턴 영상 분석 시작 (Legacy)
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/analyze-video`
+- Auth: Required
+- Description: 기존 비디오 분석 시작 API (현재는 사용 중지)
+
+Response
+- `400 BAD_REQUEST` (새 `video-analysis` API 사용 필요)
+
+---
+
+### 2.9 턴 분석 요청 (Legacy)
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/turns/{turnId}/analyze`
+- Auth: Required
+- Description: 기존 analyze API (현재는 음성 분석으로 위임)
+
+Response
+- `analyze-audio`와 동일
+- 메시지: `오디오 분석이 완료되었습니다. (기존 analyze API는 향후 제거 예정)`
 
 ---
 
 ## 3. 조회 (Query)
 
 ### 3.1 인터뷰 턴 목록 조회
+- Method: `GET`
+- URL: `/api/interviews/{interviewId}/turns`
+- Auth: Required
+- Description: 면접 턴 목록 조회
 
-* **Method**: `GET`
-* **URL**: `/api/interviews/{interviewId}/turns`
-* **Auth**: `Required`
-* **Description**: 특정 면접에 속한 모든 턴의 목록과 요약 정보를 조회합니다. (결과 피드백 화면용)
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
@@ -627,339 +681,585 @@
         "questionText": "JVM의 구조에 대해 설명해주세요.",
         "answerText": "제가 알기로 JVM은...",
         "feedbackText": "답변이 다소 짧습니다...",
-        "analysisStatus": "COMPLETED",
-        "audioKey": "interview/123/audio/1_456.webm",
-        "videoKey": null
+        "sttScore": 85,
+        "analysisStatus": "DONE",
+        "audioKey": "https://s3.../presigned-audio-url",
+        "videoKey": "https://s3.../presigned-video-url"
       }
     ]
   }
 }
 ```
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 없음
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| status | String | X | `IN_PROGRESS`, `FINISHED`, `CANCELLED` |
+| targetQuestionCount | int | X | 목표 질문 수 |
+| askedCount | int | X | 현재 질문 수 |
+| turns | List | X | 턴 목록 |
+
+Turn Item Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| turnId | Long | X | 턴 ID |
+| turnIndex | int | X | 턴 순서 |
+| followUp | boolean | X | 꼬리질문 여부 |
+| parentTurnId | Long | O | 부모 턴 ID |
+| questionText | String | X | 질문 텍스트 |
+| answerText | String | O | STT 결과 텍스트 |
+| feedbackText | String | O | 피드백 텍스트 |
+| sttScore | Integer | O | STT 점수 |
+| analysisStatus | String | X | `PENDING`, `RUNNING`, `DONE`, `FAILED` |
+| audioKey | String | O | Presigned URL (키 이름 유지) |
+| videoKey | String | O | Presigned URL (키 이름 유지) |
 
 ---
 
-### 3.2 총괄 리포트 생성
+## 4. 리포트 (Report)
 
-* **Method**: `POST`
-* **URL**: `/api/interviews/{interviewId}/report/generate`
-* **Auth**: `Required`
-* **Description**: 종료된 면접에 대한 총괄 리포트 생성을 요청합니다.
+### 4.1 총괄 리포트 생성
+- Method: `POST`
+- URL: `/api/interviews/{interviewId}/report/generate`
+- Auth: Required
+- Description: 총괄 리포트 생성
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+Path Variables
 
-#### Path Variables
-* `interviewId: Long` - 면접 ID
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
 
-#### Response Body (JSON)
-* 생성된 `ReportResponse`를 즉시 반환합니다. (아래 3.3 API 참고)
-
-#### Notes
-* 이 API는 AI 서버와 통신하여 리포트를 생성하므로 응답 시간이 길 수 있습니다.
-* 이미 생성된 리포트가 있다면 다시 생성하지 않고 기존 리포트를 반환할 수 있습니다.
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 없음
-* `409 CONFLICT` – 면접이 아직 종료되지 않았을 경우
-
----
-
-### 3.3 총괄 리포트 조회
-
-* **Method**: `GET`
-* **URL**: `/api/interviews/{interviewId}/report`
-* **Auth**: `Required`
-* **Description**: 생성된 총괄 리포트 정보를 조회합니다.
-
-#### Headers
-* `Authorization: Bearer <accessToken>`
-
-#### Path Variables
-* `interviewId: Long` - 면접 ID
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
-  "message": "OK",
+  "message": "총괄 리포트를 생성했습니다.",
   "data": {
     "interviewId": 123,
-    "status": "COMPLETED",
+    "status": "DONE",
     "totalScore": 85,
-    "totalFeedback": "전반적으로 CS 지식은 훌륭하지만, 답변을 좀 더 구조화하는 연습이 필요합니다...",
-    "summaryJson": "{ \"keyword_scores\": { ... } }",
+    "totalFeedback": "전반적으로 CS 지식은 훌륭하지만...",
+    "summaryJson": "{ ... }",
     "fullVideoKey": null,
-    "fullAudioKey": "interview/123/report/full_audio.mp3"
+    "fullAudioKey": "interviews/123/report/full_audio.mp3"
   }
 }
 ```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `interviewId`| `Long` | X | 면접 ID |
-| `status` | `String` | X | 리포트 상태 (`NOT_GENERATED`, `IN_PROGRESS`, `COMPLETED`, `FAILED`) |
-| `totalScore` | `int` | X | 총점 |
-| `totalFeedback`| `String`| X | 총평 |
-| `summaryJson` | `String`| O | 요약 데이터 (JSON 형식의 문자열) |
-| `fullVideoKey`| `String`| O | 전체 영상 S3 키 |
-| `fullAudioKey`| `String`| O | 전체 음성 S3 키 |
 
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `403 FORBIDDEN` – 권한 없음
-* `404 NOT_FOUND` – 면접 또는 리포트가 없음 (`NOT_GENERATED` 상태일 때)
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| status | String | X | `PENDING`, `RUNNING`, `DONE`, `FAILED` |
+| totalScore | int | X | 총점 |
+| totalFeedback | String | X | 총평 |
+| summaryJson | String | O | 요약 JSON 문자열 |
+| fullVideoKey | String | O | S3 객체 키 |
+| fullAudioKey | String | O | S3 객체 키 |
 
 ---
 
-### 3.4 분석 작업 상태 조회
+### 4.2 총괄 리포트 조회
+- Method: `GET`
+- URL: `/api/interviews/{interviewId}/report`
+- Auth: Required
+- Description: 총괄 리포트 조회
 
-* **Method**: `GET`
-* **URL**: `/api/analysis-jobs/{jobId}`
-* **Auth**: `Required`
-* **Description**: 비동기 분석 작업의 진행 상태를 조회합니다.
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | O | 면접 ID |
 
-#### Path Variables
-* `jobId: Long` - `analyze-video` 등에서 반환받은 작업 ID
-
-#### Response Body (JSON)
-```json
-{
-    "status": 200,
-    "message": "OK",
-    "data": {
-        "jobId": 789,
-        "type": "VIDEO_ANALYSIS",
-        "status": "DONE",
-        "resultJson": "{...}",
-        "score": 90,
-        "errorMessage": null
-    }
-}
-```
-| 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `jobId` | `Long` | X | 작업 ID |
-| `type` | `String` | X | 작업 유형 (예: `VIDEO_ANALYSIS`) |
-| `status` | `String` | X | 작업 상태 (예: `IN_PROGRESS`, `DONE`, `FAILED`) |
-| `resultJson` | `String` | O | 작업 완료 시 결과 데이터 (JSON 문자열) |
-| `score` | `Integer` | O | 작업 완료 시 산출된 점수 |
-| `errorMessage` | `String` | O | 작업 실패 시 에러 메시지 |
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `404 NOT_FOUND` – 해당 ID의 작업을 찾을 수 없음
+Response
+- `report/generate`와 동일한 `ReportResponse`
 
 ---
 
-## 4. 스토리지 (Storage)
+## 5. 분석 작업 (Analysis Jobs)
 
-### 4.1 Presigned Download URL 발급
+### 5.1 분석 작업 상태 조회
+- Method: `GET`
+- URL: `/api/analysis-jobs/{jobId}`
+- Auth: Required
+- Description: 비동기 분석 작업 상태 조회
 
-* **Method**: `POST`
-* **URL**: `/api/storage/test/presign-download`
-* **Auth**: `Required`
-* **Description**: S3 객체 키에 대한 다운로드용 Presigned URL을 발급합니다.
+Path Variables
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: application/json`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| jobId | Long | O | 작업 ID |
 
-#### Request Body (JSON)
-```json
-{
-  "key": "interview/123/audio/1_456.webm"
-}
-```
-| 필드명 | 타입 | 필수 | 설명 |
-| --- | -- | -- | -- |
-| `key` | `String` | O | 다운로드할 S3 객체 키 |
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
   "message": "OK",
   "data": {
-    "key": "interview/123/audio/1_456.webm",
+    "jobId": 789,
+    "type": "VIDEO_ANALYSIS",
+    "status": "DONE",
+    "resultJson": "{...}",
+    "score": 90,
+    "errorMessage": null
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| jobId | Long | X | 작업 ID |
+| type | String | X | 작업 유형 |
+| status | String | X | 작업 상태 |
+| resultJson | String | O | 결과 JSON |
+| score | Integer | O | 점수 |
+| errorMessage | String | O | 오류 메시지 |
+
+---
+
+## 6. 스토리지 (Storage)
+
+### 6.1 Presigned Download URL 발급
+- Method: `POST`
+- URL: `/api/storage/test/presign-download`
+- Auth: Required
+- Description: S3 객체 키로 Presigned URL 발급
+
+Request Body (JSON)
+```json
+{
+  "key": "interviews/123/turn-1/audio-xxxx.webm"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| key | String | O | S3 객체 키 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "key": "interviews/123/turn-1/audio-xxxx.webm",
     "url": "https://s3.ap-northeast-2.amazonaws.com/...",
     "expiresInSeconds": 3600
   }
 }
 ```
+
+Fields
+
 | 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `key` | `String` | X | 요청한 S3 객체 키 |
-| `url` | `String` | X | 서명된 URL |
-| `expiresInSeconds`| `long` | X | URL 만료 시간(초) |
-
-#### Notes
-* 발급된 URL은 `expiresInSeconds` 이후 만료되므로 영구적으로 저장하여 사용하면 안 됩니다.
-* **[주의]** 현재 API 경로가 `/api/storage/test`로 되어 있으나, 테스트 전용이 아닌 핵심 기능입니다.
-
-#### Error Cases
-* `401 UNAUTHORIZED` – 인증 실패
-* `404 NOT_FOUND` – 해당 키의 S3 객체를 찾을 수 없을 경우
+| --- | --- | --- | --- |
+| key | String | X | S3 객체 키 |
+| url | String | X | Presigned URL |
+| expiresInSeconds | long | X | 만료 시간(초) |
 
 ---
 
-## 5. 학습 (Learning)
+### 6.2 [TEST ONLY] S3 음성 파일 직접 업로드
+- Method: `POST`
+- URL: `/api/storage/test/upload-audio`
+- Auth: Required
+- Description: 음성 파일 업로드 테스트
 
-### 5.1 질문 목록 조회
+Query Parameters
 
-* **Method**: `GET`
-* **URL**: `/learning/questions`
-* **Auth**: `None`
-* **Description**: 학습용 질문 목록을 페이지 단위로 조회합니다.
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | long | O | 면접 ID |
+| turnIndex | int | O | 턴 인덱스 |
 
-#### Query Parameters
-* `categoryId: Long` (Optional) - 특정 카테고리의 질문만 조회
-* `page: int` (Optional, default: 0) - 페이지 번호
-* `size: int` (Optional, default: 20) - 페이지 당 항목 수
+Request (multipart/form-data)
 
-#### Response Body (JSON)
-* **주의**: 이 API는 `GlobalApiResponse`로 래핑되지 않고 직접 `PageResponse` 객체를 반환합니다.
-```json
-{
-    "items": [
-        {
-            "questionId": 1,
-            "title": "JVM의 구조에 대해 설명해주세요.",
-            "difficulty": 3,
-            "parentIId": null
-        }
-    ],
-    "page": 0,
-    "size": 20,
-    "totalElements": 100,
-    "totalPages": 5
-}
-```
-| 필드명 | 타입 | 설명 |
-| --- | -- | -- |
-| `items` | `List<QuestionListItemResponse>` | 질문 목록 |
-| `page` | `int` | 현재 페이지 번호 |
-| `size` | `int` | 페이지 크기 |
-| `totalElements` | `long` | 전체 항목 수 |
-| `totalPages` | `int` | 전체 페이지 수 |
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| audioFile | File | O | 음성 파일 |
 
----
-
-### 5.2 질문 상세 조회
-
-* **Method**: `GET`
-* **URL**: `/learning/questions/{questionId}`
-* **Auth**: `None`
-* **Description**: 특정 학습용 질문의 상세 내용을 조회합니다.
-
-#### Path Variables
-* `questionId: Long` - 질문 ID
-
-#### Response Body (JSON)
-* **주의**: 이 API는 `GlobalApiResponse`로 래핑되지 않고 직접 `QuestionDetailResponse` 객체를 반환합니다.
-```json
-{
-    "questionId": 1,
-    "difficulty": 3,
-    "parentId": null,
-    "content": "JVM의 메모리 구조와 실행 과정에 대해 상세히 설명해주세요.",
-    "modelAnswer": "JVM은 크게 클래스 로더, 실행 엔진, 메모리 영역(Runtime Data Areas)으로 구성됩니다..."
-}
-```
-| 필드명 | 타입 | 설명 |
-| --- | -- | -- |
-| `questionId` | `Long` | 질문 ID |
-| `difficulty` | `int` | 난이도 |
-| `parentId` | `Long` | 부모 질문 ID (꼬리 질문일 경우) |
-| `content` | `String` | 질문 내용 (HTML 또는 Markdown) |
-| `modelAnswer` | `String` | 모범 답안 |
-
----
-
-## 6. 테스트 전용 (Test Only)
-
-> **주의**: 이 API들은 개발 및 테스트 목적으로만 사용되어야 합니다.
-
-### 6.1 [TEST ONLY] S3 음성 파일 직접 업로드
-
-* **Method**: `POST`
-* **URL**: `/api/storage/test/upload-audio`
-* **Auth**: `Required`
-* **Description**: 음성 파일을 S3에 직접 업로드 테스트
-
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: multipart/form-data`
-
-#### Query Parameters
-* `interviewId: long`
-* `turnIndex: int`
-
-#### Request (multipart)
-| 파트명 | 타입 | 설명 |
-| --- | -- | -- |
-| `audioFile` | `File` | 업로드할 음성 파일 |
-
-#### Response Body (JSON)
+Response
 ```json
 {
   "status": 200,
   "message": "OK",
   "data": {
-    "key": "interview/123/audio/1_456.webm",
+    "key": "interviews/123/turn-1/audio-xxxx.webm",
     "size": 123456,
     "contentType": "audio/webm"
   }
 }
 ```
+
+Fields
+
 | 필드명 | 타입 | nullable | 설명 |
-| --- | -- | -------- | -- |
-| `key` | `String` | X | S3에 저장된 객체 키 |
-| `size` | `long` | X | 파일 크기 (bytes) |
-| `contentType` | `String` | X | 파일의 MIME 타입 |
+| --- | --- | --- | --- |
+| key | String | X | S3 객체 키 |
+| size | long | X | 파일 크기 |
+| contentType | String | X | MIME 타입 |
 
 ---
 
-### 6.2 [TEST ONLY] S3 영상 파일 직접 업로드
+### 6.3 [TEST ONLY] S3 영상 파일 직접 업로드
+- Method: `POST`
+- URL: `/api/storage/test/upload-video`
+- Auth: Required
+- Description: 영상 파일 업로드 테스트
 
-* **Method**: `POST`
-* **URL**: `/api/storage/test/upload-video`
-* **Auth**: `Required`
-* **Description**: 영상 파일을 S3에 직접 업로드 테스트
+Query Parameters
 
-#### Headers
-* `Authorization: Bearer <accessToken>`
-* `Content-Type: multipart/form-data`
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewId | long | O | 면접 ID |
+| turnIndex | int | O | 턴 인덱스 |
 
-#### Query Parameters
-* `interviewId: long`
-* `turnIndex: int`
+Request (multipart/form-data)
 
-#### Request (multipart)
-| 파트명 | 타입 | 설명 |
-| --- | -- | -- |
-| `videoFile` | `File` | 업로드할 영상 파일 |
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| videoFile | File | O | 영상 파일 |
 
-#### Response Body (JSON)
-* `upload-audio` 테스트 API와 응답 동일
+Response
+- `upload-audio`와 동일
 
 ---
 
-### 6.3 [TEST ONLY] 일반 테스트 API들
+## 7. 학습 (Learning)
 
-* **Method**: `GET`, `POST`, `DELETE`
-* **URL**: `/api/test/**`
-* **Auth**: `Required`
-* **Description**: 다양한 응답 케이스 및 오류 처리를 테스트하기 위한 API들.
+### 7.1 질문 목록 조회
+- Method: `GET`
+- URL: `/learning/questions`
+- Auth: None
+- Description: 질문 목록 페이지 조회
 
-#### Notes
-* 이 API들은 `TestController`에 정의되어 있으며, 개발 및 테스트 환경에서만 사용해야 합니다.
-* 구체적인 Request/Response는 `TestController.java` 코드를 직접 참조하십시오.
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| categoryId | Long | X | 카테고리 ID |
+| page | int | X | 페이지 (default: 0) |
+| size | int | X | 페이지 크기 (default: 20) |
+
+Response (JSON)
+```json
+{
+  "items": [
+    {
+      "questionId": 1,
+      "title": "JVM의 구조에 대해 설명해주세요.",
+      "difficulty": 3,
+      "parentId": null
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 100,
+  "totalPages": 5
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| items | List | X | 질문 목록 |
+| page | int | X | 현재 페이지 |
+| size | int | X | 페이지 크기 |
+| totalElements | long | X | 전체 개수 |
+| totalPages | int | X | 총 페이지 |
+
+Question Item Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| title | String | X | 질문 제목 |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+
+---
+
+### 7.2 질문 상세 조회
+- Method: `GET`
+- URL: `/learning/questions/{questionId}`
+- Auth: None
+- Description: 질문 상세 조회
+
+Path Variables
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | O | 질문 ID |
+
+Response (JSON)
+```json
+{
+  "questionId": 1,
+  "difficulty": 3,
+  "parentId": null,
+  "content": "JVM의 메모리 구조와 실행 과정에 대해 상세히 설명해주세요.",
+  "modelAnswer": "JVM은 크게 클래스 로더..."
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+| content | String | X | 질문 내용 |
+| modelAnswer | String | X | 모범 답안 |
+
+---
+
+## 8. 테스트 전용 (Test Only)
+
+### 8.1 테스트 API
+- Method: `GET`, `POST`, `DELETE`
+- URL: `/api/test/**`
+- Auth: Required
+- Description: 테스트용 엔드포인트
+
+Response
+- `GlobalApiResponse` 형태 (상세는 `TestController` 참고)
+
+---
+
+## 9. 사용자 (Users)
+
+### 9.1 내 정보 조회
+- Method: `GET`
+- URL: `/users/me`
+- Auth: Required
+- Description: 내 프로필 정보 조회
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "userId": 1,
+    "email": "test@example.com",
+    "nickname": "테스트유저",
+    "jobTitle": "BACKEND",
+    "bio": "안녕하세요",
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "createdAt": "2026-01-27T08:56:00",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| userId | Long | X | 사용자 ID |
+| email | String | X | 이메일 |
+| nickname | String | X | 닉네임 |
+| jobTitle | String | O | 직무 |
+| bio | String | O | 자기소개 |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| createdAt | LocalDateTime | X | 생성 시각 |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.2 내 프로필 수정
+- Method: `PATCH`
+- URL: `/users/me`
+- Auth: Required
+- Description: 닉네임/직무/소개 수정 (필드별 부분 업데이트)
+
+Request Body (JSON)
+```json
+{
+  "nickname": "새닉네임",
+  "jobTitle": "FRONTEND",
+  "bio": "자기소개"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | X | 닉네임 (2~20자) |
+| jobTitle | String | X | 직무 (Enum 문자열) |
+| bio | String | X | 자기소개 (최대 100자) |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "userId": 1,
+    "email": "test@example.com",
+    "nickname": "새닉네임",
+    "jobTitle": "FRONTEND",
+    "bio": "자기소개",
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| userId | Long | X | 사용자 ID |
+| email | String | X | 이메일 |
+| nickname | String | X | 닉네임 |
+| jobTitle | String | O | 직무 |
+| bio | String | O | 자기소개 |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.3 닉네임 중복 체크 (마이페이지)
+- Method: `GET`
+- URL: `/users/me/nickname-available`
+- Auth: Required
+- Description: 로그인 사용자 기준으로 닉네임 사용 가능 여부 확인 (현재 닉네임은 사용 가능으로 처리)
+
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | O | 확인할 닉네임 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "available": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| available | boolean | X | 사용 가능 여부 |
+
+---
+
+### 9.4 프로필 이미지 업로드
+- Method: `POST`
+- URL: `/users/me/profile-image`
+- Auth: Required
+- Description: 프로필 이미지 업로드 (PNG/JPEG, 최대 5MB)
+- Content-Type: `multipart/form-data`
+
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| file | File | O | 이미지 파일 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.5 프로필 이미지 삭제
+- Method: `DELETE`
+- URL: `/users/me/profile-image`
+- Auth: Required
+- Description: 프로필 이미지 제거 (URL null)
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "profileImageUrl": null,
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.6 비밀번호 변경
+- Method: `PATCH`
+- URL: `/users/me/password`
+- Auth: Required
+- Description: 비밀번호 변경
+
+Request Body (JSON)
+```json
+{
+  "currentPassword": "oldPass123!",
+  "newPassword": "newPass123!",
+  "confirmPassword": "newPass123!"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| currentPassword | String | O | 현재 비밀번호 |
+| newPassword | String | O | 새 비밀번호 |
+| confirmPassword | String | O | 새 비밀번호 확인 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "success": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| success | boolean | X | 변경 성공 여부 |
