@@ -342,7 +342,7 @@ const EnvironmentCheck: React.FC = () => {
         targetQuestionCount: targetQuestionCount,
       });
 
-      const newInterviewId = response.data.interviewId;
+      const newInterviewId = response.interviewId; // API 응답 구조에 맞춰 수정
       if (!newInterviewId) {
         throw new Error('API 응답에서 interviewId를 받지 못했습니다.');
       }

@@ -154,7 +154,7 @@ const InterviewReport: React.FC = () => {
     console.log("Saving report with title:", title, "for interviewId:", interviewId);
 
     try {
-      await interviewService.generateReport(Number(interviewId));
+    await interviewService.generateReport(Number(interviewId), { title: title }); // title을 요청 본문에 포함하여 전송
       alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
       setIsSaveModalOpen(false);
       navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동

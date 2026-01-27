@@ -11,9 +11,11 @@ const axiosInstance = axios.create({
 // 요청 인터셉터: 로컬 스토리지의 토큰 자동 주입
 axiosInstance.interceptors.request.use(
   (config) => {
-    let token = localStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
+    const isAuthRoute = config.url?.startsWith('/auth/');
 
-    if (token && config.headers) {
+    // Only attach the token if it exists and the request is not for a public auth route
+    if (token && config.headers && !isAuthRoute) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
