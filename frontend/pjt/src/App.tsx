@@ -75,6 +75,7 @@ const App: React.FC = () => {
           {/* 통합 인증 라우트 */}
           <Route path="/login" element={<AuthPage />} />
           <Route path="/signup" element={<AuthPage />} />
+          <Route path="/password-reset" element={<AuthPage />} />
           <Route path="/auth/:provider/callback" element={<SocialLoginCallback />} />
 		  
 		            {/* 보호된 라우트 */}
