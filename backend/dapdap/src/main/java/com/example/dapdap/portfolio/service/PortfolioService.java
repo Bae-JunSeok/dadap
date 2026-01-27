@@ -1,6 +1,7 @@
 package com.example.dapdap.portfolio.service;
 
 import com.example.dapdap.portfolio.dto.AiAnalysisResponse;
+import com.example.dapdap.portfolio.dto.PortfolioQuestionResponse;
 import com.example.dapdap.portfolio.entity.Portfolio;
 import com.example.dapdap.portfolio.entity.PortfolioQuestion;
 import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
@@ -21,7 +22,9 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -152,5 +155,22 @@ public class PortfolioService {
                 saveQuestionRecursive(tailDto, question, portfolio, depth + 1);
             }
         }
+    }
+
+    /**
+     *  포트폴리오 질문 목록 조회
+     * - 해당 포트폴리오의 메인 질문(Depth 0)을 조회하면 자식 질문들은 DTO 변환 시 재귀적으로 딸려옵니다.
+     */
+    @Transactional(readOnly = true)
+    public List<PortfolioQuestionResponse> getPortfolioQuestions(Long portfolioId) {
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오가 없습니다. id=" + portfolioId));
+
+        // 포트폴리오에 연결된 질문 중 최상위(Depth 0 또는 Parent Null) 질문만 가져옴
+        // PortfolioQuestion 엔티티의 children 필드를 통해 하위 질문들이 자동으로 조회됨 (Lazy Loading)
+        return portfolio.getQuestions().stream()
+                .filter(q -> q.getParent() == null) // 메인 질문만 필터링
+                .map(PortfolioQuestionResponse::from)
+                .collect(Collectors.toList());
     }
 }

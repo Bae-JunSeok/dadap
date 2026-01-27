@@ -1,5 +1,6 @@
 package com.example.dapdap.portfolio.controller;
 
+import com.example.dapdap.portfolio.dto.PortfolioQuestionResponse;
 import com.example.dapdap.portfolio.service.PortfolioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -18,22 +20,33 @@ public class PortfolioController {
 
     /**
      * [POST] 포트폴리오 업로드 및 AI 분석 요청
-     * - 파일 업로드 -> S3 저장 -> AI 분석 -> DB 저장까지 한 번에 처리 (동기)
      */
     @PostMapping
     public ResponseEntity<?> uploadAndAnalyze(
             @RequestPart("file") MultipartFile file,
-            @RequestPart("userId") String userIdStr // FormData로 오면 String일 수 있음 -> Long 변환
+            @RequestPart("userId") String userIdStr
     ) {
         Long userId = Long.parseLong(userIdStr);
-
-        // 서비스 호출 (업로드 + 분석)
         Long portfolioId = portfolioService.uploadAndAnalyze(file, userId);
 
-        // 결과 반환 (생성된 ID)
         Map<String, Object> response = new HashMap<>();
         response.put("message", "분석이 완료되었습니다.");
         response.put("portfolioId", portfolioId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * [GET] 포트폴리오 질문 목록 조회
+     */
+    @GetMapping("/{portfolioId}/questions")
+    public ResponseEntity<Map<String, Object>> getPortfolioQuestions(@PathVariable Long portfolioId) {
+        List<PortfolioQuestionResponse> questions = portfolioService.getPortfolioQuestions(portfolioId);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("portfolioId", portfolioId);
+        response.put("count", questions.size()); // 메인 질문 개수
+        response.put("questions", questions);
 
         return ResponseEntity.ok(response);
     }
