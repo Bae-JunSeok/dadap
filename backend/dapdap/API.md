@@ -510,7 +510,7 @@ Fields
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
 - Auth: Required
 - Content-Type: `application/json`
-- Description: MediaPipe 분석 결과(JSON)를 업로드하고 비동기 분석을 요청합니다.
+- Description: MediaPipe 분석 결과(JSON)를 업로드하고 비동기 분석을 요청합니다. 요청 바디는 그대로 저장되며 AI 서버로 전달됩니다.
 
 Path Variables
 
@@ -522,11 +522,13 @@ Path Variables
 Request Body (JSON)
 ```json
 {
+  "interview_id": 101,
+  "turn_id": 1,
   "summary": {
-    "duration": 15,
+    "duration": 45,
     "eyeContactScore": 85,
     "poseStabilityScore": 92,
-    "movementScore": 45,
+    "movementScore": 30,
     "mainEmotion": "smile",
     "emotionTop3": [
       { "emotion": "smile", "percent": 60 },
@@ -541,6 +543,8 @@ Fields
 
 | 필드명 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
+| interview_id | Long | X | 인터뷰 ID (옵션, 저장 및 AI 전달용) |
+| turn_id | Long | X | 턴 ID (옵션, 저장 및 AI 전달용) |
 | summary | Object | O | MediaPipe 요약 결과 |
 
 Response
@@ -1035,7 +1039,100 @@ Response
 
 ## 9. 사용자 (Users)
 
-### 9.1 닉네임 중복 체크 (마이페이지)
+### 9.1 내 정보 조회
+- Method: `GET`
+- URL: `/users/me`
+- Auth: Required
+- Description: 내 프로필 정보 조회
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "userId": 1,
+    "email": "test@example.com",
+    "nickname": "테스트유저",
+    "jobTitle": "BACKEND",
+    "bio": "안녕하세요",
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "createdAt": "2026-01-27T08:56:00",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| userId | Long | X | 사용자 ID |
+| email | String | X | 이메일 |
+| nickname | String | X | 닉네임 |
+| jobTitle | String | O | 직무 |
+| bio | String | O | 자기소개 |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| createdAt | LocalDateTime | X | 생성 시각 |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.2 내 프로필 수정
+- Method: `PATCH`
+- URL: `/users/me`
+- Auth: Required
+- Description: 닉네임/직무/소개 수정 (필드별 부분 업데이트)
+
+Request Body (JSON)
+```json
+{
+  "nickname": "새닉네임",
+  "jobTitle": "FRONTEND",
+  "bio": "자기소개"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | X | 닉네임 (2~20자) |
+| jobTitle | String | X | 직무 (Enum 문자열) |
+| bio | String | X | 자기소개 (최대 100자) |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "userId": 1,
+    "email": "test@example.com",
+    "nickname": "새닉네임",
+    "jobTitle": "FRONTEND",
+    "bio": "자기소개",
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| userId | Long | X | 사용자 ID |
+| email | String | X | 이메일 |
+| nickname | String | X | 닉네임 |
+| jobTitle | String | O | 직무 |
+| bio | String | O | 자기소개 |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.3 닉네임 중복 체크 (마이페이지)
 - Method: `GET`
 - URL: `/users/me/nickname-available`
 - Auth: Required
@@ -1063,3 +1160,106 @@ Fields
 | 필드명 | 타입 | nullable | 설명 |
 | --- | --- | --- | --- |
 | available | boolean | X | 사용 가능 여부 |
+
+---
+
+### 9.4 프로필 이미지 업로드
+- Method: `POST`
+- URL: `/users/me/profile-image`
+- Auth: Required
+- Description: 프로필 이미지 업로드 (PNG/JPEG, 최대 5MB)
+- Content-Type: `multipart/form-data`
+
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| file | File | O | 이미지 파일 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "profileImageUrl": "https://cdn.dapdap.com/...",
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.5 프로필 이미지 삭제
+- Method: `DELETE`
+- URL: `/users/me/profile-image`
+- Auth: Required
+- Description: 프로필 이미지 제거 (URL null)
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "profileImageUrl": null,
+    "updatedAt": "2026-01-27T08:56:00"
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| profileImageUrl | String | O | 프로필 이미지 URL |
+| updatedAt | LocalDateTime | X | 수정 시각 |
+
+---
+
+### 9.6 비밀번호 변경
+- Method: `PATCH`
+- URL: `/users/me/password`
+- Auth: Required
+- Description: 비밀번호 변경
+
+Request Body (JSON)
+```json
+{
+  "currentPassword": "oldPass123!",
+  "newPassword": "newPass123!",
+  "confirmPassword": "newPass123!"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| currentPassword | String | O | 현재 비밀번호 |
+| newPassword | String | O | 새 비밀번호 |
+| confirmPassword | String | O | 새 비밀번호 확인 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "success": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| success | boolean | X | 변경 성공 여부 |
