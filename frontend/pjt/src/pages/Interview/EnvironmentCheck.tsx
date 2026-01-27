@@ -76,6 +76,8 @@ const EnvironmentCheck: React.FC = () => {
 
   // 1. 초기화 및 감지 시작
   useEffect(() => {
+    let isMounted = true; // 마운트 상태 추적용 플래그
+
     // ★ 수정: 모든 면접 관련 상태를 초기화하여 새 면접이 깨끗한 상태에서 시작되도록 보장합니다.
     dispatch(resetInterview());      // interviewSlice 초기화
     dispatch(resetSession());         // interviewSessionSlice 초기화
@@ -97,6 +99,12 @@ const EnvironmentCheck: React.FC = () => {
           audio: true 
         });
         
+        // ★ 추가: 비동기 요청 완료 후 컴포넌트가 언마운트 상태라면 스트림을 즉시 닫고 중단
+        if (!isMounted) {
+          mediaStream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
         streamRef.current = mediaStream;
         if (videoRef.current) videoRef.current.srcObject = mediaStream;
 
@@ -104,6 +112,7 @@ const EnvironmentCheck: React.FC = () => {
         startMonitoringLoop(); 
 
       } catch (err) {
+        if (!isMounted) return; // 언마운트 상태면 에러 처리도 생략
         console.error("장치 접근 실패:", err);
         let message = "알 수 없는 오류로 장치에 접근할 수 없습니다. 브라우저 주소창의 카메라/마이크 아이콘을 확인해주세요.";
         if (err instanceof Error) {
@@ -122,7 +131,10 @@ const EnvironmentCheck: React.FC = () => {
     };
 
     initDevices();
-    return () => stopMedia();
+    return () => {
+      isMounted = false; // 클린업 시 플래그 false 설정
+      stopMedia();
+    };
   }, [dispatch]);
 
   // ★ [수정됨] 화면 이동 로직을 useEffect로 분리 (렌더링 충돌 해결)
@@ -516,39 +528,59 @@ const EnvironmentCheck: React.FC = () => {
                  <button 
                     disabled={!isAllReady || isCreatingSession}
                     onClick={handleStartInterview}
-                    className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 group
+                    className={`w-full py-5 rounded-2xl font-black text-lg transition-all duration-300 flex items-center justify-center gap-3 group relative overflow-hidden
                         ${isAllReady && !isCreatingSession
-                            ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_30px_rgba(37,99,235,0.4)] hover:scale-[1.02]' 
-                            : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                            ? 'text-white shadow-2xl hover:scale-[1.02] active:scale-[0.98]' 
+                            : 'bg-zinc-900 text-zinc-600 cursor-not-allowed border border-zinc-800'
                         }
                     `}
                  >
+                    {isAllReady && !isCreatingSession && (
+                        <div className={`absolute inset-0 bg-gradient-to-r ${mode === 'real' ? 'from-red-600 to-orange-600' : 'from-blue-600 to-indigo-600'} opacity-100 transition-opacity`} />
+                    )}
+                    
+                    <span className="relative z-10 flex items-center gap-2">
                     {isCreatingSession ? (
-                        <>세션 생성 중... <Loader2 className="w-5 h-5 animate-spin" /></>
+                        <>INITIALIZING... <Loader2 className="w-5 h-5 animate-spin" /></>
                     )
                     : isAllReady ? (
-                        <>면접 입장하기 <CheckCircle2 className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>
+                        <>START INTERVIEW <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>
                     ) : (
-                        <>준비가 완료되지 않았습니다 <Loader2 className="w-5 h-5 animate-spin" /></>
+                        <>WAITING FOR DEVICES...</>
                     )}
+                    </span>
                  </button>
             </div>
         </div>
       </div>
 
       {isTransitioning && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
-            <div className="relative">
-                <div className={`absolute inset-0 rounded-full animate-ping duration-1000 ${mode === 'real' ? 'bg-red-600/30' : 'bg-blue-500/30'}`} />
-                <div className={`relative flex items-center justify-center w-40 h-40 rounded-full border-4 bg-black shadow-[0_0_50px_rgba(0,0,0,0.5)] ${mode === 'real' ? 'border-red-600 shadow-red-600/50' : 'border-blue-500 shadow-blue-500/50'}`}>
-                    <span key={countdown} className="text-8xl font-black text-white animate-in zoom-in slide-in-from-bottom-5 duration-300">
-                        {countdown}
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black animate-in fade-in duration-700">
+            {/* Ambient Background */}
+            <div className={`absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] ${mode === 'real' ? 'from-red-900 via-black to-black' : 'from-blue-900 via-black to-black'}`} />
+            
+            <div className="relative z-10 flex flex-col items-center">
+                <div className="relative">
+                    {/* Ring Animation */}
+                    <svg className="w-64 h-64 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90">
+                        <circle cx="128" cy="128" r="120" stroke="currentColor" strokeWidth="2" fill="none" className="text-zinc-900" />
+                        <circle cx="128" cy="128" r="120" stroke="currentColor" strokeWidth="4" fill="none" 
+                            className={`${mode === 'real' ? 'text-red-600 drop-shadow-[0_0_15px_rgba(220,38,38,0.5)]' : 'text-blue-600 drop-shadow-[0_0_15px_rgba(37,99,235,0.5)]'} transition-all duration-1000 ease-linear`}
+                            strokeDasharray="754"
+                            strokeDashoffset={754 - (754 * (3 - countdown) / 3)}
+                            strokeLinecap="round"
+                        />
+                    </svg>
+                    
+                    <span className="relative text-8xl font-black text-white tabular-nums tracking-tighter flex items-center justify-center w-64 h-64">
+                        {countdown > 0 ? countdown : "GO"}
                     </span>
                 </div>
+
+                <h2 className={`mt-12 text-sm font-bold tracking-[0.5em] uppercase animate-pulse ${mode === 'real' ? 'text-red-500' : 'text-blue-500'}`}>
+                    {mode === 'real' ? 'Initializing Real Mode...' : 'Loading Practice Environment...'}
+                </h2>
             </div>
-            <h2 className={`mt-12 text-2xl font-bold tracking-[0.2em] animate-pulse ${mode === 'real' ? 'text-red-200' : 'text-blue-200'}`}>
-                {mode === 'real' ? 'ENTERING REAL INTERVIEW...' : 'ENTERING PRACTICE ROOM...'}
-            </h2>
         </div>
       )}
     </div>
@@ -563,28 +595,31 @@ const CheckRow = ({ label, status, subText }: { label: string, status: CheckStat
   
     return (
       <div className={`
-        flex items-center justify-between p-4 rounded-xl border transition-all duration-500
-        ${isSuccess ? 'bg-green-500/10 border-green-500/30' : 'bg-zinc-900/50 border-zinc-800'}
-        ${isError ? 'bg-red-500/10 border-red-500/30' : ''}
+        relative overflow-hidden
+        flex items-center justify-between p-5 rounded-2xl border transition-all duration-500 group
+        ${isSuccess ? 'bg-zinc-900/80 border-green-500/20' : 'bg-zinc-900/50 border-white/5'}
+        ${isError ? 'bg-red-900/10 border-red-500/20' : ''}
       `}>
-        <div className="flex flex-col">
+        {/* Success Glow Background */}
+        {isSuccess && <div className="absolute inset-0 bg-green-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />}
+        
+        <div className="relative z-10 flex flex-col">
             <div className="flex items-center gap-3">
-                <span className={`text-base font-bold ${isSuccess ? 'text-green-400' : 'text-zinc-300'}`}>
+                <span className={`text-sm font-bold tracking-wide ${isSuccess ? 'text-white' : 'text-zinc-400'}`}>
                     {label}
                 </span>
-                {isError && <span className="text-xs text-red-400 font-medium">실패</span>}
             </div>
             {subText && (
-                <span className={`text-xs mt-1 ${isSuccess ? 'text-green-500/70' : 'text-zinc-500'}`}>
+                <span className={`text-[10px] mt-1.5 font-medium tracking-wider uppercase ${isSuccess ? 'text-green-400' : 'text-zinc-600'}`}>
                     {subText}
                 </span>
             )}
         </div>
   
         <div className={`
-            flex items-center justify-center w-7 h-7 rounded-full transition-all
-            ${isSuccess ? 'bg-green-500 text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-zinc-800'}
-            ${isError ? 'bg-red-500 text-white' : ''}
+            relative z-10 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-500
+            ${isSuccess ? 'bg-green-500 text-black scale-110 shadow-[0_0_15px_rgba(34,197,94,0.5)]' : 'bg-zinc-800 text-zinc-600'}
+            ${isError ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)]' : ''}
         `}>
             {isSuccess && <CheckCircle2 className="w-4 h-4" />}
             {isError && <X className="w-4 h-4" />}
