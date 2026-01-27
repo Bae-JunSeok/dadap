@@ -8,12 +8,29 @@ import { motion } from 'framer-motion';
 import { authService } from '../api/services/authService';
 import { setLoginSuccess } from '../redux/slices/authSlice';
 
+// ★ 1. AlertModal 임포트
+import AlertModal from '../components/Common/AlertModal';
+
 export function AuthPage() {
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // useAuthForm 로직을 내부로 이동하여 커스텀 (비밀번호 길이 제한 제거)
+  // ★ 2. 모달 상태 관리 추가
+  const [alertState, setAlertState] = useState({
+    isOpen: false,
+    title: '',
+    description: '',
+    type: 'success' as 'success' | 'error' | 'info',
+    onOk: () => {} // 확인 버튼 클릭 시 실행할 콜백
+  });
+
+  // 모달 닫기 핸들러
+  const closeAlert = () => {
+    setAlertState(prev => ({ ...prev, isOpen: false }));
+    if (alertState.onOk) alertState.onOk();
+  };
+
   const [values, setValues] = useState({
     email: '',
     password: '',
@@ -51,7 +68,6 @@ export function AuthPage() {
       newErrors.password = '비밀번호를 입력해주세요.';
       isValid = false;
     }
-    // 비밀번호 길이 제한(8자리) 제거됨
 
     if (!isLoginMode) {
       if (values.password !== values.confirmPassword) {
@@ -87,7 +103,6 @@ export function AuthPage() {
         const response = await authService.login(payload);
         const userData = response.data;
         
-        // 로컬 스토리지 저장
         localStorage.setItem('accessToken', userData.accessToken);
         localStorage.setItem('userInfo', JSON.stringify({ 
           userId: userData.userId,
@@ -96,7 +111,6 @@ export function AuthPage() {
           email: userData.email 
         }));
 
-        // 통합된 authSlice의 setLoginSuccess 하나만 디스패치
         dispatch(setLoginSuccess({ 
           accessToken: userData.accessToken, 
           refreshToken: '', 
@@ -110,8 +124,17 @@ export function AuthPage() {
       } else {
         const payload = { email: values.email, password: values.password, nickname: values.nickname };
         await authService.signup(payload);
-        alert('회원가입이 완료되었습니다. 로그인 페이지로 이동합니다.');
-        setIsLoginMode(true);
+        
+        // ★ 3. alert() 제거하고 모달 띄우기
+        setAlertState({
+          isOpen: true,
+          title: '회원가입 성공',
+          description: '회원가입이 완료되었습니다.\n로그인 페이지로 이동합니다.',
+          type: 'success',
+          onOk: () => {
+            setIsLoginMode(true); // 확인 누르면 로그인 모드로 전환
+          }
+        });
       }
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || '요청에 실패했습니다.';
@@ -151,7 +174,7 @@ export function AuthPage() {
         >
           <motion.div variants={itemVariants} className="flex flex-col items-center space-y-4">
             <div className="w-24 h-24 p-2 bg-white/10 rounded-full border border-white/20 shadow-lg">
-                <img src="/images/cat_mascot.png" alt="DADAP Mascot" className="w-full h-full object-contain" />
+              <img src="/images/cat_mascot.png" alt="DADAP Mascot" className="w-full h-full object-contain" />
             </div>
             <h2 className="text-3xl font-black text-white uppercase tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-500">
               {isLoginMode ? 'WELCOME' : 'JOIN US'}
@@ -251,12 +274,20 @@ export function AuthPage() {
       </div>
 
       <style>{`
-        /* Make form input label behavior work */
         .peer:focus ~ label, .peer:not(:placeholder-shown) ~ label {
           transform: translateY(-2.25rem) scale(0.75);
-          color: #818cf8; /* text-indigo-400 */
+          color: #818cf8;
         }
       `}</style>
+
+      {/* ★ 4. 모달 컴포넌트 렌더링 */}
+      <AlertModal 
+        isOpen={alertState.isOpen}
+        onClose={closeAlert}
+        title={alertState.title}
+        description={alertState.description}
+        type={alertState.type}
+      />
     </>
   );
 }
