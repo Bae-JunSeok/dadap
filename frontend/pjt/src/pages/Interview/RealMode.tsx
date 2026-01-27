@@ -7,6 +7,7 @@ import {
 
 // API 서비스 및 Redux 타입 임포트
 import { interviewService } from '../../api/interviewService';
+import axiosInstance from '../../api/axiosInstance'; // FormData 전송을 위해 직접 사용
 import type { RootState } from '../../redux/store';
 
 // ★ 공통 모달 임포트
@@ -20,7 +21,8 @@ import {
   finishInterview,
   setQuestions,
   setCurrentIndex,
-  addQuestion
+  addQuestion,
+  updateAnswer
 } from '../../redux/slices/interviewSlice';
 
 interface ExpressionData {
@@ -36,7 +38,7 @@ const RealMode: React.FC = () => {
 
   // Redux 스토어에서 상태 가져오기
   // ★ 상태 관리를 interviewSlice로 통합하여 단일 소스로부터 데이터를 가져옵니다.
-  const { questions, currentIndex, interviewId } = useSelector(selectInterviewState);
+  const { questions, currentIndex, interviewId, targetQuestionCount } = useSelector(selectInterviewState);
   const currentQuestion = questions[currentIndex];
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -301,20 +303,34 @@ const RealMode: React.FC = () => {
         console.log(`[RealMode] Turn ${turnId}: 미디어 파일(음성/영상) 업로드를 시작합니다. 파일 크기: ${(mediaFile.size / 1024 / 1024).toFixed(2)}MB`);
         
         // 1. 음성 및 영상 업로드 (병렬 처리)
-        const uploadAudioPromise = interviewService.uploadAudio(Number(interviewId), Number(turnId), mediaFile)
-            .then(() => console.log(`[RealMode] Turn ${turnId}: 음성 업로드 API 호출 성공.`))
-            .catch(err => {
-                console.error(`[RealMode] Turn ${turnId}: 음성 업로드 실패`, err);
-                throw new Error('AudioUploadFailed');
-            });
+        const uploadAudioPromise = (async () => {
+          const formData = new FormData();
+          formData.append('audioFile', mediaFile);
+          await axiosInstance.post(`/api/interviews/${interviewId}/turns/${turnId}/upload-audio`, formData, {
+            headers: {
+              'Content-Type': null
+            }
+          } as any);
+          console.log(`[RealMode] Turn ${turnId}: 음성 업로드 API 호출 성공.`);
+        })().catch(err => {
+          console.error(`[RealMode] Turn ${turnId}: 음성 업로드 실패`, err);
+          throw new Error('AudioUploadFailed');
+        });
 
         const uploadVideoPromise = (async () => {
             if (mediaFile.size > 5 * 1024 * 1024) {
                 console.log(`[RealMode] Turn ${turnId}: 영상 분할 업로드를 시작합니다.`);
                 await uploadInChunks(blob, Number(interviewId), Number(turnId));
             } else {
-                console.log(`[RealMode] Turn ${turnId}: 영상 단일 업로드를 시작합니다.`);
-                await interviewService.uploadVideo(Number(interviewId), Number(turnId), mediaFile);
+              console.log(`[RealMode] Turn ${turnId}: 영상 단일 업로드를 시작합니다.`);
+              const formData = new FormData();
+              formData.append('videoFile', mediaFile);
+              const res = await axiosInstance.post(`/api/interviews/${interviewId}/turns/${turnId}/upload-video`, formData, {
+                headers: {
+                  'Content-Type': null
+                }
+              } as any);
+              console.log(`[RealMode] Turn ${turnId}: 영상 업로드 API 호출 성공. Response:`, res);
             }
             console.log(`[RealMode] Turn ${turnId}: 영상 업로드 API 호출 성공.`);
         })().catch(err => {
@@ -334,9 +350,13 @@ const RealMode: React.FC = () => {
         // 3. 오디오 분석 및 다음 질문 요청 (동기)
         console.log(`[RealMode] Turn ${turnId}: 동기 음성 분석 및 다음 질문을 요청합니다.`);
         const analyzeResponse = await interviewService.analyzeAudio(Number(interviewId), Number(turnId));
-        console.log(`[RealMode] Turn ${turnId}: 음성 분석 응답을 수신했습니다.`, analyzeResponse.data);
+        console.log(`[RealMode] Turn ${turnId}: 음성 분석 응답을 수신했습니다.`, analyzeResponse);
         
-        const { finished, nextTurn } = analyzeResponse.data;
+        const { finished, nextTurn, answerText } = analyzeResponse;
+
+        if (answerText) {
+          dispatch(updateAnswer({ turnId: Number(turnId), answerText }));
+        }
 
         if (finished) {
           console.log('[RealMode] API 응답: 면접이 종료되었습니다. 최종 결과 페이지로 이동합니다.');
@@ -349,8 +369,39 @@ const RealMode: React.FC = () => {
           setAnswerTime(0);
           console.log('[RealMode] Redux 상태를 다음 질문으로 업데이트했습니다.');
         } else {
-          console.log('[RealMode] API 응답: 다음 질문이 없습니다. 면접을 종료합니다.');
-          handleFinish();
+          // ★ 수정: 꼬리질문이 없으면 다음 메인 질문을 요청합니다.
+          console.log('[RealMode] 꼬리 질문 없음. 다음 메인 질문을 요청합니다.');
+          if (questions.length < targetQuestionCount) {
+            try {
+              setIsFetchingQuestion(true);
+              const nextMainQuestion = await interviewService.getNextQuestion(Number(interviewId));
+              if (nextMainQuestion && nextMainQuestion.questionText) {
+                const formattedQuestion = {
+                  id: nextMainQuestion.turnId,
+                  text: nextMainQuestion.questionText,
+                  turnId: nextMainQuestion.turnId,
+                  keywords: [],
+                  hint: ''
+                };
+                dispatch(addQuestion(formattedQuestion));
+                dispatch(nextQuestion());
+                setAnswerTime(0);
+                console.log('[RealMode] 다음 메인 질문 로드 성공:', formattedQuestion);
+              } else {
+                console.log('[RealMode] API 응답: 다음 메인 질문이 없습니다. 면접을 종료합니다.');
+                handleFinish();
+              }
+            } catch (error) {
+              console.error("다음 메인 질문을 가져오는데 실패했습니다:", error);
+              alert("다음 메인 질문을 가져오는 중 오류가 발생했습니다. 면접을 종료합니다.");
+              handleFinish();
+            } finally {
+              setIsFetchingQuestion(false);
+            }
+          } else {
+            console.log(`[RealMode] 목표 질문 개수(${targetQuestionCount})에 도달했습니다. 면접을 종료합니다.`);
+            handleFinish();
+          }
         }
 
       } catch (error) {
@@ -398,6 +449,7 @@ const RealMode: React.FC = () => {
     } catch (error) {
         console.error(`[RealMode] Turn ${turnId}의 영상 청크 업로드에 실패했습니다:`, error);
         setUploadProgress(null);
+        throw error;
     }
   };
 

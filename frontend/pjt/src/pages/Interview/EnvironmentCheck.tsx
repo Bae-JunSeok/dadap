@@ -3,7 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 // ★ [Redux] 임포트
 import { useDispatch, useSelector } from 'react-redux';
-import { updateDeviceStatus, selectDeviceStatus, type CheckStatus, setInterviewId, resetInterview } from '../../redux/slices/interviewSlice'; 
+import { updateDeviceStatus, selectDeviceStatus, type CheckStatus, setInterviewId, resetInterview, setInterviewConfig } from '../../redux/slices/interviewSlice';
+import { resetInterview as resetSession } from '../../redux/slices/interviewSessionSlice';
+import { resetInterviewUI } from '../../redux/slices/interviewUISlice';
 
 import { 
   ArrowLeft, 
@@ -73,7 +75,11 @@ const EnvironmentCheck: React.FC = () => {
 
   // 1. 초기화 및 감지 시작
   useEffect(() => {
-    dispatch(resetInterview()); // ★ 면접 시작 전, 이전 상태를 모두 초기화합니다.
+    // ★ 수정: 모든 면접 관련 상태를 초기화하여 새 면접이 깨끗한 상태에서 시작되도록 보장합니다.
+    dispatch(resetInterview());      // interviewSlice 초기화
+    dispatch(resetSession());         // interviewSessionSlice 초기화
+    dispatch(resetInterviewUI());     // interviewUISlice 초기화
+
     const initDevices = async () => {
       try {
         const mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -348,6 +354,7 @@ const EnvironmentCheck: React.FC = () => {
       }
 
       dispatch(setInterviewId(newInterviewId));
+      dispatch(setInterviewConfig({ targetQuestionCount, runMode: mode.toUpperCase() as 'PRACTICE' | 'REAL' }));
       
       // 성공 시 카운트다운 시작
       setIsTransitioning(true);
