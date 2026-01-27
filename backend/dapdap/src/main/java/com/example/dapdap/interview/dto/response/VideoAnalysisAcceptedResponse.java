@@ -8,5 +8,6 @@ import lombok.Getter;
 public class VideoAnalysisAcceptedResponse {
     private Long interviewId;
     private Long turnId;
+    private Long jobId;
     private String status;
 }

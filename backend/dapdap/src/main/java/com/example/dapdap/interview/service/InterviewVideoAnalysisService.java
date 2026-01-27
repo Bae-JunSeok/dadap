@@ -58,7 +58,7 @@ public class InterviewVideoAnalysisService {
 
         videoAnalysisWorker.runVideoAnalysisAsync(saved.getId(), userId);
 
-        return new VideoAnalysisAcceptedResponse(interviewId, turnId, "PROCESSING");
+        return new VideoAnalysisAcceptedResponse(interviewId, turnId, saved.getId(), "PROCESSING");
     }
 
     @Transactional(readOnly = true)
