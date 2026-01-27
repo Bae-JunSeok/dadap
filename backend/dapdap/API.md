@@ -58,6 +58,37 @@ Response
 
 ---
 
+### 1.1.1 닉네임 중복 체크 (회원가입)
+- Method: `GET`
+- URL: `/auth/nickname-available`
+- Auth: None
+- Description: 닉네임 사용 가능 여부 확인
+
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | O | 확인할 닉네임 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "available": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| available | boolean | X | 사용 가능 여부 |
+
+---
+
 ### 1.2 로그인
 - Method: `POST`
 - URL: `/auth/login`
@@ -999,3 +1030,36 @@ Fields
 
 Response
 - `GlobalApiResponse` 형태 (상세는 `TestController` 참고)
+
+---
+
+## 9. 사용자 (Users)
+
+### 9.1 닉네임 중복 체크 (마이페이지)
+- Method: `GET`
+- URL: `/users/me/nickname-available`
+- Auth: Required
+- Description: 로그인 사용자 기준으로 닉네임 사용 가능 여부 확인 (현재 닉네임은 사용 가능으로 처리)
+
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| nickname | String | O | 확인할 닉네임 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "available": true
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| available | boolean | X | 사용 가능 여부 |
