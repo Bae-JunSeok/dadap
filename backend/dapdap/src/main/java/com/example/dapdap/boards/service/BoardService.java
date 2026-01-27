@@ -1,0 +1,264 @@
+﻿package com.example.dapdap.boards.service;
+
+import com.example.dapdap.boards.dto.request.CreateBoardCommentRequest;
+import com.example.dapdap.boards.dto.request.CreateBoardPostRequest;
+import com.example.dapdap.boards.dto.request.UpdateBoardPostRequest;
+import com.example.dapdap.boards.dto.response.BoardCommentResponse;
+import com.example.dapdap.boards.dto.response.BoardPostActionResponse;
+import com.example.dapdap.boards.dto.response.BoardPostDetailResponse;
+import com.example.dapdap.boards.dto.response.BoardPostListItemResponse;
+import com.example.dapdap.boards.dto.response.BoardPostListResponse;
+import com.example.dapdap.boards.entity.BoardComment;
+import com.example.dapdap.boards.entity.BoardPost;
+import com.example.dapdap.boards.entity.BoardPostLike;
+import com.example.dapdap.boards.repository.BoardCommentRepository;
+import com.example.dapdap.boards.repository.BoardPostLikeRepository;
+import com.example.dapdap.boards.repository.BoardPostRepository;
+import com.example.dapdap.storage.service.S3KeyFactory;
+import com.example.dapdap.storage.service.S3UploadService;
+import com.example.dapdap.users.entity.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class BoardService {
+
+    private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+
+    private final BoardPostRepository postRepository;
+    private final BoardCommentRepository commentRepository;
+    private final BoardPostLikeRepository likeRepository;
+    private final S3UploadService uploadService;
+    private final S3KeyFactory keyFactory;
+
+    @Transactional(readOnly = true)
+    public BoardPostListResponse listPosts(String sort) {
+        List<BoardPost> posts = switch (sort) {
+            case "likes" -> postRepository.findAllByOrderByLikesDescCreatedAtDesc();
+            case "views" -> postRepository.findAllByOrderByViewsDescCreatedAtDesc();
+            case null, default -> postRepository.findAllByOrderByCreatedAtDesc();
+        };
+
+        List<BoardPostListItemResponse> items = posts
+                .stream()
+                .map(p -> new BoardPostListItemResponse(
+                        p.getId(),
+                        p.getTitle(),
+                        p.getAuthor().getNickname(),
+                        p.getViews(),
+                        p.getLikes(),
+                        p.getCreatedAt(),
+                        p.getUpdatedAt()
+                ))
+                .toList();
+        return new BoardPostListResponse(items);
+    }
+
+    @Transactional
+    public BoardPostDetailResponse createPost(User user, CreateBoardPostRequest req) {
+        BoardPost post = new BoardPost(
+                req.getTitle(),
+                req.getContent(),
+                req.getImageUrl(),
+                user
+        );
+        BoardPost saved = postRepository.save(post);
+        return toDetailResponse(saved, List.of());
+    }
+
+    @Transactional
+    public BoardPostDetailResponse getPost(Long postId, boolean increaseViews) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        if (increaseViews) {
+            post.increaseViews();
+        }
+
+        List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
+        List<BoardCommentResponse> commentTree = buildCommentTree(comments);
+
+        return toDetailResponse(post, commentTree);
+    }
+
+    @Transactional
+    public BoardPostDetailResponse updatePost(Long postId, User user, UpdateBoardPostRequest req) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        if (!post.getAuthor().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("no permission to update. postId=" + postId);
+        }
+
+        post.update(req.getTitle(), req.getContent(), req.getImageUrl());
+        List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
+        return toDetailResponse(post, buildCommentTree(comments));
+    }
+
+    @Transactional
+    public void deletePost(Long postId, User user) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        if (!post.getAuthor().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("no permission to delete. postId=" + postId);
+        }
+
+        postRepository.delete(post);
+    }
+
+    @Transactional
+    public BoardPostActionResponse toggleLike(Long postId, User user) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        boolean liked;
+        var existing = likeRepository.findByPost_IdAndUser_Id(postId, user.getId());
+        if (existing.isPresent()) {
+            likeRepository.delete(existing.get());
+            post.decreaseLikes();
+            liked = false;
+        } else {
+            likeRepository.save(new BoardPostLike(post, user));
+            post.increaseLikes();
+            liked = true;
+        }
+        return new BoardPostActionResponse(post.getId(), post.getViews(), post.getLikes(), liked);
+    }
+
+    @Transactional
+    public BoardCommentResponse addComment(Long postId, User user, CreateBoardCommentRequest req) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        BoardComment parent = null;
+        if (req.getParentCommentId() != null) {
+            parent = commentRepository.findById(req.getParentCommentId())
+                    .orElseThrow(() -> new IllegalArgumentException("parent comment not found. id=" + req.getParentCommentId()));
+            if (!parent.getPost().getId().equals(postId)) {
+                throw new IllegalArgumentException("parent comment does not belong to post. postId=" + postId);
+            }
+        }
+
+        BoardComment comment = new BoardComment(post, parent, user, req.getContent());
+        BoardComment saved = commentRepository.save(comment);
+        return new BoardCommentResponse(
+                saved.getId(),
+                parent != null ? parent.getId() : null,
+                saved.getAuthor().getNickname(),
+                saved.getContent(),
+                saved.getCreatedAt(),
+                List.of()
+        );
+    }
+
+    @Transactional
+    public void deleteComment(Long postId, Long commentId, User user) {
+        BoardComment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("comment not found. id=" + commentId));
+
+        if (!comment.getPost().getId().equals(postId)) {
+            throw new IllegalArgumentException("comment does not belong to post. postId=" + postId);
+        }
+
+        if (!comment.getAuthor().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("no permission to delete comment. commentId=" + commentId);
+        }
+
+        commentRepository.delete(comment);
+    }
+
+    @Transactional
+    public BoardPostDetailResponse uploadPostImage(Long postId, User user, MultipartFile file) {
+        BoardPost post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
+
+        if (!post.getAuthor().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("no permission to update. postId=" + postId);
+        }
+
+        validateImage(file);
+
+        String key = keyFactory.boardImageKey(user.getId(), file.getOriginalFilename());
+        uploadService.upload(file, key);
+
+        post.update(null, null, buildPublicUrl(key));
+        List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
+        return toDetailResponse(post, buildCommentTree(comments));
+    }
+
+    private BoardPostDetailResponse toDetailResponse(BoardPost post, List<BoardCommentResponse> comments) {
+        return new BoardPostDetailResponse(
+                post.getId(),
+                post.getTitle(),
+                post.getAuthor().getNickname(),
+                post.getContent(),
+                post.getImageUrl(),
+                post.getViews(),
+                post.getLikes(),
+                post.getCreatedAt(),
+                post.getUpdatedAt(),
+                comments
+        );
+    }
+
+    private List<BoardCommentResponse> buildCommentTree(List<BoardComment> comments) {
+        Map<Long, BoardCommentResponse> mapped = new HashMap<>();
+        Map<Long, List<BoardCommentResponse>> childrenMap = new HashMap<>();
+        List<BoardCommentResponse> roots = new ArrayList<>();
+
+        for (BoardComment comment : comments) {
+            BoardCommentResponse res = new BoardCommentResponse(
+                    comment.getId(),
+                    comment.getParent() != null ? comment.getParent().getId() : null,
+                    comment.getAuthor().getNickname(),
+                    comment.getContent(),
+                    comment.getCreatedAt(),
+                    new ArrayList<>()
+            );
+            mapped.put(comment.getId(), res);
+            Long parentId = res.getParentCommentId();
+            if (parentId == null) {
+                roots.add(res);
+            } else {
+                childrenMap.computeIfAbsent(parentId, k -> new ArrayList<>()).add(res);
+            }
+        }
+
+        for (Map.Entry<Long, List<BoardCommentResponse>> entry : childrenMap.entrySet()) {
+            BoardCommentResponse parent = mapped.get(entry.getKey());
+            if (parent != null) {
+                parent.getReplies().addAll(entry.getValue());
+            }
+        }
+
+        return roots;
+    }
+
+    private void validateImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("image file is required.");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || (!contentType.equals("image/png") && !contentType.equals("image/jpeg"))) {
+            throw new IllegalArgumentException("only PNG/JPEG images are allowed.");
+        }
+
+        if (file.getSize() > MAX_IMAGE_BYTES) {
+            throw new IllegalArgumentException("image must be 5MB or less.");
+        }
+    }
+
+    private String buildPublicUrl(String key) {
+        return "https://cdn.dapdap.com/" + key;
+    }
+}
