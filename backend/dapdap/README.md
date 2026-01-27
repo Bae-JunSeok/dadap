@@ -10,3 +10,7 @@
     - `src/main/java/com/example/dapdap/interview/service/InterviewVideoAnalysisService.java`
     - `src/main/java/com/example/dapdap/interview/event/VideoAnalysisRequestedEvent.java`
     - `src/main/java/com/example/dapdap/interview/event/VideoAnalysisRequestedListener.java`
+- 영상 분석 요청 엔드포인트 분리
+  - 변경 내용: video 분석은 `/api/v1/video/analyze`로 전송
+  - 변경 파일:
+    - `src/main/resources/application.properties`
