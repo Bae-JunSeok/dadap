@@ -22,6 +22,11 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      // /users로 시작하는 요청을 백엔드로 전달 (프로필 등)
+      '/users': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
       // /learning으로 시작하는 요청을 백엔드로 전달
       '/learning': {
         target: 'http://localhost:8080',
