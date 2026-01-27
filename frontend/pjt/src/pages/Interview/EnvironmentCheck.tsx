@@ -414,7 +414,7 @@ const EnvironmentCheck: React.FC = () => {
         />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)] pointer-events-none" />
         
-        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[420px] rounded-[40px] border-2 transition-all duration-300 z-10 flex items-center justify-center
+        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[450px] rounded-[40px] border-2 transition-all duration-300 z-10 flex items-center justify-center
             ${status.face === 'success' 
                 ? 'border-green-500 shadow-[0_0_30px_rgba(34,197,94,0.4)] bg-green-500/5' 
                 : 'border-white/30 border-dashed bg-black/20'
