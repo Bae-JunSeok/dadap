@@ -187,8 +187,10 @@
 
 #### 변경 사항
 -   `InterviewReport` 페이지에서 유저 정보(닉네임), 답변 내용, 점수가 정상적으로 표시되도록 로직을 수정했습니다.
+-   **백엔드 API 연동**: `getReport`와 `getInterviewTurns` API를 호출하여 서버의 실제 분석 데이터를 리포트에 바인딩했습니다.
 -   `PracticeMode` 및 `RealMode`에 실제 브라우저 `MediaRecorder` API를 이용한 영상 녹화 기능을 구현했습니다.
 -   리포트 페이지에서 녹화된 영상을 확인하고 PC에 직접 저장(.webm)할 수 있는 기능을 추가했습니다.
+-   **데이터 로딩 상태 구현**: API 호출 중 로딩 스피너를 표시하여 사용자 경험을 개선했습니다.
 
 #### 상세 내용 및 사유
 -   **유저 정보 동기화**: Redux 상태(`auth.user`)뿐만 아니라 새로고침 시에도 정보가 유지되도록 `localStorage`를 참조하는 복합 셀렉터 로직을 적용했습니다. 또한 백엔드 명세에 맞춰 `name` 대신 `nickname`을 우선 출력하도록 변경했습니다.
@@ -218,11 +220,24 @@
 -   **원인**: 이전 코드 수정 과정에서 비디오 태그(`video`)가 정상적으로 닫히지 않았고, 삼항 연산자 내부에 잘못된 구문이 포함되어 있었습니다.
 -   **해결**: JSX 구조를 재검토하여 조건부 렌더링(`{condition ? <A/> : <B/>}`)과 태그 닫기 상태를 올바르게 수정했습니다.
 
+##### 4.6. ReferenceError: analysisResult is not defined
+-   **현상**: 리포트 페이지 진입 시 화면이 하얗게 변하며 `ReferenceError`가 발생했습니다.
+-   **원인**: API 연동 과정에서 변수명을 `finalAnalysis`로 통합했으나, JSX 내부에서 선언되지 않은 기존 변수명(`analysisResult`)을 참조하고 있었습니다.
+-   **해결**: 모든 점수 및 피드백 출력 로직을 `finalAnalysis`와 `result` 객체로 통일하여 참조 오류를 해결했습니다.
+
+##### 4.7. 답변 부재 시 하드코딩된 점수 노출 문제
+-   **현상**: 답변을 하지 않았음에도 Redux 초기 상태의 Mock 데이터(85점 등)가 리포트에 표시되었습니다.
+-   **원인**: API 응답이 오기 전이나 실패했을 때 Redux의 임시 데이터를 Fallback으로 사용하도록 설정되어 있었습니다.
+-   **해결**: `finalAnalysis` 계산 시 오직 API 응답(`apiReport`)만 신뢰하도록 수정하고, 데이터가 없을 경우 강제로 0점 처리하여 데이터 신뢰성을 확보했습니다.
+
 #### 코드 변경 요약
 
 **파일**: `pjt/src/pages/Interview/InterviewReport.tsx`
 ```typescript
-// 유저 정보 및 ID 조회 로직 강화
+// API 연동 및 데이터 통합
+const [apiReport, setApiReport] = useState<any>(null);
+const finalAnalysis = apiReport; // Mock 데이터 배제
+
 const user = useSelector((state: RootState) => 
   state.auth?.user || (state as any).user?.user
 ) || JSON.parse(localStorage.getItem('user') || 'null');
@@ -252,7 +267,49 @@ recorder.onstop = () => {
 
 ---
 
-### 4. 향후 계획 (To-Do)
+### 4. 인터뷰 리포트 데이터 로딩 방식 개선 (백엔드 우선)
+
+#### 변경 사항
+-   `InterviewReport.tsx`에서 Redux의 로컬 데이터와 백엔드 API 데이터를 병합하여 표시하는 방식으로 로직을 개선했습니다.
+-   백엔드에 저장된 텍스트/점수 데이터가 있을 경우 이를 우선적으로 표시하고, 아직 서버에 업로드되지 않은 로컬 녹화 영상(`Blob URL`)이 있다면 이를 보강하여 함께 보여줍니다.
+-   화면에 '서버 데이터' 또는 '로컬 미리보기' 배지를 표시하여 현재 보고 있는 데이터의 출처를 명확히 했습니다.
+
+#### 상세 내용 및 사유
+-   **문제점**: 기존에는 API 응답이 없으면 Redux의 로컬 데이터로 대체(fallback)하는 방식이어서, 저장된 리포트를 조회할 때 이전에 진행했던 다른 면접의 내용(특히 영상)이 잘못 표시될 수 있었습니다. 반대로, 로컬 데이터 대체를 완전히 제거하면 면접 직후 아직 서버에 업로드되지 않은 영상을 볼 수 없는 문제가 있었습니다.
+-   **해결**: `useMemo`를 사용하여 데이터 처리 로직을 최적화했습니다.
+    1.  백엔드 API로부터 `apiTurns` 데이터를 성공적으로 불러오면, 이를 주 데이터 소스로 사용합니다.
+    2.  불러온 `apiTurns`의 각 항목(turn)에 대해, Redux에 저장된 로컬 데이터(`reduxData.answers`)에서 동일한 질문의 `videoUrl`을 찾아 보강(augment)합니다.
+    3.  이를 통해, 텍스트와 점수는 항상 서버의 최신 데이터를 따르면서도, 사용자가 방금 녹화한 영상(아직 서버에 없을 수 있는)도 리포트에서 바로 확인할 수 있게 하여 데이터 정합성과 사용자 경험을 모두 개선했습니다.
+-   **데이터 출처 시각화**: `dataSource`라는 state를 추가하여 API 호출 성공 여부에 따라 'server' 또는 'local'로 상태를 관리하고, 이를 UI에 배지로 표시하여 사용자가 데이터의 신뢰도를 직관적으로 파악할 수 있도록 했습니다.
+-   **기대 효과**:
+    -   **데이터 정합성**: 저장된 리포트 조회 시, 다른 면접의 데이터가 섞여 보이는 현상을 방지합니다.
+    -   **사용자 경험**: 면접 종료 직후에도 녹화된 영상을 끊김 없이 확인할 수 있습니다.
+    -   **영속성**: 서버에서 받아온 `videoKey`(Presigned URL)가 있다면 이를 우선적으로 사용하므로, 새로고침 후에도 영상을 볼 수 있습니다.
+
+#### 코드 변경 요약
+
+**파일**: `pjt/src/pages/Interview/InterviewReport.tsx`
+```typescript
+const { displayTurns, displayQuestions } = useMemo(() => {
+  if (apiTurns.length > 0) {
+    const turns = apiTurns.map(apiTurn => {
+      const localTurn = reduxData.answers.find((a: any) => a.questionId === (apiTurn.turnIndex - 1));
+      return {
+        ...apiTurn, // 서버 데이터 (텍스트, 점수 등)
+        videoUrl: localTurn?.videoUrl, // 로컬 영상 데이터 보강
+      };
+    });
+    const questions = apiTurns.map((t: any) => ({ text: t.questionText }));
+    return { displayTurns: turns, displayQuestions: questions };
+  }
+  // API 데이터가 없으면 (면접 직후 등) 로컬 데이터 사용
+  return { displayTurns: reduxData.answers || [], displayQuestions: reduxData.questions || [] };
+}, [apiTurns, reduxData.answers, reduxData.questions]);
+```
+
+---
+
+### 5. 향후 계획 (To-Do)
 
 #### 👤 팀원 B (마이페이지)
 - [ ] `AiInterviewLog` 컴포넌트에서 `interviewService.getInterviewTurns`를 호출하여 실제 저장된 면접 목록을 불러오는 기능을 구현하세요.
@@ -264,7 +321,7 @@ recorder.onstop = () => {
 
 ---
 
-## 5. 협업 가이드 (업데이트)
+## 6. 협업 가이드 (업데이트)
 
 - **영상 데이터 주의**: 현재 영상은 브라우저 메모리(`Blob URL`)에 저장되므로, 페이지를 완전히 새로고침하면 사라집니다. 영구 저장이 필요한 경우 서버 업로드 로직을 활성화해야 합니다.
 - **닉네임 사용**: 유저의 이름 표시 시 `user.name` 대신 `user.nickname`을 사용하는 것이 백엔드 명세와 일치합니다.

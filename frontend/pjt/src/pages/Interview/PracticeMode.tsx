@@ -10,11 +10,15 @@ import ConfirmModal from '../../components/Common/ConfirmModal';
 
 import { useDispatch, useSelector } from 'react-redux';
 import { 
-  selectInterviewState, 
-  nextQuestion, 
-  saveAnswer, 
-  finishInterview 
+  selectInterviewState,
+  nextQuestion,
+  saveAnswer,
+  finishInterview,
+  setQuestions,
+  setCurrentIndex
 } from '../../redux/slices/interviewSlice';
+import { interviewService } from '../../api/interviewService';
+import type { RootState } from '../../redux/store';
 
 interface ExpressionData {
   timestamp: number;
@@ -28,7 +32,9 @@ const PracticeMode: React.FC = () => {
   const dispatch = useDispatch();
 
   // Redux Store
-  const { questions, currentIndex } = useSelector(selectInterviewState);
+  const { questions, currentIndex, interviewId: reduxInterviewId } = useSelector(selectInterviewState) as any;
+  const sessionInterviewId = useSelector((state: RootState) => state.interviewSession?.interviewId);
+  const interviewId = sessionInterviewId || reduxInterviewId;
   const currentQuestion = questions[currentIndex];
 
   // Refs
@@ -53,6 +59,7 @@ const PracticeMode: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
+  const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
 
   // ★ 모달 상태
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
@@ -186,6 +193,57 @@ const PracticeMode: React.FC = () => {
   useEffect(() => {
     answerTimeRef.current = answerTime;
   }, [answerTime]);
+
+  // [수정] 하드코딩된 질문 대신, API를 통해 첫 질문을 가져옵니다.
+  useEffect(() => {
+    const fetchInitialQuestion = async () => {
+      // Redux에 질문이 없고, interviewId가 있을 때만 실행
+      if (questions.length === 0 && interviewId) {
+        setIsFetchingQuestion(true);
+        try {
+          setDebugMsg("첫 질문을 가져오는 중...");
+          const response = await interviewService.getNextQuestion(Number(interviewId));
+          const firstQuestion = response.data;
+
+          if (firstQuestion && firstQuestion.questionText) {
+            const formattedQuestion = {
+              id: firstQuestion.turnId,
+              text: firstQuestion.questionText,
+              turnId: firstQuestion.turnId,
+              keywords: [], // 키워드는 별도 API 또는 초기 데이터 필요
+              hint: ''      // 힌트는 별도 API 또는 초기 데이터 필요
+            };
+            dispatch(setQuestions([formattedQuestion]));
+            dispatch(setCurrentIndex(0));
+            setDebugMsg("첫 질문 로드 완료!");
+          } else {
+            setDebugMsg("질문을 가져올 수 없습니다.");
+          }
+        } catch (error) {
+          console.error("첫 질문을 가져오는데 실패했습니다:", error);
+          setDebugMsg("질문 로딩 실패.");
+        } finally {
+          setIsFetchingQuestion(false);
+        }
+      }
+    };
+    if (modelsLoaded) fetchInitialQuestion();
+  }, [modelsLoaded, questions.length, interviewId, dispatch]);
+
+  // 질문 TTS 출력
+  useEffect(() => {
+    if (currentQuestion?.text && window.speechSynthesis) {
+      const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+      utterance.lang = 'ko-KR'; // 한국어 설정
+      // 음성 선택 (선택 사항)
+      // const voices = window.speechSynthesis.getVoices();
+      // utterance.voice = voices.find(voice => voice.lang === 'ko-KR');
+      window.speechSynthesis.speak(utterance);
+      return () => {
+        window.speechSynthesis.cancel(); // 컴포넌트 언마운트 또는 질문 변경 시 음성 중지
+      };
+    }
+  }, [currentQuestion?.text]); // currentQuestion.text가 변경될 때마다 실행
 
   const toggleMic = () => {
     if (streamRef.current) {
@@ -362,9 +420,16 @@ const PracticeMode: React.FC = () => {
 
               <div className="flex-1 flex flex-col justify-center">
                   <span className="text-blue-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
-                  <h2 className="text-3xl font-bold text-white leading-snug mb-8 break-keep">
-                      {currentQuestion?.text || "질문 로딩 중..."}
-                  </h2>
+                  <div className="min-h-[120px] mb-8">
+                    {isFetchingQuestion ? (
+                      <div className="flex items-center gap-4 text-zinc-400">
+                        <Loader className="w-8 h-8 animate-spin" />
+                        <span className="text-2xl font-bold">서버에서 질문을 가져오는 중...</span>
+                      </div>
+                    ) : (
+                      <h2 className="text-3xl font-bold text-white leading-snug break-keep">{currentQuestion?.text || "질문 로딩 중..."}</h2>
+                    )}
+                  </div>
                   
                   <div className="space-y-4">
                       <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>

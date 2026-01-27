@@ -34,8 +34,8 @@ if (savedUserInfo) {
 }
 
 // 초기 state
-const initialState: AuthState = {
-  isLoggedIn: !!savedAccessToken,
+const initialState: AuthState = { // ★ 수정: isLoggedIn 초기값을 false로 변경
+  isLoggedIn: false, // 실제 로그인 기능 구현 완료 시 false로 변경
   accessToken: savedAccessToken || null,
   refreshToken: null,
   ...initialUserInfo,
