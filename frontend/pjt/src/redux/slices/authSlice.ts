@@ -10,6 +10,7 @@ interface AuthState {
   nickname: string | null;
   email: string | null;
   profileImage: string | null;
+  bio: string | null;
 }
 
 // Hydration: localStorage에서 초기 상태 복구
@@ -20,7 +21,13 @@ const getValidProfileImage = (url: string | null | undefined) => {
 
 const savedAccessToken = localStorage.getItem('accessToken');
 const savedUserInfo = localStorage.getItem('userInfo');
-let initialUserInfo = { userId: null, nickname: null, email: null, profileImage: '/images/cat_mascot.png' as string | null };
+let initialUserInfo = { 
+  userId: null, 
+  nickname: null, 
+  email: null, 
+  profileImage: '/images/cat_mascot.png' as string | null,
+  bio: null 
+};
 
 if (savedUserInfo) {
   try {
@@ -30,6 +37,7 @@ if (savedUserInfo) {
       nickname: parsed.nickname || null,
       email: parsed.email || null,
       profileImage: getValidProfileImage(parsed.profileImageUrl || parsed.profileImage),
+      bio: parsed.bio || null,
     };
   } catch (e) {
     console.error('Failed to parse saved user info', e);
@@ -76,8 +84,9 @@ const authSlice = createSlice({
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
     },
-    updateUserInfo: (state, action: PayloadAction<Partial<Pick<AuthState, 'nickname' | 'profileImage'>>>) => {
+    updateUserInfo: (state, action: PayloadAction<Partial<Pick<AuthState, 'nickname' | 'profileImage' | 'bio'>>>) => {
       if (action.payload.nickname !== undefined) state.nickname = action.payload.nickname;
+      if (action.payload.bio !== undefined) state.bio = action.payload.bio;
       if (action.payload.profileImage !== undefined) {
         state.profileImage = getValidProfileImage(action.payload.profileImage);
       }
@@ -89,6 +98,7 @@ const authSlice = createSlice({
         const updated = { 
           ...parsed, 
           nickname: action.payload.nickname !== undefined ? action.payload.nickname : parsed.nickname,
+          bio: action.payload.bio !== undefined ? action.payload.bio : parsed.bio,
           profileImageUrl: action.payload.profileImage !== undefined ? action.payload.profileImage : (parsed.profileImageUrl || parsed.profileImage),
           profileImage: action.payload.profileImage !== undefined ? getValidProfileImage(action.payload.profileImage) : (parsed.profileImage || getValidProfileImage(parsed.profileImageUrl))
         };

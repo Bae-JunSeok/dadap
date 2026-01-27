@@ -14,6 +14,11 @@ export interface PortfolioFile {
  * 마이페이지 관련 API 서비스
  */
 export const mypageService = {
+  // 내 정보 조회
+  getUserMe: async (): Promise<GlobalApiResponse<any>> => {
+    return axiosInstance.get('/users/me');
+  },
+
   // 마이페이지 전체 데이터 조회
   getMyPageData: async (): Promise<GlobalApiResponse<MyPageData>> => {
     // 실제 API 부재로 인한 Mock 데이터 반환
@@ -103,8 +108,20 @@ export const mypageService = {
     return axiosInstance.delete('/users/me/profile-image');
   },
 
-  // 프로필 정보 업데이트 (예시)
-  updateProfile: async (data: any): Promise<GlobalApiResponse<null>> => {
-    return { status: 200, message: "프로필이 업데이트되었습니다.", data: null };
+  // 닉네임 중복 체크 (마이페이지)
+  checkNicknameAvailability: async (nickname: string): Promise<GlobalApiResponse<{ available: boolean }>> => {
+    return axiosInstance.get('/users/me/nickname-available', {
+      params: { nickname }
+    });
+  },
+
+  // 프로필 정보 업데이트 (닉네임, 직무, 소개)
+  updateProfile: async (data: { nickname?: string; jobTitle?: string; bio?: string }): Promise<GlobalApiResponse<any>> => {
+    return axiosInstance.patch('/users/me', data);
+  },
+
+  // 비밀번호 변경
+  changePassword: async (data: { currentPassword: string; newPassword: string; confirmPassword: string }): Promise<GlobalApiResponse<{ success: boolean }>> => {
+    return axiosInstance.patch('/users/me/password', data);
   }
 };
