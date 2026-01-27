@@ -2,11 +2,11 @@ package com.example.dapdap.interview.controller;
 
 import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
-import com.example.dapdap.interview.dto.request.VideoAnalysisRequest;
 import com.example.dapdap.interview.dto.response.VideoAnalysisAcceptedResponse;
 import com.example.dapdap.interview.dto.response.VideoAnalysisJobStartResponse;
 import com.example.dapdap.interview.dto.response.VideoAnalysisResultResponse;
 import com.example.dapdap.interview.service.InterviewVideoAnalysisService;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,13 +37,13 @@ public class InterviewVideoAnalysisController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long interviewId,
             @PathVariable Long turnId,
-            @RequestBody VideoAnalysisRequest request
+            @RequestBody JsonNode payload
     ) {
         Long userId = userDetails.getUser().getId();
         return GlobalApiResponse.of(
                 HttpStatus.ACCEPTED,
                 "VIDEO_ANALYSIS_ACCEPTED",
-                videoAnalysisService.submitVideoAnalysis(userId, interviewId, turnId, request)
+                videoAnalysisService.submitVideoAnalysis(userId, interviewId, turnId, payload)
         );
     }
 
