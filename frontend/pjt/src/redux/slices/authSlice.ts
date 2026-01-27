@@ -34,8 +34,8 @@ if (savedUserInfo) {
 }
 
 // 초기 state
-const initialState: AuthState = { // ★ 수정: isLoggedIn 초기값을 false로 변경
-  isLoggedIn: false, // 실제 로그인 기능 구현 완료 시 false로 변경
+const initialState: AuthState = {
+  isLoggedIn: !!savedAccessToken, // accessToken이 localStorage에 있으면 true
   accessToken: savedAccessToken || null,
   refreshToken: null,
   ...initialUserInfo,
@@ -60,6 +60,8 @@ const authSlice = createSlice({
       state.nickname = action.payload.nickname;
       state.email = action.payload.email;
       // 배포 시 실제 데이터(action.payload.profileImage)로 변경 필요
+      localStorage.setItem('accessToken', action.payload.accessToken);
+      if (action.payload.refreshToken) localStorage.setItem('refreshToken', action.payload.refreshToken);
       state.profileImage = '/images/cat_mascot.png';
     },
     setLogout: (state) => {
@@ -70,6 +72,10 @@ const authSlice = createSlice({
       state.nickname = null;
       state.email = null;
       state.profileImage = '/images/cat_mascot.png';
+      // localStorage에서도 인증 정보 삭제
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('userInfo'); // userInfo도 함께 삭제
     },
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;

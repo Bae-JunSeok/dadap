@@ -7,6 +7,7 @@ import { useReactToPrint } from 'react-to-print';
 import { useSelector } from 'react-redux';
 import { selectInterviewState } from '../../redux/slices/interviewSlice';
 import { interviewService } from '../../api/interviewService';
+import axiosInstance from '../../api/axiosInstance';
 // RootState 타입을 가져오기 위해 import (경로가 다를 경우 본인 프로젝트에 맞게 수정해주세요)
 import type { RootState } from '../../redux/store';
 
@@ -28,11 +29,12 @@ const InterviewReport: React.FC = () => {
     (state as any).user?.user || 
     (state as any).user
   ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null');
-  const interviewId = reduxData.interviewId;
+  const { interviewId, runMode } = reduxData;
 
   // 2. State 설정
   const [apiReport, setApiReport] = useState<any>(null);
   const [apiTurns, setApiTurns] = useState<any[]>([]);
+  const [serverVideoUrls, setServerVideoUrls] = useState<Record<number, string>>({});
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [dataSource, setDataSource] = useState<'local' | 'server'>('local');
   const [showTooltip, setShowTooltip] = useState(false);
@@ -44,7 +46,8 @@ const InterviewReport: React.FC = () => {
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
     const loadReportFromBackend = async () => {
-      if (!interviewId) {
+      // ★ 수정: interviewId가 없거나, '연습 모드'인 경우 서버에서 데이터를 가져오지 않습니다.
+      if (!interviewId || runMode === 'PRACTICE') {
         setDataSource('local');
         return;
       }
@@ -61,8 +64,34 @@ const InterviewReport: React.FC = () => {
         // API 명세 3.1: 인터뷰 턴 목록 조회 (질문, 답변 텍스트, 개별 점수 등)
         const turnsRes = await (interviewService as any).getInterviewTurns(Number(interviewId));
         if (turnsRes?.data?.turns) {
+          console.log('[InterviewReport] Loaded turns:', turnsRes.data.turns);
           setApiTurns(turnsRes.data.turns);
           setDataSource('server');
+
+          // ★ 추가: 서버 비디오 URL 가져오기
+          const videoUrlPromises = turnsRes.data.turns
+            .filter((turn: any) => {
+                if (!turn.videoKey) console.warn(`[InterviewReport] Turn ${turn.turnId} has no videoKey`);
+                return turn.videoKey;
+            })
+            .map(async (turn: any) => {
+              try {
+                // API 명세 6.1: Presigned URL 발급
+                const presignedUrlRes = await axiosInstance.post('/api/storage/test/presign-download', { key: turn.videoKey });
+                console.log(`[InterviewReport] Got presigned URL for turn ${turn.turnId}:`, presignedUrlRes.data.url);
+                return { turnId: turn.turnId, url: presignedUrlRes.data.url };
+              } catch (e) {
+                console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
+                return null;
+              }
+            });
+          
+          const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+          const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
+            acc[turnId] = url;
+            return acc;
+          }, {} as Record<number, string>);
+          setServerVideoUrls(urlMap);
         }
       } catch (err) {
         console.error("서버로부터 리포트 데이터를 가져오는데 실패했습니다:", err);
@@ -73,14 +102,14 @@ const InterviewReport: React.FC = () => {
     };
 
     loadReportFromBackend();
-  }, [interviewId]);
+  }, [interviewId, runMode]);
 
   // 백엔드 데이터(apiTurns)를 우선으로 하되, 로컬 영상(videoUrl)을 보강합니다.
   // 백엔드 데이터가 없으면(예: 면접 직후 미리보기) Redux 데이터를 사용합니다.
   const { displayTurns, displayQuestions } = useMemo(() => {
     if (apiTurns.length > 0) {
       const turns = apiTurns.map(apiTurn => {
-        const localTurn = reduxData.answers.find((a: any) => a.questionId === (apiTurn.turnIndex - 1));
+        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId);
         return {
           ...apiTurn, // questionText, answerText 등 백엔드 데이터
           videoUrl: localTurn?.videoUrl, // 로컬 Redux의 영상 URL 보강
@@ -108,7 +137,7 @@ const InterviewReport: React.FC = () => {
     return false;
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
-  const videoSource = currentAnswerData?.videoKey || currentAnswerData?.videoUrl;
+  const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
 
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });

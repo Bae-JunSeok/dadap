@@ -15,6 +15,7 @@ interface Question {
 // 답변 객체의 타입 정의
 interface Answer {
   questionId: number; // 프론트엔드 질문 인덱스
+  turnId: number; // 백엔드 turnId와 매핑
   content: string;
   duration: number;
   videoUrl?: string; // 로컬 Blob URL
@@ -54,6 +55,8 @@ interface InterviewState {
   answers: Answer[];
   analysisResult: AnalysisResult | null;
   isInterviewFinished: boolean;
+  runMode: 'PRACTICE' | 'REAL' | null;
+  targetQuestionCount: number;
 }
 
 const initialState: InterviewState = {
@@ -71,6 +74,8 @@ const initialState: InterviewState = {
   answers: [],
   analysisResult: null,
   isInterviewFinished: false,
+  runMode: null,
+  targetQuestionCount: 5, // 기본 목표 질문 개수
 };
 
 export const interviewSlice = createSlice({
@@ -79,18 +84,23 @@ export const interviewSlice = createSlice({
   reducers: {
     // ★ 장비 체크 리듀서 추가
     updateDeviceStatus: (state, action: PayloadAction<Partial<InterviewState['deviceStatus']>>) => {
-      console.log('[Redux] Updating device status:', action.payload);
+      // console.log('[Redux] Updating device status:', action.payload);
       state.deviceStatus = { ...state.deviceStatus, ...action.payload };
       state.isReady = Object.values(state.deviceStatus).every((s) => s === 'success');
     },
     resetDeviceCheck: (state) => {
-      console.log('[Redux] Resetting device check status.');
+      // console.log('[Redux] Resetting device check status.');
       state.deviceStatus = initialState.deviceStatus;
       state.isReady = false;
     },
     setInterviewId: (state, action: PayloadAction<number>) => {
       console.log(`[Redux] Setting interviewId: ${action.payload}`);
       state.interviewId = action.payload;
+    },
+    setInterviewConfig: (state, action: PayloadAction<{ targetQuestionCount: number; runMode: 'PRACTICE' | 'REAL' }>) => {
+      console.log(`[Redux] Setting interview config:`, action.payload);
+      state.targetQuestionCount = action.payload.targetQuestionCount;
+      state.runMode = action.payload.runMode;
     },
     setQuestions: (state, action: PayloadAction<Question[]>) => {
       console.log(`[Redux] Setting ${action.payload.length} questions.`);
@@ -116,6 +126,14 @@ export const interviewSlice = createSlice({
       console.log('[Redux] new question added:', action.payload);
       state.questions.push(action.payload);
     },
+    updateAnswer: (state, action: PayloadAction<{ turnId: number; answerText: string }>) => {
+      const { turnId, answerText } = action.payload;
+      const answer = state.answers.find(a => a.turnId === turnId);
+      if (answer) {
+        answer.answerText = answerText;
+        console.log(`[Redux] Updated answerText for turnId: ${turnId}`);
+      }
+    },
     // 면접 상태를 초기화하는 리듀서 추가
     // ★ 새로운 면접 시작 전, 장비 체크 상태를 포함한 모든 관련 상태를 초기화합니다.
     resetInterview: (state) => {
@@ -129,13 +147,15 @@ export const interviewSlice = createSlice({
       // 장비 체크 상태도 함께 초기화하여 완전한 새 시작을 보장합니다.
       state.deviceStatus = initialState.deviceStatus;
       state.isReady = initialState.isReady;
+      state.runMode = initialState.runMode;
+      state.targetQuestionCount = initialState.targetQuestionCount;
     },
   },
 });
 
 export const {
   updateDeviceStatus, resetDeviceCheck, // ★ 추가된 액션
-  setInterviewId, setQuestions, nextQuestion, saveAnswer, finishInterview, setCurrentIndex, addQuestion,
+  setInterviewId, setInterviewConfig, setQuestions, nextQuestion, saveAnswer, updateAnswer, finishInterview, setCurrentIndex, addQuestion,
   resetInterview, // ★ 추가된 액션
 } = interviewSlice.actions;
 

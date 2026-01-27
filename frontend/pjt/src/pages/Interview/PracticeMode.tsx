@@ -15,7 +15,8 @@ import {
   saveAnswer,
   finishInterview,
   setQuestions,
-  setCurrentIndex
+  setCurrentIndex,
+  addQuestion
 } from '../../redux/slices/interviewSlice';
 import { interviewService } from '../../api/interviewService';
 import type { RootState } from '../../redux/store';
@@ -32,9 +33,7 @@ const PracticeMode: React.FC = () => {
   const dispatch = useDispatch();
 
   // Redux Store
-  const { questions, currentIndex, interviewId: reduxInterviewId } = useSelector(selectInterviewState) as any;
-  const sessionInterviewId = useSelector((state: RootState) => state.interviewSession?.interviewId);
-  const interviewId = sessionInterviewId || reduxInterviewId;
+  const { questions, currentIndex, interviewId, targetQuestionCount } = useSelector(selectInterviewState);
   const currentQuestion = questions[currentIndex];
 
   // Refs
@@ -275,22 +274,51 @@ const PracticeMode: React.FC = () => {
       if (e.data.size > 0) recordedChunksRef.current.push(e.data);
     };
 
-    recorder.onstop = () => {
+    recorder.onstop = async () => {
       const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
       const url = URL.createObjectURL(blob);
       
       dispatch(saveAnswer({
         questionId: currentIndex,
-        content: `[연습 답변] ${currentQuestion?.text}에 대한 답변입니다.`,
+        turnId: currentQuestion.turnId,
+        content: `[연습 답변 녹화]`,
         duration: answerTimeRef.current,
         videoUrl: url
       }));
 
-      if (currentIndex < questions.length - 1) {
-        dispatch(nextQuestion());
-        setShowHint(false);
-        setAnswerTime(0);
+      // Check if we have reached the target number of main questions
+      if (questions.length < targetQuestionCount) {
+        try {
+          setIsFetchingQuestion(true);
+          console.log(`[PracticeMode] 다음 질문을 요청합니다. (현재 ${questions.length}/${targetQuestionCount})`);
+          const nextQ = await interviewService.getNextQuestion(Number(interviewId));
+          
+          if (nextQ && nextQ.questionText) {
+            const formattedQuestion = {
+              id: nextQ.turnId,
+              text: nextQ.questionText,
+              turnId: nextQ.turnId,
+              keywords: [],
+              hint: ''
+            };
+            dispatch(addQuestion(formattedQuestion));
+            dispatch(nextQuestion());
+            setShowHint(false);
+            setAnswerTime(0);
+            console.log('[PracticeMode] 다음 질문 로드 성공:', formattedQuestion);
+          } else {
+            console.log('[PracticeMode] 서버에서 더 이상 질문을 제공하지 않습니다. 면접을 종료합니다.');
+            handleFinish();
+          }
+        } catch (error) {
+          console.error("다음 질문을 가져오는데 실패했습니다:", error);
+          alert("다음 질문을 가져오는 중 오류가 발생했습니다. 연습을 종료합니다.");
+          handleFinish();
+        } finally {
+          setIsFetchingQuestion(false);
+        }
       } else {
+        console.log(`[PracticeMode] 목표 질문 개수(${targetQuestionCount})에 도달했습니다. 면접을 종료합니다.`);
         handleFinish();
       }
     };
