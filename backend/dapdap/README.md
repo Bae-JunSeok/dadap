@@ -14,3 +14,8 @@
   - 변경 내용: video 분석은 `/api/v1/video/analyze`로 전송
   - 변경 파일:
     - `src/main/resources/application.properties`
+- 동일 interviewId/turnId 재요청 시 분석 작업 갱신
+  - 변경 내용: 기존 AnalysisJob이 있으면 재큐잉하여 업데이트(결과/에러 초기화)
+  - 변경 파일:
+    - `src/main/java/com/example/dapdap/interview/entity/AnalysisJob.java`
+    - `src/main/java/com/example/dapdap/interview/service/InterviewVideoAnalysisService.java`
