@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as faceapi from 'face-api.js';
 import { 
-  Menu, Timer, Mic, MicOff, Play, Square
+  Menu, Timer, Mic, MicOff, Play, Square, Loader
 } from 'lucide-react';
 
 // API 서비스 및 Redux 타입 임포트
@@ -196,11 +196,15 @@ const RealMode: React.FC = () => {
     const fetchInitialQuestion = async () => {
       // Redux에 질문이 없고, interviewId가 있을 때만 실행
       if (questions.length === 0 && interviewId) {
+        console.log('[RealMode] fetchInitialQuestion: 조건 충족 (questions.length=0, interviewId=', interviewId, ')');
         setIsFetchingQuestion(true);
         try {
           setDebugMsg("첫 질문을 가져오는 중...");
           const response = await interviewService.getNextQuestion(Number(interviewId));
-          const firstQuestion = response.data;
+          console.log('[RealMode] getNextQuestion API 응답:', response);
+          // interviewService.getNextQuestion은 이미 GlobalApiResponse의 data 필드를 반환한다고 가정합니다.
+          // 따라서 response 자체가 실제 질문 데이터 객체입니다.
+          const firstQuestion = response; 
 
           if (firstQuestion && firstQuestion.questionText) {
             const formattedQuestion = {
@@ -213,8 +217,10 @@ const RealMode: React.FC = () => {
             dispatch(setQuestions([formattedQuestion]));
             dispatch(setCurrentIndex(0));
             setDebugMsg("첫 질문 로드 완료!");
+            console.log('[RealMode] 첫 질문 로드 성공:', formattedQuestion);
           } else {
             setDebugMsg("질문을 가져올 수 없습니다.");
+            console.warn('[RealMode] getNextQuestion 응답에 questionText가 없습니다.', firstQuestion);
           }
         } catch (error) {
           console.error("첫 질문을 가져오는데 실패했습니다:", error);
