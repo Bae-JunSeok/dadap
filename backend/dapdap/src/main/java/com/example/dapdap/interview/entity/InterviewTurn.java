@@ -1,6 +1,7 @@
 package com.example.dapdap.interview.entity;
 
 import com.example.dapdap.global.entity.BaseTimeEntity;
+import com.example.dapdap.portfolio.entity.PortfolioQuestion;
 import com.example.dapdap.question.entity.Question;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import lombok.NoArgsConstructor;
         indexes = {
                 @Index(name = "idx_turns_interview_turn", columnList = "interview_id, turn_index"),
                 @Index(name = "idx_turns_question", columnList = "question_id"),
+                @Index(name = "idx_turns_portfolio_question", columnList = "portfolio_question_id"),
                 @Index(name = "idx_turns_parent", columnList = "parent_turn_id")
         }
 )
@@ -45,7 +47,11 @@ public class InterviewTurn extends BaseTimeEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "question_id")
-    private Question question; // 질문은행 기반이면 설정, AI 생성이면 null 가능
+    private Question question; // 질문은행(CS) 기반이면 설정
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "portfolio_question_id")
+    private PortfolioQuestion portfolioQuestion; // 포트폴리오 기반이면 설정
 
     @Lob
     @Column(name = "question_text", nullable = false, columnDefinition = "TEXT")
