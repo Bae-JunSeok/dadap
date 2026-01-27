@@ -38,6 +38,7 @@ import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 import MyPortfolio from './pages/MyPage/MyPortfolio';
 import LikedPosts from './pages/MyPage/LikedPosts';
 import MyStories from './pages/MyPage/MyStories';
+import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -79,7 +80,7 @@ const App: React.FC = () => {
 		            {/* 보호된 라우트 */}
           <Route element={<ProtectedRoute />}>
             {/* 마이페이지 라우트 그룹 */}
-            <Route path="/mypage">
+            <Route path="/mypage" element={<MyPageLayout />}>
               <Route index element={<MyPage />} />
               <Route path="ai-log" element={<AiInterviewLog />} />
               <Route path="cs-log" element={<CsInterviewLog />} />
