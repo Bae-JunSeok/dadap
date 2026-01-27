@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 // ★ [Redux] 임포트
 import { useDispatch, useSelector } from 'react-redux';
-import { updateDeviceStatus, selectDeviceStatus, type CheckStatus } from '../../redux/slices/interviewSlice'; 
+import { updateDeviceStatus, selectDeviceStatus, type CheckStatus, setInterviewId, resetInterview } from '../../redux/slices/interviewSlice'; 
 
 import { 
   ArrowLeft, 
@@ -14,6 +14,7 @@ import {
   PanelRightOpen,
   ScanFace
 } from 'lucide-react';
+import { interviewService } from '../../api/interviewService';
 
 interface FaceDetection {
   boundingBox: DOMRectReadOnly;
@@ -54,6 +55,8 @@ const EnvironmentCheck: React.FC = () => {
   const [countdown, setCountdown] = useState(3);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [faceMessage, setFaceMessage] = useState("카메라를 응시해주세요");
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // 미디어 정리 함수
   const stopMedia = () => {
@@ -70,6 +73,7 @@ const EnvironmentCheck: React.FC = () => {
 
   // 1. 초기화 및 감지 시작
   useEffect(() => {
+    dispatch(resetInterview()); // ★ 면접 시작 전, 이전 상태를 모두 초기화합니다.
     const initDevices = async () => {
       try {
         const mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -85,14 +89,24 @@ const EnvironmentCheck: React.FC = () => {
 
       } catch (err) {
         console.error("장치 접근 실패:", err);
+        let message = "알 수 없는 오류로 장치에 접근할 수 없습니다. 브라우저 주소창의 카메라/마이크 아이콘을 확인해주세요.";
+        if (err instanceof Error) {
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                message = "카메라와 마이크 접근 권한이 거부되었습니다. 브라우저 설정에서 이 사이트의 권한을 '허용'으로 변경해주세요.";
+            } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                message = "연결된 카메라나 마이크를 찾을 수 없습니다. 장치가 올바르게 연결되었는지 확인해주세요.";
+            } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                message = "하드웨어 오류로 인해 카메라나 마이크를 사용할 수 없습니다. 다른 프로그램에서 사용 중인지 확인하거나 장치를 재연결해주세요.";
+            }
+        }
+        setErrorMessage(message);
         dispatch(updateDeviceStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' }));
       }
     };
 
     initDevices();
     return () => stopMedia();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [dispatch]);
 
   // ★ [수정됨] 화면 이동 로직을 useEffect로 분리 (렌더링 충돌 해결)
   useEffect(() => {
@@ -314,17 +328,43 @@ const EnvironmentCheck: React.FC = () => {
   const isAllReady = Object.values(status).every(s => s === 'success');
 
   // ★ [수정됨] navigate 제거, 상태만 변경
-  const handleStartInterview = () => {
+  const handleStartInterview = async () => {
+    if (!isAllReady || isCreatingSession) return;
+    setIsCreatingSession(true);
+
+    try {
+      const { mode = 'practice', categoryId = 1, targetQuestionCount = 5 } = location.state || {};
+      
+      const response = await interviewService.createInterview({
+        interviewType: 'CS', // 현재는 CS로 고정
+        runMode: mode.toUpperCase(),
+        categoryId: categoryId,
+        targetQuestionCount: targetQuestionCount,
+      });
+
+      const newInterviewId = response.data.interviewId;
+      if (!newInterviewId) {
+        throw new Error('API 응답에서 interviewId를 받지 못했습니다.');
+      }
+
+      dispatch(setInterviewId(newInterviewId));
+      
+      // 성공 시 카운트다운 시작
       setIsTransitioning(true);
       const timer = setInterval(() => {
-          setCountdown((prev) => {
-              if (prev <= 1) {
-                  clearInterval(timer);
-                  return 0; // 0이 되면 위쪽 useEffect에서 감지하여 이동합니다.
-              }
-              return prev - 1;
-          });
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            return 0;
+          }
+          return prev - 1;
+        });
       }, 1000);
+    } catch (error) {
+      console.error("면접 세션 생성 실패:", error);
+      setErrorMessage("면접 세션을 생성하는데 실패했습니다. 잠시 후 다시 시도해주세요.");
+      setIsCreatingSession(false);
+    }
   };
 
   const handleGoBack = () => {
@@ -415,6 +455,13 @@ const EnvironmentCheck: React.FC = () => {
             </div>
 
             <div className="flex-1 space-y-4">
+                {errorMessage && (
+                    <div className="p-4 bg-red-900/50 border border-red-500/50 rounded-xl text-red-200 text-sm animate-in fade-in">
+                        <p className="font-bold mb-2">장치 연결 오류</p>
+                        <p className="text-xs leading-relaxed">{errorMessage}</p>
+                    </div>
+                )}
+
                 <CheckRow label="웹캠 연결" status={status.webcam} />
                 <CheckRow label="얼굴 인식" status={status.face} subText={status.face !== 'success' ? faceMessage : '중앙 인식 완료'} />
                 <CheckRow label="마이크 설정" status={status.mic} />
@@ -439,16 +486,19 @@ const EnvironmentCheck: React.FC = () => {
 
             <div className="mt-8 pt-8 border-t border-white/10">
                  <button 
-                    disabled={!isAllReady}
+                    disabled={!isAllReady || isCreatingSession}
                     onClick={handleStartInterview}
                     className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 group
-                        ${isAllReady 
+                        ${isAllReady && !isCreatingSession
                             ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_30px_rgba(37,99,235,0.4)] hover:scale-[1.02]' 
                             : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                         }
                     `}
                  >
-                    {isAllReady ? (
+                    {isCreatingSession ? (
+                        <>세션 생성 중... <Loader2 className="w-5 h-5 animate-spin" /></>
+                    )
+                    : isAllReady ? (
                         <>면접 입장하기 <CheckCircle2 className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></>
                     ) : (
                         <>준비가 완료되지 않았습니다 <Loader2 className="w-5 h-5 animate-spin" /></>

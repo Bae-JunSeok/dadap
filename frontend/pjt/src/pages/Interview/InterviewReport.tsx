@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Loader } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
@@ -19,7 +19,8 @@ const InterviewReport: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // 1. Redux에서 데이터 가져오기
-  const reduxData = useSelector(selectInterviewState) as any;
+  // ★ 상태 관리를 interviewSlice로 통합하여 단일 소스로부터 데이터를 가져옵니다.
+  const reduxData = useSelector(selectInterviewState);
   // 유저 정보 가져오기 (auth.user 우선, 없으면 user 슬라이스 확인)
   const user = useSelector((state: RootState) => 
     (state.auth as any)?.user || 
@@ -27,13 +28,13 @@ const InterviewReport: React.FC = () => {
     (state as any).user?.user || 
     (state as any).user
   ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null');
-  const sessionInterviewId = useSelector((state: RootState) => state.interviewSession?.interviewId);
-  const interviewId = sessionInterviewId || reduxData.interviewId;
+  const interviewId = reduxData.interviewId;
 
   // 2. State 설정
   const [apiReport, setApiReport] = useState<any>(null);
   const [apiTurns, setApiTurns] = useState<any[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
+  const [dataSource, setDataSource] = useState<'local' | 'server'>('local');
   const [showTooltip, setShowTooltip] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -43,19 +44,29 @@ const InterviewReport: React.FC = () => {
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
     const loadReportFromBackend = async () => {
-      if (!interviewId) return;
+      if (!interviewId) {
+        setDataSource('local');
+        return;
+      }
       
       try {
         setIsLoadingData(true);
         // API 명세 4.2: 총괄 리포트 조회 (점수, 총평 등)
         const reportRes = await (interviewService as any).getReport(Number(interviewId));
-        if (reportRes?.data) setApiReport(reportRes.data);
+        if (reportRes?.data) {
+          setApiReport(reportRes.data);
+          setDataSource('server');
+        }
 
         // API 명세 3.1: 인터뷰 턴 목록 조회 (질문, 답변 텍스트, 개별 점수 등)
         const turnsRes = await (interviewService as any).getInterviewTurns(Number(interviewId));
-        if (turnsRes?.data?.turns) setApiTurns(turnsRes.data.turns);
+        if (turnsRes?.data?.turns) {
+          setApiTurns(turnsRes.data.turns);
+          setDataSource('server');
+        }
       } catch (err) {
         console.error("서버로부터 리포트 데이터를 가져오는데 실패했습니다:", err);
+        setDataSource('local');
       } finally {
         setIsLoadingData(false);
       }
@@ -64,11 +75,22 @@ const InterviewReport: React.FC = () => {
     loadReportFromBackend();
   }, [interviewId]);
 
-  // API 데이터가 있으면 우선 사용, 없으면 Redux(로컬) 데이터 사용
-  const displayTurns = apiTurns.length > 0 ? apiTurns : reduxData.answers;
-  const displayQuestions = apiTurns.length > 0 
-    ? apiTurns.map(t => ({ text: t.questionText })) 
-    : reduxData.questions;
+  // 백엔드 데이터(apiTurns)를 우선으로 하되, 로컬 영상(videoUrl)을 보강합니다.
+  // 백엔드 데이터가 없으면(예: 면접 직후 미리보기) Redux 데이터를 사용합니다.
+  const { displayTurns, displayQuestions } = useMemo(() => {
+    if (apiTurns.length > 0) {
+      const turns = apiTurns.map(apiTurn => {
+        const localTurn = reduxData.answers.find((a: any) => a.questionId === (apiTurn.turnIndex - 1));
+        return {
+          ...apiTurn, // questionText, answerText 등 백엔드 데이터
+          videoUrl: localTurn?.videoUrl, // 로컬 Redux의 영상 URL 보강
+        };
+      });
+      const questions = apiTurns.map((t: any) => ({ text: t.questionText }));
+      return { displayTurns: turns, displayQuestions: questions };
+    }
+    return { displayTurns: reduxData.answers || [], displayQuestions: reduxData.questions || [] };
+  }, [apiTurns, reduxData.answers, reduxData.questions]);
 
   // 질문 목록 생성
   const questionCount = displayQuestions.length > 0 ? displayQuestions.length : 1;
@@ -85,8 +107,9 @@ const InterviewReport: React.FC = () => {
     if (a.turnIndex !== undefined) return a.turnIndex === currentQuestion;
     return false;
   });
-  const currentAnswerText = currentAnswerData?.content || currentAnswerData?.answerText || "답변 내용이 없습니다.";
-  
+  const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
+  const videoSource = currentAnswerData?.videoKey || currentAnswerData?.videoUrl;
+
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -226,8 +249,8 @@ const InterviewReport: React.FC = () => {
               <div className="flex flex-col items-center">
                 {/* 비디오 영역 */}
                 <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
-                  {currentAnswerData?.videoUrl ? (
-                    <video className="w-full h-full object-cover" controls src={currentAnswerData.videoUrl} />
+                  {videoSource ? (
+                    <video className="w-full h-full object-cover" controls src={videoSource} key={videoSource} />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-500">
                       <PlayCircle className="w-16 h-16 mb-2 opacity-50" />
@@ -241,16 +264,16 @@ const InterviewReport: React.FC = () => {
                     onMouseEnter={() => setShowTooltip(true)}
                     onMouseLeave={() => setShowTooltip(false)}
                     onClick={() => {
-                      if (currentAnswerData?.videoUrl) {
+                      if (videoSource) {
                         const link = document.createElement('a');
-                        link.href = currentAnswerData.videoUrl;
+                        link.href = videoSource;
                         link.download = `Interview_Q${currentQuestion}_${user?.nickname || 'User'}.webm`;
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
                       }
                     }}
-                    disabled={!currentAnswerData?.videoUrl}
+                    disabled={!videoSource}
                     className="w-full py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[11px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Video className="w-4 h-4 group-hover/btn:animate-bounce" /> 인터뷰 영상 PC 저장
@@ -266,9 +289,18 @@ const InterviewReport: React.FC = () => {
                   <h2 className="text-3xl font-black italic text-slate-900">
                     {user?.nickname || user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
                   </h2>
-                  <p className="text-[10px] font-black text-slate-300 mt-2 tracking-widest uppercase font-mono italic">
-                    {today}
-                  </p>
+                  <div className="flex items-center justify-center gap-2 mt-2">
+                    <p className="text-[10px] font-black text-slate-300 tracking-widest uppercase font-mono italic">
+                      {today}
+                    </p>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                      dataSource === 'server' 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {dataSource === 'server' ? '서버 데이터' : '로컬 미리보기'}
+                    </span>
+                  </div>
                 </div>
               </div>
 

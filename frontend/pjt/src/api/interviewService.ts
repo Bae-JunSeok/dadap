@@ -18,6 +18,7 @@ export const interviewService = {
   // 2.1 Create Interview
   createInterview: async (data: InterviewCreateRequest) => {
     const response = await axiosInstance.post<GlobalApiResponse<InterviewCreateResponse>>('/api/interviews', data);
+    console.log("인터뷰 생성 응답:", response.data);
     return response.data;
   },
 

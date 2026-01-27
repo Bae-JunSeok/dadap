@@ -5,15 +5,22 @@ import {
   Menu, Timer, Mic, MicOff, Play, Square
 } from 'lucide-react';
 
+// API 서비스 및 Redux 타입 임포트
+import { interviewService } from '../../api/interviewService';
+import type { RootState } from '../../redux/store';
+
 // ★ 공통 모달 임포트
 import ConfirmModal from '../../components/Common/ConfirmModal';
 
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   selectInterviewState, 
-  nextQuestion, 
-  saveAnswer, 
-  finishInterview 
+  nextQuestion,
+  saveAnswer,
+  finishInterview,
+  setQuestions,
+  setCurrentIndex,
+  addQuestion
 } from '../../redux/slices/interviewSlice';
 
 interface ExpressionData {
@@ -27,7 +34,9 @@ const RealMode: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { questions, currentIndex } = useSelector(selectInterviewState);
+  // Redux 스토어에서 상태 가져오기
+  // ★ 상태 관리를 interviewSlice로 통합하여 단일 소스로부터 데이터를 가져옵니다.
+  const { questions, currentIndex, interviewId } = useSelector(selectInterviewState);
   const currentQuestion = questions[currentIndex];
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -49,6 +58,8 @@ const RealMode: React.FC = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
+  const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   // ★ 모달 상태
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
@@ -180,6 +191,57 @@ const RealMode: React.FC = () => {
     answerTimeRef.current = answerTime;
   }, [answerTime]);
 
+  // [수정] 하드코딩된 질문 대신, API를 통해 첫 질문을 가져옵니다.
+  useEffect(() => {
+    const fetchInitialQuestion = async () => {
+      // Redux에 질문이 없고, interviewId가 있을 때만 실행
+      if (questions.length === 0 && interviewId) {
+        setIsFetchingQuestion(true);
+        try {
+          setDebugMsg("첫 질문을 가져오는 중...");
+          const response = await interviewService.getNextQuestion(Number(interviewId));
+          const firstQuestion = response.data;
+
+          if (firstQuestion && firstQuestion.questionText) {
+            const formattedQuestion = {
+              id: firstQuestion.turnId,
+              text: firstQuestion.questionText,
+              turnId: firstQuestion.turnId,
+              keywords: [], // 키워드는 별도 API 또는 초기 데이터 필요
+              hint: ''      // 힌트는 별도 API 또는 초기 데이터 필요
+            };
+            dispatch(setQuestions([formattedQuestion]));
+            dispatch(setCurrentIndex(0));
+            setDebugMsg("첫 질문 로드 완료!");
+          } else {
+            setDebugMsg("질문을 가져올 수 없습니다.");
+          }
+        } catch (error) {
+          console.error("첫 질문을 가져오는데 실패했습니다:", error);
+          setDebugMsg("질문 로딩 실패.");
+        } finally {
+          setIsFetchingQuestion(false);
+        }
+      }
+    };
+    if (modelsLoaded) fetchInitialQuestion();
+  }, [modelsLoaded, questions.length, interviewId, dispatch]);
+
+  // 질문 TTS 출력
+  useEffect(() => {
+    if (currentQuestion?.text && window.speechSynthesis) {
+      const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+      utterance.lang = 'ko-KR'; // 한국어 설정
+      // 음성 선택 (선택 사항)
+      // const voices = window.speechSynthesis.getVoices();
+      // utterance.voice = voices.find(voice => voice.lang === 'ko-KR');
+      window.speechSynthesis.speak(utterance);
+      return () => {
+        window.speechSynthesis.cancel(); // 컴포넌트 언마운트 또는 질문 변경 시 음성 중지
+      };
+    }
+  }, [currentQuestion?.text]); // currentQuestion.text가 변경될 때마다 실행
+
   const toggleMic = () => {
     if (streamRef.current) {
       const audioTrack = streamRef.current.getAudioTracks()[0];
@@ -204,28 +266,133 @@ const RealMode: React.FC = () => {
       if (e.data.size > 0) recordedChunksRef.current.push(e.data);
     };
 
-    recorder.onstop = () => {
+    recorder.onstop = async () => {
+      console.log('[RealMode] 녹화가 중지되었습니다. 답변 처리를 시작합니다.');
       const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
       const url = URL.createObjectURL(blob);
       
+      const turnId = (currentQuestion as any)?.turnId;
+      if (!interviewId || !turnId) {
+        console.error('[RealMode] FATAL: interviewId 또는 turnId를 찾을 수 없습니다. 플로우를 중단합니다.', { interviewId, turnId });
+        alert('면접 세션 정보를 찾을 수 없어 답변을 처리할 수 없습니다.');
+        return;
+      }
+
+      console.log(`[RealMode] 현재 Turn 정보: interviewId=${interviewId}, turnId=${turnId}`);
+
+      // 로컬 Redux에 현재 답변 정보 우선 저장 (리포트 미리보기용)
       dispatch(saveAnswer({
         questionId: currentIndex,
-        content: `[실전 답변] ${currentQuestion?.text}에 대한 답변입니다.`,
+        content: `[실전 답변 녹화]`, // 내용은 STT 결과로 채워질 것이므로 간단히 표기
         duration: answerTimeRef.current,
         videoUrl: url
       }));
 
-      if (currentIndex < questions.length - 1) {
-        dispatch(nextQuestion());
-        setAnswerTime(0);
-      } else {
-        handleFinish(); 
+      try {
+        // 백엔드에 전송할 파일 생성. webm 컨테이너는 영상과 음성을 모두 포함.
+        const mediaFile = new File([blob], `interview-media-turn-${turnId}.webm`, { type: 'video/webm' });
+
+        console.log(`[RealMode] Turn ${turnId}: 미디어 파일(음성/영상) 업로드를 시작합니다. 파일 크기: ${(mediaFile.size / 1024 / 1024).toFixed(2)}MB`);
+        
+        // 1. 음성 및 영상 업로드 (병렬 처리)
+        const uploadAudioPromise = interviewService.uploadAudio(Number(interviewId), Number(turnId), mediaFile)
+            .then(() => console.log(`[RealMode] Turn ${turnId}: 음성 업로드 API 호출 성공.`))
+            .catch(err => {
+                console.error(`[RealMode] Turn ${turnId}: 음성 업로드 실패`, err);
+                throw new Error('AudioUploadFailed');
+            });
+
+        const uploadVideoPromise = (async () => {
+            if (mediaFile.size > 5 * 1024 * 1024) {
+                console.log(`[RealMode] Turn ${turnId}: 영상 분할 업로드를 시작합니다.`);
+                await uploadInChunks(blob, Number(interviewId), Number(turnId));
+            } else {
+                console.log(`[RealMode] Turn ${turnId}: 영상 단일 업로드를 시작합니다.`);
+                await interviewService.uploadVideo(Number(interviewId), Number(turnId), mediaFile);
+            }
+            console.log(`[RealMode] Turn ${turnId}: 영상 업로드 API 호출 성공.`);
+        })().catch(err => {
+            console.error(`[RealMode] Turn ${turnId}: 영상 업로드 실패`, err);
+            throw new Error('VideoUploadFailed');
+        });
+
+        await Promise.all([uploadAudioPromise, uploadVideoPromise]);
+        console.log(`[RealMode] Turn ${turnId}: 음성 및 영상 업로드가 모두 완료되었습니다.`);
+
+        // 2. 비디오 분석 요청 (비동기)
+        console.log(`[RealMode] Turn ${turnId}: 비동기 영상 분석을 요청합니다.`);
+        interviewService.analyzeVideo(Number(interviewId), Number(turnId))
+          .then(() => console.log(`[RealMode] Turn ${turnId}: 영상 분석 작업이 성공적으로 시작되었습니다.`))
+          .catch(err => console.error(`[RealMode] Turn ${turnId}: 영상 분석 요청에 실패했습니다.`, err));
+
+        // 3. 오디오 분석 및 다음 질문 요청 (동기)
+        console.log(`[RealMode] Turn ${turnId}: 동기 음성 분석 및 다음 질문을 요청합니다.`);
+        const analyzeResponse = await interviewService.analyzeAudio(Number(interviewId), Number(turnId));
+        console.log(`[RealMode] Turn ${turnId}: 음성 분석 응답을 수신했습니다.`, analyzeResponse.data);
+        
+        const { finished, nextTurn } = analyzeResponse.data;
+
+        if (finished) {
+          console.log('[RealMode] API 응답: 면접이 종료되었습니다. 최종 결과 페이지로 이동합니다.');
+          handleFinish();
+        } else if (nextTurn && nextTurn.questionText) {
+          console.log('[RealMode] API 응답: 다음 꼬리질문을 수신했습니다.', nextTurn);
+          const newQuestion = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
+          dispatch(addQuestion(newQuestion));
+          dispatch(nextQuestion());
+          setAnswerTime(0);
+          console.log('[RealMode] Redux 상태를 다음 질문으로 업데이트했습니다.');
+        } else {
+          console.log('[RealMode] API 응답: 다음 질문이 없습니다. 면접을 종료합니다.');
+          handleFinish();
+        }
+
+      } catch (error) {
+        console.error(`[RealMode] Turn ${turnId} 답변 처리 플로우 중 심각한 오류가 발생했습니다:`, error);
+        alert('답변을 서버로 전송하는 중 오류가 발생했습니다. 면접을 종료하고 잠시 후 다시 시도해주세요.');
+        handleFinish();
       }
     };
 
     mediaRecorderRef.current = recorder;
     recorder.start();
     setIsRecording(true);
+  };
+
+  const uploadInChunks = async (blob: Blob, interviewId: number, turnId: number) => {
+    const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB
+    const totalChunks = Math.ceil(blob.size / CHUNK_SIZE);
+    setUploadProgress(0);
+
+    try {
+        // 1. 업로드 시작 및 uploadId 받기 (백엔드 API 호출)
+        const { uploadId } = await interviewService.initiateMultipartUpload(interviewId, turnId, blob.type);
+        
+        const uploadPromises = [];
+        for (let i = 0; i < totalChunks; i++) {
+            const start = i * CHUNK_SIZE;
+            const end = Math.min(start + CHUNK_SIZE, blob.size);
+            const chunk = blob.slice(start, end);
+            
+            // 2. 각 청크 업로드 (백엔드 API 호출)
+            uploadPromises.push(
+                interviewService.uploadChunk(interviewId, turnId, uploadId, i + 1, chunk)
+                    .then(() => {
+                        setUploadProgress(prev => (prev !== null ? prev + (1 / totalChunks) : 0));
+                    })
+            );
+        }
+        await Promise.all(uploadPromises);
+
+        // 3. 모든 청크 업로드 완료 알림 (백엔드 API 호출)
+        await interviewService.completeMultipartUpload(interviewId, turnId, uploadId, totalChunks);
+
+        console.log(`[RealMode] Turn ${turnId}의 영상이 청크로 분할되어 서버에 업로드되었습니다.`);
+        setTimeout(() => setUploadProgress(null), 2000);
+    } catch (error) {
+        console.error(`[RealMode] Turn ${turnId}의 영상 청크 업로드에 실패했습니다:`, error);
+        setUploadProgress(null);
+    }
   };
 
   const handleStopRecording = () => {
@@ -310,6 +477,19 @@ const RealMode: React.FC = () => {
                     </div>
                 )}
                 
+                {uploadProgress !== null && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-50 transition-opacity">
+                        <p className="text-white font-bold mb-4">영상을 서버에 저장하고 있습니다...</p>
+                        <div className="w-3/4 bg-zinc-700 rounded-full h-2.5">
+                            <div 
+                                className="bg-blue-600 h-2.5 rounded-full transition-all" 
+                                style={{ width: `${uploadProgress * 100}%` }}
+                            ></div>
+                        </div>
+                        <p className="text-white font-mono mt-2">{(uploadProgress * 100).toFixed(0)}%</p>
+                    </div>
+                )}
+
                 {isRecording && (
                   <div className="absolute top-6 left-6 flex items-center gap-2 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-red-500/50 z-10 animate-pulse">
                       <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_15px_red]" />
@@ -330,9 +510,16 @@ const RealMode: React.FC = () => {
 
               <div className="flex-1 flex flex-col justify-center">
                   <span className="text-red-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
-                  <h2 className="text-3xl font-bold text-white leading-snug mb-8 break-keep">
-                      {currentQuestion?.text || "질문 로딩 중..."}
-                  </h2>
+                  <div className="min-h-[120px] mb-8">
+                    {isFetchingQuestion ? (
+                      <div className="flex items-center gap-4 text-zinc-400">
+                        <Loader className="w-8 h-8 animate-spin" />
+                        <span className="text-2xl font-bold">서버에서 질문을 가져오는 중...</span>
+                      </div>
+                    ) : (
+                      <h2 className="text-3xl font-bold text-white leading-snug break-keep">{currentQuestion?.text || "질문 로딩 중..."}</h2>
+                    )}
+                  </div>
                   
                   <div className="space-y-4">
                       <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>

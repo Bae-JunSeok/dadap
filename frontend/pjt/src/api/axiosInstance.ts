@@ -11,7 +11,8 @@ const axiosInstance = axios.create({
 // 요청 인터셉터: 로컬 스토리지의 토큰 자동 주입
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('accessToken');
+    let token = localStorage.getItem('accessToken');
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
