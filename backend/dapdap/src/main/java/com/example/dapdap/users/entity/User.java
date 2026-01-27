@@ -3,6 +3,7 @@ package com.example.dapdap.users.entity;
 import com.example.dapdap.auth.domain.Role;
 import com.example.dapdap.auth.domain.UserStatus;
 import com.example.dapdap.global.entity.BaseTimeEntity;
+import com.example.dapdap.users.domain.JobTitle;
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
@@ -58,6 +59,13 @@ public class User extends BaseTimeEntity {
     @Column(name = "profile_url", length = 500)
     private String profileUrl;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "job_title", length = 50)
+    private JobTitle jobTitle;
+
+    @Column(name = "bio", length = 100)
+    private String bio;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
@@ -66,6 +74,22 @@ public class User extends BaseTimeEntity {
 
     public void changePassword(String encodedPassword) {
         this.password = encodedPassword;
+    }
+
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
+    public void updateJobTitle(JobTitle jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public void updateBio(String bio) {
+        this.bio = bio;
+    }
+
+    public void updateProfileUrl(String profileUrl) {
+        this.profileUrl = profileUrl;
     }
 
     public void updateLastLoginAt() {
