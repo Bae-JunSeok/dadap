@@ -21,9 +21,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.example.dapdap.users.dto.response.NicknameAvailabilityResponse;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -45,6 +48,14 @@ public class AuthController {
 
         authService.signup(request);
         return GlobalApiResponse.ok("회원가입 완료", null);
+    }
+
+    @GetMapping("/nickname-available")
+    public GlobalApiResponse<NicknameAvailabilityResponse> checkNicknameAvailable(
+            @RequestParam String nickname
+    ) {
+        boolean available = authService.isNicknameAvailable(nickname);
+        return GlobalApiResponse.ok(new NicknameAvailabilityResponse(available));
     }
 
     // ============================================================
