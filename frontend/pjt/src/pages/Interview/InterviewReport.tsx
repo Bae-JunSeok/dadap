@@ -45,47 +45,35 @@ const InterviewReport: React.FC = () => {
 
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
-    const loadReportFromBackend = async () => {
-      // ★ 수정: interviewId가 없거나, '연습 모드'인 경우 서버에서 데이터를 가져오지 않습니다.
+    const loadReportData = async () => {
+      // 연습모드이거나 interviewId가 없으면 로컬 데이터로 미리보기를 표시
       if (!interviewId || runMode === 'PRACTICE') {
         setDataSource('local');
         return;
       }
       
+      setIsLoadingData(true);
+      
+      // 사용자 요청: AI 분석 API(5.1, 5.2) 대신 턴 목록 조회(4.2) API를 사용하여 페이지를 구성
       try {
-        setIsLoadingData(true);
-        // API 명세 4.2: 총괄 리포트 조회 (점수, 총평 등)
-        const reportRes = await (interviewService as any).getReport(Number(interviewId));
-        if (reportRes?.data) {
-          setApiReport(reportRes.data);
+        const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
+        if (turnsRes?.turns) {
+          setApiTurns(turnsRes.turns);
           setDataSource('server');
-        }
+          console.log('[InterviewReport] Fetched turn data as per user request:', turnsRes.turns);
 
-        // API 명세 3.1: 인터뷰 턴 목록 조회 (질문, 답변 텍스트, 개별 점수 등)
-        const turnsRes = await (interviewService as any).getInterviewTurns(Number(interviewId));
-        if (turnsRes?.data?.turns) {
-          console.log('[InterviewReport] Loaded turns:', turnsRes.data.turns);
-          setApiTurns(turnsRes.data.turns);
-          setDataSource('server');
-
-          // ★ 추가: 서버 비디오 URL 가져오기
-          const videoUrlPromises = turnsRes.data.turns
-            .filter((turn: any) => {
-                if (!turn.videoKey) console.warn(`[InterviewReport] Turn ${turn.turnId} has no videoKey`);
-                return turn.videoKey;
-            })
+          // 각 턴의 비디오 URL을 가져오는 로직은 그대로 유지
+          const videoUrlPromises = turnsRes.turns
+            .filter((turn: any) => turn.videoKey)
             .map(async (turn: any) => {
               try {
-                // API 명세 6.1: Presigned URL 발급
-                const presignedUrlRes = await axiosInstance.post('/api/storage/test/presign-download', { key: turn.videoKey });
-                console.log(`[InterviewReport] Got presigned URL for turn ${turn.turnId}:`, presignedUrlRes.data.url);
-                return { turnId: turn.turnId, url: presignedUrlRes.data.url };
+                const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
+                return { turnId: turn.turnId, url: presignedUrlRes.url };
               } catch (e) {
                 console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
                 return null;
               }
             });
-          
           const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
           const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
             acc[turnId] = url;
@@ -93,15 +81,15 @@ const InterviewReport: React.FC = () => {
           }, {} as Record<number, string>);
           setServerVideoUrls(urlMap);
         }
-      } catch (err) {
-        console.error("서버로부터 리포트 데이터를 가져오는데 실패했습니다:", err);
-        setDataSource('local');
-      } finally {
-        setIsLoadingData(false);
+      } catch (turnsErr) {
+        console.error("Failed to load turn details:", turnsErr);
+        setDataSource('local'); // 턴 데이터 조회 실패 시 로컬 데이터로 대체
       }
+      
+      setIsLoadingData(false);
     };
 
-    loadReportFromBackend();
+    loadReportData();
   }, [interviewId, runMode]);
 
   // 백엔드 데이터(apiTurns)를 우선으로 하되, 로컬 영상(videoUrl)을 보강합니다.
@@ -174,6 +162,13 @@ const InterviewReport: React.FC = () => {
   });
 
   const handleFinalSave = async (title: string) => {
+    // AI 분석 데이터가 없으면 저장 불가
+    if (!apiReport) {
+      alert("AI 분석이 완료되지 않아 리포트를 저장할 수 없습니다.");
+      setIsSaveModalOpen(false);
+      return;
+    }
+
     if (!interviewId) {
       alert('면접 세션 ID를 찾을 수 없습니다. 다시 시도해주세요.');
       return;
@@ -221,13 +216,15 @@ const InterviewReport: React.FC = () => {
           <div className="flex gap-4">
             <button 
               onClick={() => setIsSaveModalOpen(true)}
-              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none"
+              disabled
+              title="AI 분석 서버가 동작하지 않아 리포트를 저장할 수 없습니다."
+              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none opacity-50 cursor-not-allowed"
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
               <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
               <div className="relative z-10 flex items-center gap-2 group-hover:text-white transition-colors">
-                <Save className="w-5 h-5 group-hover:scale-110 transition-transform" /> 
-                <span>기록에 저장</span>
+                <Save className="w-5 h-5" /> 
+                <span>저장 비활성화</span>
               </div>
             </button>
             <button 
