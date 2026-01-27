@@ -1,9 +1,16 @@
 package com.example.dapdap.interview.service;
 
+import com.example.dapdap.interview.dto.response.AnalysisJobResultResponse;
+import com.example.dapdap.interview.dto.response.InterviewListItemResponse;
+import com.example.dapdap.interview.dto.response.InterviewListResponse;
+import com.example.dapdap.interview.dto.response.InterviewResultResponse;
+import com.example.dapdap.interview.dto.response.InterviewResultTurnResponse;
 import com.example.dapdap.interview.dto.response.InterviewTurnItemResponse;
 import com.example.dapdap.interview.dto.response.InterviewTurnsResponse;
+import com.example.dapdap.interview.entity.AnalysisJob;
 import com.example.dapdap.interview.entity.Interview;
 import com.example.dapdap.interview.entity.InterviewTurn;
+import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
 import com.example.dapdap.storage.service.PresignService;
@@ -11,7 +18,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +28,27 @@ public class InterviewQueryService {
 
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
+    private final AnalysisJobRepository jobRepository;
     private final PresignService presignService;
+
+    @Transactional(readOnly = true)
+    public InterviewListResponse getMyInterviews(Long userId) {
+        List<InterviewListItemResponse> items = interviewRepository.findByUser_IdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(i -> new InterviewListItemResponse(
+                        i.getId(),
+                        i.getInterviewType(),
+                        i.getRunMode(),
+                        i.getStatus(),
+                        i.getTargetQuestionCount(),
+                        i.getAskedCount(),
+                        i.getStartedAt(),
+                        i.getFinishedAt(),
+                        i.getCreatedAt()
+                ))
+                .toList();
+        return new InterviewListResponse(items);
+    }
 
     @Transactional(readOnly = true)
     public InterviewTurnsResponse getTurns(Long userId, Long interviewId) {
@@ -54,10 +83,68 @@ public class InterviewQueryService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public InterviewResultResponse getInterviewResult(Long userId, Long interviewId) {
+        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+
+        List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
+        Map<Long, AnalysisJob> latestJobs = latestJobsByTurn(interviewId);
+
+        List<InterviewResultTurnResponse> items = turns.stream()
+                .map(t -> new InterviewResultTurnResponse(
+                        t.getId(),
+                        t.getTurnIndex(),
+                        t.isFollowUp(),
+                        (t.getParentTurn() != null ? t.getParentTurn().getId() : null),
+                        t.getQuestionText(),
+                        t.getAnswerText(),
+                        t.getFeedbackText(),
+                        t.getSttScore(),
+                        t.getAnalysisStatus(),
+                        presignUrlOrNull(t.getAudioKey()),
+                        presignUrlOrNull(t.getVideoKey()),
+                        toJobResponse(latestJobs.get(t.getId()))
+                ))
+                .toList();
+
+        return new InterviewResultResponse(
+                interview.getId(),
+                interview.getStatus(),
+                interview.getTargetQuestionCount(),
+                interview.getAskedCount(),
+                items
+        );
+    }
+
     private String presignUrlOrNull(String key) {
         if (key == null || key.isBlank()) {
             return null;
         }
         return presignService.presignDownload(key).getUrl();
+    }
+
+    private Map<Long, AnalysisJob> latestJobsByTurn(Long interviewId) {
+        List<AnalysisJob> jobs = jobRepository.findByInterview_IdOrderByIdDesc(interviewId);
+        Map<Long, AnalysisJob> latest = new HashMap<>();
+        for (AnalysisJob job : jobs) {
+            latest.putIfAbsent(job.getTurnId(), job);
+        }
+        return latest;
+    }
+
+    private AnalysisJobResultResponse toJobResponse(AnalysisJob job) {
+        if (job == null) {
+            return null;
+        }
+        return new AnalysisJobResultResponse(
+                job.getId(),
+                job.getStatus(),
+                job.getScore(),
+                job.getFeedbackTitle(),
+                job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback(),
+                job.getCoachingMessage(),
+                job.getErrorMessage()
+        );
     }
 }

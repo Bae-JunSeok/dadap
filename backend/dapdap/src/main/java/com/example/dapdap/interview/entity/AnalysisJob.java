@@ -100,6 +100,19 @@ public class AnalysisJob extends BaseTimeEntity {
         return j;
     }
 
+    public void requeueVideo(String inputJson, VideoAnalysisSummary summary, List<VideoEmotionScore> emotions) {
+        this.type = AnalysisJobType.VIDEO;
+        this.status = AnalysisJobStatus.QUEUED;
+        this.inputJson = inputJson;
+        this.resultJson = null;
+        this.score = null;
+        this.feedbackTitle = null;
+        this.coachingMessage = null;
+        this.detailedFeedback.clear();
+        this.errorMessage = null;
+        applyInputSummary(summary, emotions);
+    }
+
     public void applyInputSummary(VideoAnalysisSummary summary, List<VideoEmotionScore> emotions) {
         this.inputSummary = summary;
         this.inputEmotions.clear();
