@@ -59,6 +59,7 @@ const EnvironmentCheck: React.FC = () => {
   const [faceMessage, setFaceMessage] = useState("카메라를 응시해주세요");
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorTitle, setErrorTitle] = useState<string>("장치 연결 오류");
 
   // 미디어 정리 함수
   const stopMedia = () => {
@@ -106,6 +107,7 @@ const EnvironmentCheck: React.FC = () => {
             }
         }
         setErrorMessage(message);
+        setErrorTitle("장치 연결 오류");
         dispatch(updateDeviceStatus({ webcam: 'error', mic: 'error', face: 'error', voice: 'error' }));
       }
     };
@@ -335,7 +337,7 @@ const EnvironmentCheck: React.FC = () => {
 
   // ★ [수정됨] navigate 제거, 상태만 변경
   const handleStartInterview = async () => {
-    if (!isAllReady || isCreatingSession) return;
+    if (isCreatingSession) return; // [디버깅용] !isAllReady 제거하여 강제 실행 허용
     setIsCreatingSession(true);
 
     try {
@@ -346,6 +348,7 @@ const EnvironmentCheck: React.FC = () => {
         runMode: mode.toUpperCase(),
         categoryId: categoryId,
         targetQuestionCount: targetQuestionCount,
+        optionJson: "{}", // Spec 3.1: Mandatory field
       });
 
       const newInterviewId = response.interviewId; // API 응답 구조에 맞춰 수정
@@ -367,9 +370,18 @@ const EnvironmentCheck: React.FC = () => {
           return prev - 1;
         });
       }, 1000);
-    } catch (error) {
+    } catch (error: any) {
       console.error("면접 세션 생성 실패:", error);
-      setErrorMessage("면접 세션을 생성하는데 실패했습니다. 잠시 후 다시 시도해주세요.");
+
+      if (error.response?.status === 401) {
+        alert("로그인이 필요하거나 세션이 만료되었습니다. 메인 화면으로 이동합니다.");
+        navigate('/');
+        return;
+      }
+
+      setErrorTitle("세션 생성 실패");
+      const msg = error?.response?.data?.message || "면접 세션을 생성하는데 실패했습니다. 잠시 후 다시 시도해주세요.";
+      setErrorMessage(msg);
       setIsCreatingSession(false);
     }
   };
@@ -464,7 +476,7 @@ const EnvironmentCheck: React.FC = () => {
             <div className="flex-1 space-y-4">
                 {errorMessage && (
                     <div className="p-4 bg-red-900/50 border border-red-500/50 rounded-xl text-red-200 text-sm animate-in fade-in">
-                        <p className="font-bold mb-2">장치 연결 오류</p>
+                        <p className="font-bold mb-2">{errorTitle}</p>
                         <p className="text-xs leading-relaxed">{errorMessage}</p>
                     </div>
                 )}
@@ -493,7 +505,7 @@ const EnvironmentCheck: React.FC = () => {
 
             <div className="mt-8 pt-8 border-t border-white/10">
                  <button 
-                    disabled={!isAllReady || isCreatingSession}
+                    disabled={isCreatingSession} // [디버깅용] !isAllReady 제거하여 버튼 강제 활성화
                     onClick={handleStartInterview}
                     className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 group
                         ${isAllReady && !isCreatingSession
