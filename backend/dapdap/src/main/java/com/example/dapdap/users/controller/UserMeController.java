@@ -4,6 +4,7 @@ import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.users.dto.request.PasswordChangeRequest;
 import com.example.dapdap.users.dto.request.UpdateMeRequest;
+import com.example.dapdap.users.dto.response.NicknameAvailabilityResponse;
 import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
@@ -27,6 +28,15 @@ public class UserMeController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return GlobalApiResponse.ok(userMeService.getMe(userDetails));
+    }
+
+    @GetMapping("/nickname-available")
+    public GlobalApiResponse<NicknameAvailabilityResponse> checkNicknameAvailable(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam String nickname
+    ) {
+        boolean available = userMeService.isNicknameAvailable(userDetails, nickname);
+        return GlobalApiResponse.ok(new NicknameAvailabilityResponse(available));
     }
 
     @PatchMapping

@@ -41,6 +41,16 @@ public class UserMeService {
         return toMeResponse(user);
     }
 
+    @Transactional(readOnly = true)
+    public boolean isNicknameAvailable(CustomUserDetails userDetails, String rawNickname) {
+        User user = getUser(userDetails);
+        String nickname = normalizeNickname(rawNickname);
+        if (nickname.equals(user.getNickname())) {
+            return true;
+        }
+        return !userRepository.existsByNickname(nickname);
+    }
+
     @Transactional
     public UserProfileUpdateResponse updateProfile(CustomUserDetails userDetails, UpdateMeRequest request) {
         User user = getUser(userDetails);
@@ -149,6 +159,13 @@ public class UserMeService {
 
     private String buildPublicUrl(String key) {
         return "https://cdn.dapdap.com/" + key;
+    }
+
+    private String normalizeNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "Nickname is required.");
+        }
+        return nickname.trim();
     }
 
     private UserMeResponse toMeResponse(User user) {
