@@ -15,9 +15,10 @@ const AccountSettings: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { nickname, email, profileImage } = useSelector((state: RootState) => state.auth);
+  const { nickname, email, profileImage, socialType } = useSelector((state: RootState) => state.auth);
   const [isLoading, setIsLoading] = useState(false);
   const [isImageLoading, setIsImageLoading] = useState(false);
+  const isSocialUser = !!socialType;
 
   // 폼 상태 관리
   const [formData, setFormData] = useState({
@@ -35,7 +36,7 @@ const AccountSettings: React.FC = () => {
       try {
         const response = await mypageService.getUserMe();
         if (response.status === 200) {
-          const { nickname, email, bio } = response.data;
+          const { nickname, email, bio, socialType: serverSocialType } = response.data;
           setFormData(prev => ({
             ...prev,
             nickname: nickname || '',
@@ -43,7 +44,11 @@ const AccountSettings: React.FC = () => {
             bio: bio || '',
           }));
           // 전역 상태도 한 번 더 업데이트 (동기화)
-          dispatch(updateUserInfo({ nickname, profileImage: response.data.profileImageUrl }));
+          dispatch(updateUserInfo({ 
+            nickname, 
+            profileImage: response.data.profileImageUrl,
+            socialType: serverSocialType 
+          }));
         }
       } catch (error) {
         console.error("Failed to fetch user data:", error);
@@ -292,37 +297,50 @@ const AccountSettings: React.FC = () => {
             <div className="space-y-6 pt-6 border-t border-white/5">
               <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Security</h3>
               
-              <div className="space-y-4">
-                <InputField 
-                  label="Current Password" 
-                  name="currentPassword" 
-                  type="password"
-                  icon={<Lock size={16} />} 
-                  value={formData.currentPassword} 
-                  onChange={handleChange} 
-                  placeholder="현재 비밀번호를 입력하세요"
-                />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {isSocialUser ? (
+                <div className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 flex items-start gap-3">
+                  <AlertCircle size={18} className="text-indigo-400 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-zinc-300 font-medium">소셜 계정 로그인</p>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      {socialType} 계정으로 로그인되었습니다. 
+                      비밀번호 관리 및 보안 설정은 해당 소셜 서비스에서 관리하실 수 있습니다.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
                   <InputField 
-                    label="New Password" 
-                    name="newPassword" 
+                    label="Current Password" 
+                    name="currentPassword" 
                     type="password"
                     icon={<Lock size={16} />} 
-                    value={formData.newPassword} 
+                    value={formData.currentPassword} 
                     onChange={handleChange} 
-                    placeholder="새 비밀번호"
+                    placeholder="현재 비밀번호를 입력하세요"
                   />
-                  <InputField 
-                    label="Confirm Password" 
-                    name="confirmPassword" 
-                    type="password"
-                    icon={<CheckCircle2 size={16} />} 
-                    value={formData.confirmPassword} 
-                    onChange={handleChange} 
-                    placeholder="새 비밀번호 확인"
-                  />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <InputField 
+                      label="New Password" 
+                      name="newPassword" 
+                      type="password"
+                      icon={<Lock size={16} />} 
+                      value={formData.newPassword} 
+                      onChange={handleChange} 
+                      placeholder="새 비밀번호"
+                    />
+                    <InputField 
+                      label="Confirm Password" 
+                      name="confirmPassword" 
+                      type="password"
+                      icon={<CheckCircle2 size={16} />} 
+                      value={formData.confirmPassword} 
+                      onChange={handleChange} 
+                      placeholder="새 비밀번호 확인"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Action Buttons */}
