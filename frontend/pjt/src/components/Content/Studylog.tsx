@@ -1,18 +1,28 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, BookOpen, CheckCircle2, XCircle, Clock, ScanLine, Cpu, Globe, Database, Hash, Code2, Calendar as CalendarIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, XCircle, ScanLine, Cpu, Globe, Database, Hash, Code2, Calendar as CalendarIcon } from 'lucide-react';
 
 const MONTH_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const getFormattedDate = (d: Date) => d.toISOString().slice(0, 10);
 
+// 데이터 타입 정의
+interface LogData { 
+    id: string; 
+    title: string; 
+    category: 'OS' | 'NETWORK' | 'DATABASE' | 'ALGORITHM' | 'DS'; 
+    date: string; 
+    score: number | null; 
+    status: 'PASS' | 'FAIL' | 'PENDING'; 
+}
+
 const ContributionGraph: React.FC<{ data: { date: string; count: number; level: number }[] }> = ({ data }) => {
     const grid = useMemo(() => {
-        if (data.length === 0) return [];
         const today = new Date();
         const endDate = new Date(today);
         const startDate = new Date(today);
         startDate.setFullYear(startDate.getFullYear() - 1);
         
         const days = [];
+        // 날짜 루프: 데이터가 없어도 빈 잔디밭을 그리기 위해 1년치를 생성
         for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
             const dateString = getFormattedDate(d);
             const dayData = data.find(c => c.date === dateString);
@@ -44,10 +54,17 @@ const ContributionGraph: React.FC<{ data: { date: string; count: number; level: 
     return (
         <div className="relative w-full">
             <div className="grid" style={{ gridTemplateColumns: `repeat(${totalWeeks}, minmax(0, 1fr))`, gridAutoFlow: 'column' }}>
-                {monthLabels.map(({ label, colStart }) => ( <div key={colStart} className="text-[10px] text-gray-400 mb-1" style={{ gridColumnStart: colStart }}>{label}</div> ))}
+                {/* Key 중복 오류 수정: key={`${label}-${colStart}`} */}
+                {monthLabels.map(({ label, colStart }) => ( 
+                    <div key={`${label}-${colStart}`} className="text-[10px] text-gray-400 mb-1" style={{ gridColumnStart: colStart }}>
+                        {label}
+                    </div> 
+                ))}
             </div>
             <div className="grid grid-cols-53 grid-rows-7 grid-flow-col gap-0.5" style={{ gridTemplateColumns: `repeat(${totalWeeks}, minmax(0, 1fr))`}}>
-                {grid.map((day, i) => ( <div key={i} className={`aspect-square rounded-[2px] ${getColorClass(day.level)}`} title={`${day.count} contributions on ${day.date}`} /> ))}
+                {grid.map((day, i) => ( 
+                    <div key={i} className={`aspect-square rounded-[2px] ${getColorClass(day.level)}`} title={`${day.count} contributions on ${day.date}`} /> 
+                ))}
             </div>
         </div>
     );
@@ -56,34 +73,21 @@ const ContributionGraph: React.FC<{ data: { date: string; count: number; level: 
 const StudyLog: React.FC = () => {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-    const userName = 'Cristiano Ronaldo';
+    
+    // 더미 데이터를 제거하고 State로 관리 (초기값 빈 배열)
+    const [logs, setLogs] = useState<LogData[]>([]);
 
-    interface LogData { id: string; title: string; category: 'OS' | 'NETWORK' | 'DATABASE' | 'ALGORITHM' | 'DS'; date: string; score: number | null; status: 'PASS' | 'FAIL' | 'PENDING'; }
     const CATEGORY_STYLE: Record<LogData['category'], { icon: React.ElementType; color: string; bg: string; border: string; }> = { OS: { icon: Cpu, color: 'text-blue-400', bg: 'bg-blue-900', border: 'border-blue-500/20' }, NETWORK: { icon: Globe, color: 'text-emerald-400', bg: 'bg-emerald-900', border: 'border-emerald-500/20' }, DATABASE: { icon: Database, color: 'text-amber-400', bg: 'bg-amber-900', border: 'border-amber-500/20' }, ALGORITHM: { icon: Hash, color: 'text-purple-400', bg: 'bg-purple-900', border: 'border-purple-500/20' }, DS: { icon: Code2, color: 'text-rose-400', bg: 'bg-rose-900', border: 'border-rose-500/20' }, };
     
-    const MOCK_LOGS: LogData[] = useMemo(() => {
-        const d = (offset = 0) => { const dt = new Date(); dt.setDate(dt.getDate() + offset); return getFormattedDate(dt); };
-        // Generate more dummy data for testing scroll
-        const logs: LogData[] = [
-            { id: '1', title: 'Virtual Memory', category: 'OS', date: d(0), score: 92, status: 'PASS' },
-            { id: '2', title: 'TCP/IP Handshake', category: 'NETWORK', date: d(0), score: 88, status: 'PASS' },
-            { id: '3', title: 'B-Tree Indexing', category: 'DATABASE', date: d(0), score: 75, status: 'FAIL' },
-            { id: '4', title: 'Dijkstra Algorithm', category: 'ALGORITHM', date: d(0), score: 95, status: 'PASS' },
-            { id: '5', title: 'Stack & Queue', category: 'DS', date: d(0), score: 82, status: 'PASS' },
-            { id: '6', title: 'Process vs Thread', category: 'OS', date: d(0), score: 89, status: 'PASS' },
-            { id: '7', title: 'HTTP Methods', category: 'NETWORK', date: d(0), score: 91, status: 'PASS' },
-            { id: '8', title: 'Normalization', category: 'DATABASE', date: d(-1), score: 85, status: 'PASS' },
-            { id: '9', title: 'Quick Sort', category: 'ALGORITHM', date: d(-1), score: 78, status: 'PENDING' },
-            { id: '10', title: 'Graph Traversal', category: 'DS', date: d(-2), score: 80, status: 'PASS' },
-        ];
-        return logs;
-    }, []);
-
     const dailyContributions = useMemo(() => {
         const dataMap = new Map<string, number>();
-        MOCK_LOGS.forEach(log => dataMap.set(log.date, (dataMap.get(log.date) || 0) + 1));
+        logs.forEach(log => dataMap.set(log.date, (dataMap.get(log.date) || 0) + 1));
+        
         const contributions: { date: string, count: number, level: number }[] = [];
-        const today = new Date(); const oneYearAgo = new Date(today); oneYearAgo.setFullYear(today.getFullYear() - 1);
+        const today = new Date(); 
+        const oneYearAgo = new Date(today); 
+        oneYearAgo.setFullYear(today.getFullYear() - 1);
+        
         for (let d = new Date(oneYearAgo); d <= today; d.setDate(d.getDate() + 1)) {
             const dateStr = getFormattedDate(d);
             const count = dataMap.get(dateStr) || 0;
@@ -92,15 +96,19 @@ const StudyLog: React.FC = () => {
             contributions.push({ date: dateStr, count, level });
         }
         return contributions;
-    }, [MOCK_LOGS]);
+    }, [logs]);
 
     const { totalDays, maxStreak, thisMonthContributions } = useMemo(() => {
+        if (logs.length === 0) return { totalDays: 0, maxStreak: 0, thisMonthContributions: 0 };
+
         const dataMap = new Map<string, number>();
-        MOCK_LOGS.forEach(log => dataMap.set(log.date, (dataMap.get(log.date) || 0) + 1));
+        logs.forEach(log => dataMap.set(log.date, (dataMap.get(log.date) || 0) + 1));
         const totalDays = dataMap.size;
+        
         let maxStreak = 0, currentStreak = 0;
-        if (MOCK_LOGS.length > 0) {
-            const sortedDates = [...dataMap.keys()].sort();
+        const sortedDates = [...dataMap.keys()].sort();
+        
+        if (sortedDates.length > 0) {
             currentStreak = 1; maxStreak = 1;
             for (let i = 1; i < sortedDates.length; i++) {
                 const currentDate = new Date(sortedDates[i]);
@@ -109,24 +117,26 @@ const StudyLog: React.FC = () => {
                 if (currentStreak > maxStreak) maxStreak = currentStreak;
             }
         }
+        
         const thisMonth = new Date().getMonth();
-        const thisMonthContributions = MOCK_LOGS.filter(log => new Date(log.date).getMonth() === thisMonth).length;
+        const thisMonthContributions = logs.filter(log => new Date(log.date).getMonth() === thisMonth).length;
+        
         return { totalDays, maxStreak, thisMonthContributions };
-    }, [MOCK_LOGS]);
+    }, [logs]);
     
     const categoryProgress = useMemo(() => {
-        const counts = MOCK_LOGS.reduce((acc, log) => { acc[log.category] = (acc[log.category] || 0) + 1; return acc; }, {} as Record<LogData['category'], number>);
-        const total = MOCK_LOGS.length;
-        if (total === 0) return [];
+        if (logs.length === 0) return [];
+        const counts = logs.reduce((acc, log) => { acc[log.category] = (acc[log.category] || 0) + 1; return acc; }, {} as Record<LogData['category'], number>);
+        const total = logs.length;
         return Object.entries(counts).map(([category, count]) => ({ category: category as LogData['category'], percentage: Math.round((count / total) * 100), style: CATEGORY_STYLE[category as LogData['category']] })).sort((a, b) => b.percentage - a.percentage);
-    }, [MOCK_LOGS]);
+    }, [logs]);
 
     const { currentLogs, averageScore } = useMemo(() => {
-        const logs = MOCK_LOGS.filter(log => log.date === getFormattedDate(selectedDate));
-        const scoredLogs = logs.filter(l => l.score !== null);
+        const dayLogs = logs.filter(log => log.date === getFormattedDate(selectedDate));
+        const scoredLogs = dayLogs.filter(l => l.score !== null);
         const avg = scoredLogs.length === 0 ? 0 : Math.round(scoredLogs.reduce((acc, curr) => acc + (curr.score || 0), 0) / scoredLogs.length);
-        return { currentLogs: logs, averageScore: avg };
-    }, [selectedDate, MOCK_LOGS]);
+        return { currentLogs: dayLogs, averageScore: avg };
+    }, [selectedDate, logs]);
     
     const calendarDays = useMemo(() => {
         const days = [];
@@ -178,7 +188,7 @@ const StudyLog: React.FC = () => {
                     <div className="grid grid-cols-7 gap-1">
                         {calendarDays.map((date) => {
                             const isSelected = getFormattedDate(date) === getFormattedDate(selectedDate);
-                            const hasData = MOCK_LOGS.some((log) => log.date === getFormattedDate(date));
+                            const hasData = logs.some((log) => log.date === getFormattedDate(date));
                             return (
                                 <button key={date.toISOString()} onClick={() => setSelectedDate(date)} className={`relative flex flex-col items-center justify-center py-1.5 rounded-lg ${isSelected ? 'bg-indigo-600' : 'hover:bg-white/5'}`}>
                                     <span className={`text-[9px] font-bold uppercase ${isSelected ? 'text-white/70' : 'text-white/40'}`}>{['일', '월', '화', '수', '목', '금', '토'][date.getDay()]}</span>
@@ -191,7 +201,6 @@ const StudyLog: React.FC = () => {
                 </section>
                 <section className="w-full flex-1 flex flex-col overflow-hidden mt-2">
                     <h2 className="text-lg font-bold text-white mb-2 shrink-0">학습 로그</h2>
-                    {/* Adjusted height to show approximately 4 items */}
                     <div className="h-[300px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded-xl bg-white/[0.02]">
                         {currentLogs.length > 0 ? (
                             <div className="grid grid-cols-1 gap-2 pb-2">
@@ -226,17 +235,21 @@ const StudyLog: React.FC = () => {
                 <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 shrink-0">
                     <h3 className="text-lg font-bold text-white mb-4">역량 분석</h3>
                     <div className="space-y-4">
-                        {categoryProgress.map(cat => (
-                            <div key={cat.category}>
-                                <div className="flex justify-between items-center text-sm font-bold mb-1">
-                                    <span className={cat.style.color}>{cat.category}</span>
-                                    <span className="text-gray-400">{cat.percentage}%</span>
+                        {categoryProgress.length > 0 ? (
+                            categoryProgress.map(cat => (
+                                <div key={cat.category}>
+                                    <div className="flex justify-between items-center text-sm font-bold mb-1">
+                                        <span className={cat.style.color}>{cat.category}</span>
+                                        <span className="text-gray-400">{cat.percentage}%</span>
+                                    </div>
+                                    <div className="w-full bg-gray-800 rounded-full h-2.5">
+                                        <div className={`${cat.style.bg.replace('900', '500')} h-2.5 rounded-full`} style={{ width: `${cat.percentage}%` }}></div>
+                                    </div>
                                 </div>
-                                <div className="w-full bg-gray-800 rounded-full h-2.5">
-                                    <div className={`${cat.style.bg.replace('900', '500')} h-2.5 rounded-full`} style={{ width: `${cat.percentage}%` }}></div>
-                                </div>
-                            </div>
-                        ))}
+                            ))
+                        ) : (
+                            <p className="text-center text-white/30 text-sm py-4">아직 분석할 데이터가 없습니다.</p>
+                        )}
                     </div>
                 </div>
             </div>
@@ -266,7 +279,7 @@ const StudyLog: React.FC = () => {
                                     const date = new Date(year, month, d);
                                     const isToday = getFormattedDate(date) === getFormattedDate(new Date());
                                     const isSelected = getFormattedDate(date) === getFormattedDate(selectedDate);
-                                    const hasData = MOCK_LOGS.some(l => l.date === getFormattedDate(date));
+                                    const hasData = logs.some(l => l.date === getFormattedDate(date));
                                     days.push(
                                         <button
                                             key={d}

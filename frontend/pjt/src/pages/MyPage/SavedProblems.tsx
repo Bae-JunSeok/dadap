@@ -7,65 +7,19 @@ import {
 import SavedProblemItem, { type SavedProblem } from '../../components/MyPage/SavedProblemItem';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 
-// 더미 데이터: 다양한 카테고리의 문제들
-const INITIAL_SAVED_PROBLEMS: SavedProblem[] = [
-  {
-    id: 1,
-    category: 'CS',
-    subCategory: 'Operating System',
-    title: '프로세스와 스레드의 차이점에 대해 설명하시오.',
-    difficulty: 'Medium',
-    savedDate: '2024.01.22',
-    tags: ['OS', 'Interview', 'Basic']
-  },
-  {
-    id: 2,
-    category: 'Frontend',
-    subCategory: 'React',
-    title: 'React의 Virtual DOM 작동 원리와 장점',
-    difficulty: 'Hard',
-    savedDate: '2024.01.20',
-    tags: ['React', 'Rendering', 'Optimization']
-  },
-  {
-    id: 3,
-    category: 'Backend',
-    subCategory: 'Database',
-    title: 'RDBMS와 NoSQL의 차이 및 각각의 사용 사례',
-    difficulty: 'Easy',
-    savedDate: '2024.01.15',
-    tags: ['DB', 'Architecture']
-  },
-  {
-    id: 4,
-    category: 'CS',
-    subCategory: 'Network',
-    title: 'TCP 3-way Handshake 과정을 도식화하시오.',
-    difficulty: 'Medium',
-    savedDate: '2024.01.10',
-    tags: ['Network', 'TCP/IP']
-  },
-  {
-    id: 5,
-    category: 'Frontend',
-    subCategory: 'JavaScript',
-    title: 'Closure(클로저)의 개념과 실제 사용 예시',
-    difficulty: 'Medium',
-    savedDate: '2024.01.05',
-    tags: ['JS', 'Concept']
-  }
-];
-
-// 카테고리 필터 탭
-const CATEGORIES = ["All", "CS", "Frontend", "Backend"];
+// 요청하신 순서대로 카테고리 배치 (ALL -> 서류기반 -> CS -> 나머지...)
+const CATEGORIES = ["ALL", "서류기반", "CS", "NETWORK", "DATA STR", "DB", "FE", "BE"];
 
 const SavedProblems: React.FC = () => {
   const navigate = useNavigate();
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [problems, setProblems] = useState<SavedProblem[]>(INITIAL_SAVED_PROBLEMS);
+  // 기본값을 대문자 "ALL"로 변경
+  const [activeFilter, setActiveFilter] = useState("ALL");
+  
+  // 데이터 초기화 (빈 배열)
+  const [problems, setProblems] = useState<SavedProblem[]>([]);
 
-  // 필터링 로직
-  const filteredProblems = activeFilter === "All" 
+  // 필터링 로직 (데이터의 카테고리명과 탭의 이름이 다를 경우 매핑 필요)
+  const filteredProblems = activeFilter === "ALL" 
     ? problems 
     : problems.filter(p => p.category === activeFilter);
 
@@ -73,6 +27,7 @@ const SavedProblems: React.FC = () => {
     e.stopPropagation();
     if (window.confirm("정말 이 문제를 저장 목록에서 삭제하시겠습니까?")) {
       setProblems(prev => prev.filter(p => p.id !== id));
+      // TODO: 실제 서버 삭제 API 요청 로직
     }
   };
 
@@ -111,17 +66,21 @@ const SavedProblems: React.FC = () => {
         </div>
       </MyPageHeader>
 
-      {/* Filter Tabs */}
-      <motion.div variants={itemVariants} className="flex items-center gap-3 mb-10 overflow-x-auto pb-2 scrollbar-hide">
+      {/* Filter Tabs - 디자인 변경 영역 */}
+      <motion.div variants={itemVariants} className="flex items-center gap-3 mb-10 overflow-x-auto pb-4 scrollbar-hide px-1">
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
             onClick={() => setActiveFilter(cat)}
-            className={`px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all border ${
-              activeFilter === cat 
-                ? 'bg-white text-black border-white shadow-xl shadow-white/10 scale-105' 
-                : 'bg-white/[0.03] text-zinc-500 border-white/5 hover:text-zinc-300 hover:bg-white/[0.05]'
-            }`}
+            className={`
+              px-8 py-3 rounded-full text-sm font-bold tracking-wide transition-all duration-300 shadow-md
+              ${activeFilter === cat 
+                // Active State: 보라색 배경 + 글로우 효과 + 흰색 텍스트
+                ? 'bg-[#5850EC] text-white shadow-[0_0_20px_rgba(88,80,236,0.5)] scale-105' 
+                // Inactive State: 흰색 배경 + 회색 텍스트
+                : 'bg-white text-slate-400 hover:bg-gray-50 hover:text-slate-600 hover:shadow-lg'
+              }
+            `}
           >
             {cat}
           </button>
