@@ -11,5 +11,8 @@ public class QuestionListItemResponse {
     Long questionId;
     String title;
     int difficulty;
-    Long parentIId;
+    Long parentId;
+
+    Long categoryId;
+    private String categoryName;
 }
