@@ -45,6 +45,7 @@ const RealMode: React.FC = () => {
   const animationFrameRef = useRef<number | null>(null);
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioThrottleRef = useRef(0);
   
   // 녹화 관련 Ref
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -124,15 +125,18 @@ const RealMode: React.FC = () => {
         audioContextRef.current = audioContext;
         analyserRef.current = analyser;
 
-        const updateAudioLevel = () => {
-          analyser.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-          const avg = sum / dataArray.length;
-          setAudioLevel(prev => Math.max(5, avg * 0.8)); 
+        const updateAudioLevel = (timestamp: number) => {
+          if (timestamp - audioThrottleRef.current >= 100) {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const avg = sum / dataArray.length;
+            setAudioLevel(Math.max(5, avg * 0.8));
+            audioThrottleRef.current = timestamp;
+          }
           animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
         };
-        updateAudioLevel();
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
       } catch (err) {
         setDebugMsg("웹캠 권한 오류");
       }
@@ -287,42 +291,50 @@ const RealMode: React.FC = () => {
 
       if (finished) {
         handleFinish();
+        return;
+      }
+
+      const hasNextTurn = !!nextTurn?.questionText;
+      const questionCountReached = questions.length >= targetQuestionCount;
+
+      if (!hasNextTurn && questionCountReached) {
+        // 방금 분석한 답변으로 마지막 질문을 마쳤다면 finished=true여야 종료
+        return;
+      }
+
+      const canFetchMain = questions.length < targetQuestionCount;
+
+      if (!hasNextTurn && !canFetchMain) {
+        // 목표 질문 수를 채웠지만 아직 분석에서 finished 신호가 없으면 종료시키지 않음
+        return;
+      }
+
+      setIsTransitioning(true);
+      const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
+
+      let nextQ = null;
+
+      if (hasNextTurn) {
+        nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
+        await fadeOutPromise;
       } else {
-        const hasNextTurn = !!nextTurn?.questionText;
-        const canFetchMain = questions.length < targetQuestionCount;
-
-        if (!hasNextTurn && !canFetchMain) {
-          handleFinish();
-          return;
+        const [nextMain] = await Promise.all([
+          interviewService.getNextQuestion(Number(interviewId)),
+          fadeOutPromise
+        ]);
+        if (nextMain?.questionText) {
+          nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
         }
+      }
 
-        setIsTransitioning(true);
-        const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
-
-        let nextQ = null;
-
-        if (hasNextTurn) {
-          nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
-          await fadeOutPromise;
-        } else {
-          const [nextMain] = await Promise.all([
-            interviewService.getNextQuestion(Number(interviewId)),
-            fadeOutPromise
-          ]);
-          if (nextMain?.questionText) {
-            nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
-          }
-        }
-
-        if (nextQ) {
-          dispatch(addQuestion(nextQ));
-          dispatch(nextQuestion());
-          setAnswerTime(0);
-          setIsTransitioning(false);
-        } else {
-          handleFinish();
-          setIsTransitioning(false);
-        }
+      if (nextQ) {
+        dispatch(addQuestion(nextQ));
+        dispatch(nextQuestion());
+        setAnswerTime(0);
+        setIsTransitioning(false);
+      } else {
+        handleFinish();
+        setIsTransitioning(false);
       }
     } catch (error) {
       console.error("전송 오류:", error);
