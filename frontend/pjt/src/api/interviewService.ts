@@ -111,7 +111,7 @@ export const interviewService = {
   // 7.1 Get Question List (Learning)
   getQuestions: async (params?: { categoryId?: number; page?: number; size?: number }): Promise<QuestionListResponse> => {
     const response = await axiosInstance.get<QuestionListResponse>('/learning/questions', { params });
-    return response; // Not wrapped in GlobalApiResponse
+    return response; // axiosInstance response interceptor already returns response.data
   },
 
   // 7.2 Get Question Detail (Learning)

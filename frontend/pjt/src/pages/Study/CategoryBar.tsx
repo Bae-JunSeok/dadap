@@ -1,24 +1,37 @@
 import React from 'react';
-// navigate(페이지 이동) 관련 훅은 제거했습니다.
-import { useDispatch, useSelector } from 'react-redux';
-import { setCategory, selectCurrentCategory } from '../../redux/slices/studySlice';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { selectCurrentCategory } from '../../redux/slices/studySlice';
 
 const CategoryBar: React.FC = () => {
-  const dispatch = useDispatch();
-  const activeCategory = useSelector(selectCurrentCategory);
+  const navigate = useNavigate();
+  const { category } = useParams<{ category: string }>();
+  const reduxCategory = useSelector(selectCurrentCategory);
+  
+  // URL 파라미터 우선, 없으면 Redux 상태
+  let activeCategory = category ? category.toUpperCase() : reduxCategory;
+  // URL에서 온 dsa, nw 등을 원래 이름으로 복원해서 비교
+  if (activeCategory === 'DSA') activeCategory = 'DATA STR';
+  if (activeCategory === 'NW') activeCategory = 'NETWORK';
 
-  const categories = ['ALL', 'DB', 'CS', 'FE', 'BE', 'NETWORK', 'DATA STR'];
+  const categories = ['ALL', 'CS', 'NETWORK', 'DATA STR', 'DB', 'FE', 'BE'];
 
   const handleCategoryClick = (cat: string) => {
-    // 페이지 이동 없이 Redux 상태만 변경 -> 리스트만 즉시 필터링됨
-    dispatch(setCategory(cat));
+    // URL 변경 -> StudyList에서 감지
+    let target = cat.toLowerCase();
+    
+    // URL 친화적 매핑
+    if (cat === 'DATA STR') target = 'dsa';
+    if (cat === 'NETWORK') target = 'nw';
+    
+    navigate(`/study/category/${target}`);
   };
 
   return (
     <div className="flex items-center gap-2 mb-8 overflow-x-auto scrollbar-hide pb-2 justify-center">
       {categories.map((cat) => {
-        // 대소문자 구분 없이 비교
-        const isSelected = activeCategory.toUpperCase() === cat;
+        // 현재 선택된 카테고리와 비교
+        const isSelected = activeCategory === cat;
         
         return (
           <button
