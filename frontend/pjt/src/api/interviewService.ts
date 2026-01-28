@@ -92,8 +92,12 @@ export const interviewService = {
   },
 
   // 4.1 Generate Report
-  generateReport: async (interviewId: number): Promise<ReportResponse> => {
-    const response = await axiosInstance.post<GlobalApiResponse<ReportResponse>>(`/api/interviews/${interviewId}/report/generate`);
+  generateReport: async (interviewId: number, title?: string): Promise<ReportResponse> => {
+    const payload = title ? { title } : {};
+    const response = await axiosInstance.post<GlobalApiResponse<ReportResponse>>(
+      `/api/interviews/${interviewId}/report/generate`,
+      payload,
+    );
     return response.data;
   },
 
