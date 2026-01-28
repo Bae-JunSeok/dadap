@@ -10,6 +10,7 @@ import type {
   InterviewTurnsResponse,
   ReportResponse,
   AnalysisJobResponse,
+  InterviewResultResponse,
   QuestionListResponse,
   QuestionDetailResponse,
 } from './interview';
@@ -105,6 +106,12 @@ export const interviewService = {
   // 5.1 Get Job Status
   getAnalysisJob: async (jobId: number): Promise<AnalysisJobResponse> => {
     const response = await axiosInstance.get<GlobalApiResponse<AnalysisJobResponse>>(`/api/analysis-jobs/${jobId}`);
+    return response.data;
+  },
+
+  // 4.3 Interview Result
+  getInterviewResult: async (interviewId: number): Promise<InterviewResultResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<InterviewResultResponse>>(`/api/interviews/${interviewId}/result`);
     return response.data;
   },
 

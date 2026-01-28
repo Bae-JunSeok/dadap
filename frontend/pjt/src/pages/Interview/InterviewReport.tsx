@@ -45,47 +45,66 @@ const InterviewReport: React.FC = () => {
 
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
+    const hydrateServerTurns = async (turns: any[]) => {
+      setApiTurns(turns);
+      setDataSource('server');
+      console.log('[InterviewReport] Loaded server turn data:', turns);
+
+      const videoUrlPromises = turns
+        .filter((turn: any) => turn.videoKey)
+        .map(async (turn: any) => {
+          try {
+            const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
+            return { turnId: turn.turnId, url: presignedUrlRes.url };
+          } catch (e) {
+            console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
+            return null;
+          }
+        });
+      const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+      const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
+        acc[turnId] = url;
+        return acc;
+      }, {} as Record<number, string>);
+      setServerVideoUrls(urlMap);
+    };
+
     const loadReportData = async () => {
-      // 연습모드이거나 interviewId가 없으면 로컬 데이터로 미리보기를 표시
       if (!interviewId || runMode === 'PRACTICE') {
         setDataSource('local');
         return;
       }
-      
-      setIsLoadingData(true);
-      
-      // 사용자 요청: AI 분석 API(5.1, 5.2) 대신 턴 목록 조회(4.2) API를 사용하여 페이지를 구성
-      try {
-        const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
-        if (turnsRes?.turns) {
-          setApiTurns(turnsRes.turns);
-          setDataSource('server');
-          console.log('[InterviewReport] Fetched turn data as per user request:', turnsRes.turns);
 
-          // 각 턴의 비디오 URL을 가져오는 로직은 그대로 유지
-          const videoUrlPromises = turnsRes.turns
-            .filter((turn: any) => turn.videoKey)
-            .map(async (turn: any) => {
-              try {
-                const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
-                return { turnId: turn.turnId, url: presignedUrlRes.url };
-              } catch (e) {
-                console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
-                return null;
-              }
-            });
-          const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
-          const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
-            acc[turnId] = url;
-            return acc;
-          }, {} as Record<number, string>);
-          setServerVideoUrls(urlMap);
+      setIsLoadingData(true);
+      let hasServerTurns = false;
+
+      try {
+        const resultRes = await interviewService.getInterviewResult(Number(interviewId));
+        setApiReport(resultRes);
+        if (resultRes?.turns?.length) {
+          await hydrateServerTurns(resultRes.turns);
+          hasServerTurns = true;
         }
-      } catch (turnsErr) {
-        console.error("Failed to load turn details:", turnsErr);
-        setDataSource('local'); // 턴 데이터 조회 실패 시 로컬 데이터로 대체
+      } catch (resultErr) {
+        console.error('Failed to load interview result:', resultErr);
       }
-      
+
+      if (!hasServerTurns) {
+        try {
+          const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
+          if (turnsRes?.turns) {
+            await hydrateServerTurns(turnsRes.turns);
+            hasServerTurns = true;
+          }
+        } catch (turnsErr) {
+          console.error("Failed to load turn details:", turnsErr);
+          setDataSource('local');
+        }
+      }
+
+      if (!hasServerTurns) {
+        setDataSource('local');
+      }
       setIsLoadingData(false);
     };
 

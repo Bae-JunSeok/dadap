@@ -249,6 +249,65 @@ const RealMode: React.FC = () => {
     }, 3000); // 3초마다 폴링
   };
 
+  const ensureTopThreeEmotions = (items: { emotion: string; percent: number }[]) => {
+    const result = [...items];
+    while (result.length < 3) {
+      result.push({ emotion: 'neutral', percent: 0 });
+    }
+    return result;
+  };
+
+  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number) => {
+    const entries = [...expressionHistoryRef.current];
+    const totalEntries = entries.length;
+    const duration = Math.max(1, Math.round(answerTimeRef.current));
+    const avgScore = totalEntries > 0
+      ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
+      : 0;
+    const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
+    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
+      const dominantEmotion = Object.entries(entry.expressions).reduce(
+        (prev, curr) => (curr[1] > prev[1] ? curr : prev),
+        ['neutral', 0]
+      )[0];
+      acc[dominantEmotion] = (acc[dominantEmotion] || 0) + 1;
+      return acc;
+    }, {});
+    const sortedEmotions = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1]);
+    const emotionTop3 = ensureTopThreeEmotions(sortedEmotions.slice(0, 3).map(([emotion, count]) => ({
+      emotion,
+      percent: Math.round((count / Math.max(1, totalEntries)) * 100)
+    })));
+    const mainEmotion = sortedEmotions[0]?.[0] || 'neutral';
+
+    return {
+      interview_id: interviewIdValue,
+      turn_id: turnId,
+      summary: {
+        duration,
+        eyeContactScore: normalizedScore,
+        poseStabilityScore: normalizedScore,
+        movementScore: Math.max(0, 100 - normalizedScore),
+        mainEmotion,
+        emotionTop3,
+      }
+    };
+  };
+
+  const sendVideoAnalysisSummary = async (turnId: number) => {
+    if (!interviewId) return;
+    const numericInterviewId = Number(interviewId);
+    const payload = buildVideoSummaryPayload(turnId, numericInterviewId);
+    try {
+      const videoAnalysisResponse = await interviewService.analyzeVideo(numericInterviewId, turnId, payload);
+      if (videoAnalysisResponse?.jobId) {
+        pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
+      }
+    } catch (error) {
+      console.error(`[Turn ${turnId}] 영상 분석 업로드 실패:`, error);
+    }
+  };
+
   const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
     try {
       const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
@@ -256,20 +315,13 @@ const RealMode: React.FC = () => {
 
       // 1. 순차 업로드 (video -> audio)
       await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
+      await sendVideoAnalysisSummary(turnId);
       await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
       
       // 2. 서버 파일 처리 딜레이
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // 3. 영상 분석 비활성화 (사용자 요청)
-      // const videoAnalysisResponse = await interviewService.analyzeVideo(
-      //   Number(interviewId),
-      //   turnId,
-      //   { expressions: expressionHistoryRef.current }
-      // );
-      // if (videoAnalysisResponse.jobId) {
-      //   pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
-      // }
       
       // 4. 음성 분석 시도 및 오류 처리
       let analyzeResponse;
