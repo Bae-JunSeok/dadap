@@ -181,7 +181,6 @@ const InterviewReport: React.FC = () => {
   });
 
   const handleFinalSave = async (title: string) => {
-    // AI 분석 데이터가 없으면 저장 불가
     if (!apiReport) {
       alert("AI 분석이 완료되지 않아 리포트를 저장할 수 없습니다.");
       setIsSaveModalOpen(false);
@@ -194,19 +193,33 @@ const InterviewReport: React.FC = () => {
     }
 
     setIsSaving(true);
-    console.log("Saving report with title:", title, "for interviewId:", interviewId);
-
     try {
-      // Spec 5.1: No request body defined for report generation
-      await interviewService.generateReport(Number(interviewId)); 
-      alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
-      setIsSaveModalOpen(false);
-      navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동
-    } catch (error) {
-      console.error('리포트 저장에 실패했습니다:', error);
-      alert('리포트 저장 중 오류가 발생했습니다.');
+      // 1. Title과 함께 저장 시도
+      await interviewService.generateReport(Number(interviewId), title);
+      alert('리포트가 성공적으로 저장되었습니다.');
+      navigate('/mypage/ai-interview-log');
+    } catch (error: any) {
+      // 2. 400 에러 발생 시 Fallback 처리
+      if (error.response && error.response.status === 400) {
+        console.warn('Backend might not support saving with a title. Retrying without title...', error);
+        try {
+          // 2.1. Title 없이 재시도
+          await interviewService.generateReport(Number(interviewId));
+          alert('리포트가 저장되었습니다. (서버 버전 문제로 제목은 제외됨)');
+          navigate('/mypage/ai-interview-log');
+        } catch (retryError) {
+          console.error('리포트 저장 재시도에 실패했습니다:', retryError);
+          alert('리포트 저장 중 오류가 발생했습니다.');
+        }
+      } else {
+        // 3. 그 외 에러 처리
+        console.error('리포트 저장에 실패했습니다:', error);
+        alert('리포트 저장 중 오류가 발생했습니다.');
+      }
     } finally {
+      // 4. 로딩 상태 해제
       setIsSaving(false);
+      setIsSaveModalOpen(false);
     }
   };
 
@@ -233,17 +246,27 @@ const InterviewReport: React.FC = () => {
             </button>
           </div>
           <div className="flex gap-4">
-            <button 
+            <button
               onClick={() => setIsSaveModalOpen(true)}
-              disabled
-              title="AI 분석 서버가 동작하지 않아 리포트를 저장할 수 없습니다."
-              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none opacity-50 cursor-not-allowed"
+              disabled={!apiReport || isSaving}
+              title={!apiReport ? "AI 분석이 완료되지 않아 저장할 수 없습니다." : "리포트 저장"}
+              className={`group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none ${
+                !apiReport || isSaving
+                  ? 'text-zinc-500 bg-zinc-800 cursor-not-allowed'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
-              <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
-              <div className="relative z-10 flex items-center gap-2 group-hover:text-white transition-colors">
-                <Save className="w-5 h-5" /> 
-                <span>저장 비활성화</span>
+              {!(!apiReport || isSaving) && (
+                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
+              )}
+              <div className="relative z-10 flex items-center gap-2 transition-colors">
+                {isSaving ? (
+                  <Loader className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Save className="w-5 h-5" />
+                )}
+                <span>{isSaving ? '저장 중...' : '리포트 저장'}</span>
               </div>
             </button>
             <button 
