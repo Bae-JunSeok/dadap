@@ -89,7 +89,7 @@ public class InterviewQueryService {
                 .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
-        Map<Long, AnalysisJob> latestJobs = latestJobsByTurn(interviewId);
+        Map<Long, List<AnalysisJob>> jobsByTurn = jobsByTurn(interviewId);
 
         List<InterviewResultTurnResponse> items = turns.stream()
                 .map(t -> new InterviewResultTurnResponse(
@@ -104,7 +104,7 @@ public class InterviewQueryService {
                         t.getAnalysisStatus(),
                         presignUrlOrNull(t.getAudioKey()),
                         presignUrlOrNull(t.getVideoKey()),
-                        toJobResponse(latestJobs.get(t.getId()))
+                        toJobResponses(jobsByTurn.get(t.getId()))
                 ))
                 .toList();
 
@@ -124,27 +124,29 @@ public class InterviewQueryService {
         return presignService.presignDownload(key).getUrl();
     }
 
-    private Map<Long, AnalysisJob> latestJobsByTurn(Long interviewId) {
+    private Map<Long, List<AnalysisJob>> jobsByTurn(Long interviewId) {
         List<AnalysisJob> jobs = jobRepository.findByInterview_IdOrderByIdDesc(interviewId);
-        Map<Long, AnalysisJob> latest = new HashMap<>();
+        Map<Long, List<AnalysisJob>> grouped = new HashMap<>();
         for (AnalysisJob job : jobs) {
-            latest.putIfAbsent(job.getTurnId(), job);
+            grouped.computeIfAbsent(job.getTurnId(), k -> new java.util.ArrayList<>()).add(job);
         }
-        return latest;
+        return grouped;
     }
 
-    private AnalysisJobResultResponse toJobResponse(AnalysisJob job) {
-        if (job == null) {
-            return null;
+    private List<AnalysisJobResultResponse> toJobResponses(List<AnalysisJob> jobs) {
+        if (jobs == null || jobs.isEmpty()) {
+            return java.util.List.of();
         }
-        return new AnalysisJobResultResponse(
-                job.getId(),
-                job.getStatus(),
-                job.getScore(),
-                job.getFeedbackTitle(),
-                job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback(),
-                job.getCoachingMessage(),
-                job.getErrorMessage()
-        );
+        return jobs.stream()
+                .map(job -> new AnalysisJobResultResponse(
+                        job.getId(),
+                        job.getStatus(),
+                        job.getScore(),
+                        job.getFeedbackTitle(),
+                        job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback(),
+                        job.getCoachingMessage(),
+                        job.getErrorMessage()
+                ))
+                .toList();
     }
 }
