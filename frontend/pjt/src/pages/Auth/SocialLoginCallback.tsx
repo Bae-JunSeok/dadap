@@ -37,7 +37,7 @@ const SocialLoginCallback: React.FC = () => {
         // 통합된 authSlice의 setLoginSuccess 하나만 디스패치
         dispatch(setLoginSuccess({
           accessToken,
-          refreshToken: '',
+          // refreshToken은 백엔드에서 쿠키로 내려주므로 Redux에는 저장하지 않거나 undefined 전달
           userId: userId.toString(),
           nickname,
           email,
@@ -49,7 +49,7 @@ const SocialLoginCallback: React.FC = () => {
           userId,
           nickname,
           email,
-          profileImageUrl
+          profileImage: profileImageUrl // profileImage로 키 값 통일
         }));
 
         navigate('/');

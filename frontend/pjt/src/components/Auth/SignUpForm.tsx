@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import AuthInput from './AuthInput';
+import SocialLogin from './SocialLogin';
 
 interface SignUpFormProps {
   values: any;
@@ -10,6 +11,7 @@ interface SignUpFormProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (mode: 'signup') => void;
   onToggleMode: () => void;
+  onSocialLogin: (provider: 'github' | 'google') => void;
 }
 
 const SignUpForm: React.FC<SignUpFormProps> = ({
@@ -20,6 +22,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({
   onChange,
   onSubmit,
   onToggleMode,
+  onSocialLogin,
 }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +81,8 @@ const SignUpForm: React.FC<SignUpFormProps> = ({
           {isLoading ? '...' : 'CREATE ACCOUNT'}
         </button>
       </form>
+
+      <SocialLogin onSocialLogin={onSocialLogin} />
 
       <div className="text-center text-sm text-zinc-400">
         Already have an account?
