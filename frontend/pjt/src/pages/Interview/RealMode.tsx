@@ -1,0 +1,649 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import * as faceapi from 'face-api.js';
+import { 
+  Menu, Timer, Mic, MicOff, Play, Square, Loader
+} from 'lucide-react';
+
+import { interviewService } from '../../api/interviewService';
+import axiosInstance from '../../api/axiosInstance';
+import type { RootState } from '../../redux/store';
+import ConfirmModal from '../../components/Common/ConfirmModal';
+
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  addQuestion,
+  updateAnswer,
+  saveAnswer,
+  selectInterviewState,
+  setQuestions,
+  setCurrentIndex,
+  nextQuestion,
+  finishInterview
+} from '../../redux/slices/interviewSlice';
+
+interface ExpressionData {
+  timestamp: number;
+  expressions: faceapi.FaceExpressions;
+  score: number;
+  questionId?: number;
+}
+
+const RealMode: React.FC = () => {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const { questions, currentIndex, interviewId, targetQuestionCount } = useSelector(selectInterviewState);
+  const currentQuestion = questions[currentIndex];
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const expressionHistoryRef = useRef<ExpressionData[]>([]);
+  const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioThrottleRef = useRef(0);
+  
+  // 녹화 관련 Ref
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const answerTimeRef = useRef(0);
+
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [isMicOn, setIsMicOn] = useState(true);
+  const [audioLevel, setAudioLevel] = useState(0); 
+  const [answerTime, setAnswerTime] = useState(0); 
+  const [isRecording, setIsRecording] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
+  const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
+  const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
+
+  const stopMedia = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach(track => track.stop());
+      audioStreamRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close().catch(e => console.log("Audio close error:", e));
+    }
+    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    setStream(null);
+  };
+
+  useEffect(() => {
+    const loadModels = async () => {
+      try {
+        const MODEL_URL = '/models'; 
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+        ]);
+        setModelsLoaded(true);
+        setDebugMsg("준비 완료");
+      } catch (err) {
+        setDebugMsg(`모델 로드 실패`);
+      }
+    };
+    loadModels();
+  }, []);
+
+  useEffect(() => {
+    if (!modelsLoaded) return;
+    const getWebcamStream = async () => {
+      try {
+        const mediaStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { width: 1280, height: 720 }, 
+          audio: true 
+        });
+        streamRef.current = mediaStream;
+        setStream(mediaStream);
+
+        const audioOnlyStream = new MediaStream(mediaStream.getAudioTracks());
+        audioStreamRef.current = audioOnlyStream;
+
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const audioContext = new AudioContextClass();
+        const analyser = audioContext.createAnalyser();
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        source.connect(analyser);
+        analyser.fftSize = 32;
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        audioContextRef.current = audioContext;
+        analyserRef.current = analyser;
+
+        const updateAudioLevel = (timestamp: number) => {
+          if (timestamp - audioThrottleRef.current >= 100) {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const avg = sum / dataArray.length;
+            setAudioLevel(Math.max(5, avg * 0.8));
+            audioThrottleRef.current = timestamp;
+          }
+          animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
+        };
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
+      } catch (err) {
+        setDebugMsg("웹캠 권한 오류");
+      }
+    };
+    getWebcamStream();
+    return () => stopMedia();
+  }, [modelsLoaded]);
+
+  const setVideoRef = useCallback((videoElement: HTMLVideoElement | null) => {
+    videoRef.current = videoElement;
+    if (videoElement && stream) {
+        videoElement.srcObject = stream;
+        videoElement.play().catch(() => {}); 
+    }
+  }, [stream]);
+
+  const handleVideoOnPlay = () => {
+    if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    detectionIntervalRef.current = setInterval(async () => {
+      if (!videoRef.current || !canvasRef.current || videoRef.current.videoWidth === 0) return;
+      try {
+        const detections = await faceapi.detectAllFaces(videoRef.current, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks().withFaceExpressions();
+        if (detections.length > 0) {
+          const expressions = detections[0].expressions;
+          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 30) - (expressions.sad * 20) - (expressions.angry * 20);
+          expressionHistoryRef.current.push({
+              timestamp: Date.now(),
+              expressions: expressions,
+              score: Math.round(Math.min(100, Math.max(0, score))),
+          });
+        }
+      } catch (error) {}
+    }, 100);
+  };
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isRecording) {
+      interval = setInterval(() => setAnswerTime(prev => prev + 1), 1000);
+    }
+    return () => clearInterval(interval);
+  }, [isRecording]);
+
+  useEffect(() => { answerTimeRef.current = answerTime; }, [answerTime]);
+
+  useEffect(() => {
+    const fetchInitialQuestion = async () => {
+      if (questions.length === 0 && interviewId && modelsLoaded) {
+        setIsFetchingQuestion(true);
+        try {
+          const response = await interviewService.getNextQuestion(Number(interviewId));
+          if (response && response.questionText) {
+            const formattedQuestion = {
+              id: response.turnId,
+              text: response.questionText,
+              turnId: response.turnId,
+              keywords: [],
+              hint: ''
+            };
+            dispatch(setQuestions([formattedQuestion]));
+            dispatch(setCurrentIndex(0));
+          }
+        } catch (error) {
+          console.error("질문 로드 실패:", error);
+        } finally {
+          setIsFetchingQuestion(false);
+        }
+      }
+    };
+    fetchInitialQuestion();
+  }, [modelsLoaded, questions.length, interviewId, dispatch]);
+
+  useEffect(() => {
+    if (currentQuestion?.text && window.speechSynthesis) {
+      const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+      utterance.lang = 'ko-KR';
+      window.speechSynthesis.speak(utterance);
+      return () => window.speechSynthesis.cancel();
+    }
+  }, [currentQuestion?.text]);
+
+  const toggleMic = () => {
+    if (streamRef.current) {
+      const audioTrack = streamRef.current.getAudioTracks()[0];
+      if (audioTrack) {
+        audioTrack.enabled = !audioTrack.enabled;
+        setIsMicOn(audioTrack.enabled);
+      }
+    }
+  };
+  
+  // ★ 향후 영상 분석 결과를 redux에 저장하기 위한 작업
+  const pollVideoAnalysis = (turnId: number, jobId: number) => {
+    const interval = setInterval(async () => {
+      try {
+        const jobResult = await interviewService.getAnalysisJob(jobId);
+        if (jobResult.status === 'DONE') {
+          clearInterval(interval);
+          console.log(`[Turn ${turnId}] 영상 분석 완료:`, jobResult);
+          // TODO: 분석 결과를 Redux에 저장하거나 UI에 표시하는 로직 추가
+        } else if (jobResult.status === 'FAILED') {
+          clearInterval(interval);
+          console.error(`[Turn ${turnId}] 영상 분석 실패:`, jobResult.errorMessage);
+        }
+      } catch (error) {
+        clearInterval(interval);
+        console.error(`[Turn ${turnId}] 영상 분석 폴링 오류:`, error);
+      }
+    }, 3000); // 3초마다 폴링
+  };
+
+  const ensureTopThreeEmotions = (items: { emotion: string; percent: number }[]) => {
+    const result = [...items];
+    while (result.length < 3) {
+      result.push({ emotion: 'neutral', percent: 0 });
+    }
+    return result;
+  };
+
+  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number) => {
+    const entries = [...expressionHistoryRef.current];
+    const totalEntries = entries.length;
+    const duration = Math.max(1, Math.round(answerTimeRef.current));
+    const avgScore = totalEntries > 0
+      ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
+      : 0;
+    const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
+    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
+      const dominantEmotion = Object.entries(entry.expressions).reduce(
+        (prev, curr) => (curr[1] > prev[1] ? curr : prev),
+        ['neutral', 0]
+      )[0];
+      acc[dominantEmotion] = (acc[dominantEmotion] || 0) + 1;
+      return acc;
+    }, {});
+    const sortedEmotions = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1]);
+    const emotionTop3 = ensureTopThreeEmotions(sortedEmotions.slice(0, 3).map(([emotion, count]) => ({
+      emotion,
+      percent: Math.round((count / Math.max(1, totalEntries)) * 100)
+    })));
+    const mainEmotion = sortedEmotions[0]?.[0] || 'neutral';
+
+    return {
+      interview_id: interviewIdValue,
+      turn_id: turnId,
+      summary: {
+        duration,
+        eyeContactScore: normalizedScore,
+        poseStabilityScore: normalizedScore,
+        movementScore: Math.max(0, 100 - normalizedScore),
+        mainEmotion,
+        emotionTop3,
+      }
+    };
+  };
+
+  const sendVideoAnalysisSummary = async (turnId: number) => {
+    if (!interviewId) return;
+    const numericInterviewId = Number(interviewId);
+    const payload = buildVideoSummaryPayload(turnId, numericInterviewId);
+    try {
+      const videoAnalysisResponse = await interviewService.analyzeVideo(numericInterviewId, turnId, payload);
+      if (videoAnalysisResponse?.jobId) {
+        pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
+      }
+    } catch (error) {
+      console.error(`[Turn ${turnId}] 영상 분석 업로드 실패:`, error);
+    }
+  };
+
+  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
+    try {
+      const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
+      const audioFile = new File([audioBlob], `a_${turnId}.webm`, { type: 'audio/webm' });
+
+      // 1. 순차 업로드 (video -> audio)
+      await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
+      await sendVideoAnalysisSummary(turnId);
+      await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
+      
+      // 2. 서버 파일 처리 딜레이
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // 3. 영상 분석 비활성화 (사용자 요청)
+      
+      // 4. 음성 분석 시도 및 오류 처리
+      let analyzeResponse;
+      try {
+        analyzeResponse = await interviewService.analyzeAudio(Number(interviewId), turnId);
+      } catch (audioError) {
+        console.error("음성 분석 실패 (AI 서버 문제로 추정):", audioError);
+        // AI 서버가 다운되었을 경우를 대비하여 흐름을 계속 진행하기 위한 대체 응답
+        analyzeResponse = { 
+          finished: false, 
+          nextTurn: null, 
+          answerText: "[음성 분석에 실패했습니다. AI 서버 상태를 확인해주세요.]" 
+        };
+      }
+      
+      const { finished, nextTurn, answerText } = analyzeResponse;
+
+      if (answerText) dispatch(updateAnswer({ turnId: Number(turnId), answerText }));
+
+      if (finished) {
+        handleFinish();
+        return;
+      }
+
+      const hasNextTurn = !!nextTurn?.questionText;
+      const questionCountReached = questions.length >= targetQuestionCount;
+
+      if (!hasNextTurn && questionCountReached) {
+        // 방금 분석한 답변으로 마지막 질문을 마쳤다면 finished=true여야 종료
+        return;
+      }
+
+      const canFetchMain = questions.length < targetQuestionCount;
+
+      if (!hasNextTurn && !canFetchMain) {
+        // 목표 질문 수를 채웠지만 아직 분석에서 finished 신호가 없으면 종료시키지 않음
+        return;
+      }
+
+      setIsTransitioning(true);
+      const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
+
+      let nextQ = null;
+
+      if (hasNextTurn) {
+        nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
+        await fadeOutPromise;
+      } else {
+        const [nextMain] = await Promise.all([
+          interviewService.getNextQuestion(Number(interviewId)),
+          fadeOutPromise
+        ]);
+        if (nextMain?.questionText) {
+          nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
+        }
+      }
+
+      if (nextQ) {
+        dispatch(addQuestion(nextQ));
+        dispatch(nextQuestion());
+        setAnswerTime(0);
+        setIsTransitioning(false);
+      } else {
+        handleFinish();
+        setIsTransitioning(false);
+      }
+    } catch (error) {
+      console.error("전송 오류:", error);
+      alert('답변 전송 중 오류가 발생했습니다.');
+      handleFinish(); // 실패 시에도 종료 처리는 해야 함
+    } finally {
+      setIsRecording(false);
+      setIsProcessing(false);
+      setIsTransitioning(false);
+      expressionHistoryRef.current = []; // 다음 질문을 위해 표정 데이터 초기화
+    }
+  };
+
+  // ★ 답변 처리 로직 (Blob 크기 체크 추가)
+  const processAndAdvance = async (videoBlob: Blob, audioBlob: Blob) => {
+    if (audioBlob.size === 0) {
+      console.error("[RealMode] 오디오 데이터가 비어있습니다.");
+      alert("음성 녹음 데이터가 정상적으로 생성되지 않았습니다. 다시 시도해주세요.");
+      setIsRecording(false);
+      setIsProcessing(false);
+      return;
+    }
+
+    const videoUrl = URL.createObjectURL(videoBlob);
+    const turnId = Number((currentQuestion as any)?.turnId);
+
+    if (!interviewId || !turnId) {
+      alert('세션 정보가 부족합니다.');
+      setIsProcessing(false);
+      return;
+    }
+
+    dispatch(saveAnswer({
+      questionId: currentIndex,
+      content: `[녹화 완료]`,
+      duration: answerTimeRef.current,
+      videoUrl: videoUrl,
+      turnId: turnId
+    }));
+    
+    uploadAndAnalyze(videoBlob, audioBlob, turnId);
+  };
+
+  // ★ 녹화 시작 (두 녹화기 동기화 수정)
+  const handleStartRecording = () => {
+    if (!streamRef.current || !audioStreamRef.current) {
+      alert("장비 권한을 확인해주세요.");
+      return;
+    }
+
+    recordedChunksRef.current = [];
+    audioChunksRef.current = [];
+
+    const videoMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
+    const audioMime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+
+    const vRecorder = new MediaRecorder(streamRef.current, { mimeType: videoMime });
+    const aRecorder = new MediaRecorder(audioStreamRef.current, { mimeType: audioMime });
+
+    vRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunksRef.current.push(e.data); };
+    aRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
+
+    // 종료 시점 동기화를 위한 Promise 처리
+    const waitForStop = () => {
+      let stoppedCount = 0;
+      const checkAndProcess = () => {
+        stoppedCount++;
+        if (stoppedCount === 2) {
+          processAndAdvance(
+            new Blob(recordedChunksRef.current, { type: videoMime }),
+            new Blob(audioChunksRef.current, { type: audioMime })
+          );
+        }
+      };
+      vRecorder.onstop = checkAndProcess;
+      aRecorder.onstop = checkAndProcess;
+    };
+
+    waitForStop();
+
+    mediaRecorderRef.current = vRecorder;
+    audioRecorderRef.current = aRecorder;
+
+    vRecorder.start();
+    aRecorder.start();
+    setIsRecording(true);
+  };
+
+  const handleStopRecording = () => {
+    if (isRecording) {
+      setIsProcessing(true);
+      mediaRecorderRef.current?.stop();
+      audioRecorderRef.current?.stop();
+    }
+  };
+
+  const handleFinish = () => setIsFinishModalOpen(true);
+
+  const onConfirmFinish = () => {
+    dispatch(finishInterview());
+    stopMedia();
+    navigate('/interview/report');
+    setIsFinishModalOpen(false);
+  };
+
+  const handleExit = () => {
+      stopMedia();
+      navigate('/');
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
+      <header className="px-6 py-4 flex items-center justify-between bg-[#121212] border-b border-white/5 z-10 flex-shrink-0">
+          <div className="flex items-center gap-4">
+              <Menu className="w-6 h-6 text-zinc-400" />
+              <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
+              <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
+                  Question {currentIndex + 1} / {questions.length}
+              </div>
+          </div>
+          <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
+              나가기
+          </button>
+      </header>
+
+      <div className="flex-1 flex min-h-0">
+          <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
+             <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-red-900/20">
+                {!stream && (
+                   <div className="absolute inset-0 flex items-center justify-center z-50 bg-black/90">
+                      <p className="text-red-400 font-bold animate-pulse">{debugMsg}</p>
+                   </div>
+                )}
+                
+                {stream && (
+                    <div className="relative w-full h-full">
+                        <video 
+                            ref={setVideoRef} 
+                            autoPlay 
+                            muted 
+                            playsInline
+                            onPlay={handleVideoOnPlay}
+                            className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]" 
+                        />
+                        <canvas ref={canvasRef} className="hidden" />
+                    </div>
+                )}
+                
+                {isRecording && (
+                  <div className="absolute top-6 left-6 flex items-center gap-2 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-red-500/50 z-10 animate-pulse">
+                      <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_15px_red]" />
+                      <span className="text-xs font-bold text-white tracking-wider">REC</span>
+                  </div>
+                )}
+             </div>
+          </div>
+
+          <div className="w-[400px] bg-[#121212] flex flex-col p-8 justify-center relative">
+              <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800">
+                  <div 
+                    className="h-full bg-red-600 transition-all duration-500" 
+                    style={{ width: `${((currentIndex + 1) / Math.max(1, questions.length)) * 100}%` }}
+                  />
+              </div>
+
+              <div className={`flex-1 flex flex-col justify-center transition-opacity duration-500 ease-in-out ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+                  <span className="text-red-500 font-bold tracking-wider text-sm mb-4">QUESTION {currentIndex + 1}</span>
+                  <div className="min-h-[120px] mb-8">
+                    {isFetchingQuestion ? (
+                      <div className="flex items-center gap-4 text-zinc-400">
+                        <Loader className="w-8 h-8 animate-spin" />
+                        <span className="text-2xl font-bold">질문을 가져오는 중...</span>
+                      </div>
+                    ) : (
+                      <h2 className="text-3xl font-bold text-white leading-snug break-keep">{currentQuestion?.text || "질문이 없습니다."}</h2>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-4">
+                      <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>
+                      <div className="flex flex-wrap gap-2">
+                          {currentQuestion?.keywords.map((k, i) => (
+                              <span key={i} className="px-3 py-1.5 bg-zinc-800 text-zinc-300 text-sm rounded-lg border border-zinc-700"># {k}</span>
+                          ))}
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+
+      <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
+          <div className="flex items-center gap-4 min-w-[140px]">
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${isRecording ? 'bg-red-500/10 border-red-500/50 text-red-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
+                  <Timer className="w-6 h-6" />
+              </div>
+              <div className="flex flex-col">
+                  <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Time</span>
+                  <span className={`text-2xl font-mono font-bold leading-none ${isRecording ? 'text-white' : 'text-zinc-500'}`}>
+                      {formatTime(answerTime)}
+                  </span>
+              </div>
+          </div>
+
+          <div className="flex-1 flex justify-center">
+              {isProcessing ? (
+                  <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-400 font-bold text-lg border border-zinc-700 cursor-not-allowed">
+                      <Loader className="w-6 h-6 animate-spin" />
+                      제출 및 분석 중...
+                  </button>
+              ) : !isRecording ? (
+                  <button 
+                    onClick={handleStartRecording} 
+                    disabled={!currentQuestion || isFetchingQuestion || !stream}
+                    className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                      <Play className="w-4 h-4 fill-current" /> 답변 시작하기
+                  </button>
+              ) : (
+                  <button onClick={handleStopRecording} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-white font-bold text-lg border border-zinc-600 hover:scale-105 active:scale-95 transition-all">
+                      <Square className="w-4 h-4 fill-current text-red-500" /> 답변 완료
+                  </button>
+              )}
+          </div>
+
+          <div className="w-48 flex flex-col gap-2">
+               <div className="flex justify-between text-[10px] font-bold text-zinc-500">
+                   <span>MIC STATUS</span>
+                   <span className={isMicOn ? "text-red-400" : "text-zinc-600"}>{isMicOn ? "ACTIVE" : "MUTED"}</span>
+               </div>
+               <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+                   <div className="h-full bg-red-500 transition-all duration-75" style={{ width: `${audioLevel}%` }} />
+               </div>
+          </div>
+
+          <button onClick={toggleMic} className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all ${isMicOn ? 'bg-zinc-800 border-zinc-700 text-white' : 'bg-red-900/20 border-red-500/50 text-red-500'}`}>
+              {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+          </button>
+      </div>
+
+      <ConfirmModal 
+        isOpen={isFinishModalOpen}
+        onClose={() => setIsFinishModalOpen(false)}
+        onConfirm={onConfirmFinish}
+        title="면접 종료"
+        description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
+        confirmText="결과 분석 요청"
+        cancelText="돌아가기"
+        theme="red"
+      />
+    </div>
+  );
+};
+
+export default RealMode;

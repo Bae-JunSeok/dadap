@@ -1,0 +1,86 @@
+import React, { useState, useEffect } from 'react';
+import { FolderUp, ChevronLeft, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+
+interface UploadFormProps {
+  type: string;
+  onBack: () => void;
+  onConfirm: (name: string) => void;
+}
+
+const Step2UploadForm: React.FC<UploadFormProps> = ({ type, onBack, onConfirm }) => {
+  const [file, setFile] = useState<File | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false); // 분석 중 상태
+  const [isDone, setIsDone] = useState(false); // 분석 완료 상태
+
+  const handleStartAnalysis = () => {
+    if (!file) return;
+    
+    setIsAnalyzing(true);
+    
+    // AI 분석 시뮬레이션 (3초 후 완료)
+    setTimeout(() => {
+      setIsAnalyzing(false);
+      setIsDone(true);
+      
+      // 완료 메시지를 잠시 보여준 후 다음 단계로 이동
+      setTimeout(() => {
+        onConfirm(file.name);
+      }, 1500);
+    }, 3000);
+  };
+
+  return (
+    <div className="p-10 text-white animate-in fade-in zoom-in duration-300 min-h-[400px] flex flex-col justify-center">
+      {!isAnalyzing && !isDone ? (
+        <>
+          <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors group">
+            <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="font-medium">이전 단계</span>
+          </button>
+
+          <h3 className="text-2xl font-black mb-8 tracking-tight">{type} 신규 등록</h3>
+          
+          <label className="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-white/10 rounded-[2rem] bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 transition-all cursor-pointer mb-10 group">
+            <FolderUp className="w-12 h-12 text-gray-600 group-hover:text-blue-400 mb-4 transition-colors" />
+            <span className="text-sm text-gray-400 font-medium px-6 text-center break-all">
+              {file ? file.name : "클릭하거나 파일을 드래그하여 업로드"}
+            </span>
+            <input type="file" className="hidden" onChange={(e) => e.target.files && setFile(e.target.files[0])} />
+          </label>
+
+          <div className="flex gap-4">
+            <button onClick={onBack} className="flex-1 py-4 bg-white/5 border border-white/5 rounded-2xl font-bold hover:bg-white/10 transition-all">취소</button>
+            <button 
+              disabled={!file}
+              onClick={handleStartAnalysis}
+              className={`flex-1 py-4 rounded-2xl font-black text-lg transition-all ${file ? 'bg-white text-black hover:scale-[1.02]' : 'bg-white/10 text-gray-600 cursor-not-allowed'}`}
+            >
+              분석 시작
+            </button>
+          </div>
+        </>
+      ) : isAnalyzing ? (
+        /* --- AI 분석 중 화면 --- */
+        <div className="flex flex-col items-center justify-center py-10 animate-in fade-in duration-500">
+          <div className="relative mb-8">
+            <Loader2 className="w-20 h-20 text-blue-500 animate-spin opacity-20" />
+            <Sparkles className="w-10 h-10 text-blue-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+          </div>
+          <h3 className="text-2xl font-black mb-2 tracking-tight">AI 서류 분석 중</h3>
+          <p className="text-gray-400 font-medium animate-pulse">
+            면접 질문 생성을 위해 내용을 파악하고 있어요...
+          </p>
+        </div>
+      ) : (
+        /* --- 분석 완료 화면 --- */
+        <div className="flex flex-col items-center justify-center py-10 animate-in zoom-in duration-500">
+          <CheckCircle2 className="w-20 h-20 text-green-400 mb-6" />
+          <h3 className="text-2xl font-black mb-2 tracking-tight">분석 완료!</h3>
+          <p className="text-gray-400 font-medium">데이터가 성공적으로 등록되었습니다.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Step2UploadForm;

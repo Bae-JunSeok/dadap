@@ -1,0 +1,129 @@
+import axiosInstance from './axiosInstance';
+import type { GlobalApiResponse } from '../types/api/common';
+import type {
+  InterviewCreateRequest,
+  InterviewCreateResponse,
+  NextQuestionResponse,
+  UploadResponse,
+  AnalyzeAudioResponse,
+  AnalyzeVideoResponse,
+  InterviewTurnsResponse,
+  ReportResponse,
+  AnalysisJobResponse,
+  InterviewResultResponse,
+  QuestionListResponse,
+  QuestionDetailResponse,
+} from './interview';
+
+/**
+ * Axios 인터셉터가 GlobalApiResponse를 반환하므로, 각 서비스 함수는 이 응답에서 '.data'를 추출하여 실제 데이터를 반환해야 합니다.
+ */
+export const interviewService = {
+  // 2.1 Create Interview
+  createInterview: async (data: InterviewCreateRequest): Promise<InterviewCreateResponse> => {
+    const response = await axiosInstance.post<GlobalApiResponse<InterviewCreateResponse>>('/api/interviews', data);
+    return response.data;
+  },
+
+  // 2.2 Next Question
+  getNextQuestion: async (interviewId: number): Promise<NextQuestionResponse> => {
+    const response = await axiosInstance.post<GlobalApiResponse<NextQuestionResponse>>(`/api/interviews/${interviewId}/next-question`);
+    return response.data;
+  },
+
+  // 2.3 Upload Audio
+  uploadAudio: async (interviewId: number, turnId: number, audioFile: File): Promise<UploadResponse> => {
+    const formData = new FormData();
+    formData.append('audioFile', audioFile);
+    const response = await axiosInstance.post<GlobalApiResponse<UploadResponse>>(
+      `/api/interviews/${interviewId}/turns/${turnId}/upload-audio`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  // 2.4 Upload Video
+  uploadVideo: async (interviewId: number, turnId: number, videoFile: File): Promise<UploadResponse> => {
+    const formData = new FormData();
+    formData.append('videoFile', videoFile);
+    const response = await axiosInstance.post<GlobalApiResponse<UploadResponse>>(
+      `/api/interviews/${interviewId}/turns/${turnId}/upload-video`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  // 2.5 Analyze Audio (Sync)
+  analyzeAudio: async (interviewId: number, turnId: number): Promise<AnalyzeAudioResponse> => {
+    const response = await axiosInstance.post<GlobalApiResponse<AnalyzeAudioResponse>>(`/api/interviews/${interviewId}/turns/${turnId}/analyze-audio`);
+    return response.data;
+  },
+
+  // 2.6 Analyze Video (Async)
+  analyzeVideo: async (interviewId: number, turnId: number, mediapipeData: any): Promise<AnalyzeVideoResponse> => {
+    const response = await axiosInstance.post<GlobalApiResponse<AnalyzeVideoResponse>>(
+      `/api/interviews/${interviewId}/turns/${turnId}/video-analysis`,
+      mediapipeData // Spec: "MediaPipe 분석 결과 JSON을 업로드"
+    );
+    return response.data;
+  },
+  
+  // 2.7 Get Video Analysis Result
+  getVideoAnalysis: async (interviewId: number, turnId: number): Promise<any> => {
+    const response = await axiosInstance.get(`/api/interviews/${interviewId}/turns/${turnId}/video-analysis`);
+    return response.data;
+  },
+
+
+  // 3.1 Get Turns
+  getInterviewTurns: async (interviewId: number): Promise<InterviewTurnsResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<InterviewTurnsResponse>>(`/api/interviews/${interviewId}/turns`);
+    return response.data;
+  },
+
+  // 4.1 Generate Report
+  generateReport: async (interviewId: number): Promise<ReportResponse> => {
+    const response = await axiosInstance.post<GlobalApiResponse<ReportResponse>>(`/api/interviews/${interviewId}/report/generate`);
+    return response.data;
+  },
+
+  // 4.2 Get Report
+  getReport: async (interviewId: number): Promise<ReportResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<ReportResponse>>(`/api/interviews/${interviewId}/report`);
+    return response.data;
+  },
+
+  // 5.1 Get Job Status
+  getAnalysisJob: async (jobId: number): Promise<AnalysisJobResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<AnalysisJobResponse>>(`/api/analysis-jobs/${jobId}`);
+    return response.data;
+  },
+
+  // 4.3 Interview Result
+  getInterviewResult: async (interviewId: number): Promise<InterviewResultResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<InterviewResultResponse>>(`/api/interviews/${interviewId}/result`);
+    return response.data;
+  },
+
+  // 7.1 Get Question List (Learning)
+  getQuestions: async (params?: { categoryId?: number; page?: number; size?: number }): Promise<QuestionListResponse> => {
+    const response = await axiosInstance.get<QuestionListResponse>('/learning/questions', { params });
+    return response; // axiosInstance response interceptor already returns response.data
+  },
+
+  // 7.2 Get Question Detail (Learning)
+  getQuestionDetail: async (questionId: number): Promise<QuestionDetailResponse> => {
+    const response = await axiosInstance.get<QuestionDetailResponse>(`/learning/questions/${questionId}`);
+    return response; // Not wrapped in GlobalApiResponse
+  },
+};
