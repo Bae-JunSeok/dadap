@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
-import Loading from './components/Common/Loading'; // Loading 컴포넌트 임포트
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
@@ -41,24 +40,8 @@ import MyStories from './pages/MyPage/MyStories';
 import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // 앱 로딩을 시뮬레이션하기 위한 타이머
-    // (인증 정보 복구는 authSlice의 initialState에서 이미 처리됨)
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000); // 2초 후 로딩 상태 해제
-
-    return () => clearTimeout(timer); // 컴포넌트 언마운트 시 타이머 정리
-  }, []);
-
-  if (isLoading) {
-    return <Loading />;
-  }
-
   return (
-    <Router>
+    <>
       <ScrollToTop />
       <Routes>
         {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
@@ -122,8 +105,8 @@ const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
-    </Router>
+    </>
   );
-}
+};
 
 export default App;

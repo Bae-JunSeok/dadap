@@ -104,10 +104,10 @@ const Premium3DArchive: React.FC = () => {
   const lastTimeRef = React.useRef<number | null>(null);
 
   const displayItems = useMemo(() => {
-    // 10 sets to ensure seamless infinite loop buffer
+    // 5 sets to ensure seamless infinite loop buffer while maintaining performance
     // 데이터 풀이 바뀌면 다시 섞어서 배치
     const shuffled = [...dataPool].sort(() => Math.random() - 0.5);
-    return Array(20).fill(shuffled).flat();
+    return Array(5).fill(shuffled).flat();
   }, [dataPool]);
 
   // Card layout constants

@@ -30,7 +30,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
     dispatch(setLogout());
     localStorage.removeItem('accessToken');
     localStorage.removeItem('userInfo');
-    navigate('/');
+    navigate('/', { replace: true });
   };
 
   const headerClasses = `fixed top-0 left-0 w-full px-12 py-6 flex justify-between items-center z-[200] bg-black`;
