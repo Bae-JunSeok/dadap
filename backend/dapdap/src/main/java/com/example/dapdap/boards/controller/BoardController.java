@@ -36,10 +36,11 @@ public class BoardController {
     @PostMapping
     public GlobalApiResponse<BoardPostDetailResponse> create(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody CreateBoardPostRequest req
+            @RequestPart CreateBoardPostRequest req,
+            @RequestPart(required = false) MultipartFile imageFile
     ) {
         User user = userDetails.getUser();
-        return GlobalApiResponse.created("게시글이 생성되었습니다.", boardService.createPost(user, req));
+        return GlobalApiResponse.created("게시글이 생성되었습니다", boardService.createPost(user, req, imageFile));
     }
 
     @GetMapping("/{postId}")
@@ -55,10 +56,11 @@ public class BoardController {
     public GlobalApiResponse<BoardPostDetailResponse> update(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long postId,
-            @RequestBody UpdateBoardPostRequest req
+            @RequestPart UpdateBoardPostRequest req,
+            @RequestPart(required = false) MultipartFile imageFile
     ) {
         User user = userDetails.getUser();
-        return GlobalApiResponse.ok(boardService.updatePost(postId, user, req));
+        return GlobalApiResponse.ok(boardService.updatePost(postId, user, req, imageFile));
     }
 
     @DeleteMapping("/{postId}")
@@ -68,7 +70,7 @@ public class BoardController {
     ) {
         User user = userDetails.getUser();
         boardService.deletePost(postId, user);
-        return GlobalApiResponse.noContent("게시글이 삭제되었습니다.");
+        return GlobalApiResponse.noContent("게시글이 삭제되었습니다");
     }
 
     @PostMapping("/{postId}/like")
@@ -98,17 +100,7 @@ public class BoardController {
     ) {
         User user = userDetails.getUser();
         boardService.deleteComment(postId, commentId, user);
-        return GlobalApiResponse.noContent("댓글이 삭제되었습니다.");
-    }
-
-    @PostMapping("/{postId}/image")
-    public GlobalApiResponse<BoardPostDetailResponse> uploadImage(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable Long postId,
-            @RequestPart MultipartFile imageFile
-    ) {
-        User user = userDetails.getUser();
-        return GlobalApiResponse.ok(boardService.uploadPostImage(postId, user, imageFile));
+        return GlobalApiResponse.noContent("댓글이 삭제되었습니다");
     }
 
     private String normalizeSort(String sort) {
@@ -119,3 +111,4 @@ public class BoardController {
         };
     }
 }
+
