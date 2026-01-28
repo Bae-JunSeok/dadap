@@ -1,0 +1,54 @@
+import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { selectCurrentCategory } from '../../redux/slices/studySlice';
+
+const CategoryBar: React.FC = () => {
+  const navigate = useNavigate();
+  const { category } = useParams<{ category: string }>();
+  const reduxCategory = useSelector(selectCurrentCategory);
+  
+  // URL 파라미터 우선, 없으면 Redux 상태
+  let activeCategory = category ? category.toUpperCase() : reduxCategory;
+  // URL에서 온 dsa, nw 등을 원래 이름으로 복원해서 비교
+  if (activeCategory === 'DSA') activeCategory = 'DATA STR';
+  if (activeCategory === 'NW') activeCategory = 'NETWORK';
+
+  const categories = ['ALL', 'CS', 'NETWORK', 'DATA STR', 'DB', 'FE', 'BE'];
+
+  const handleCategoryClick = (cat: string) => {
+    // URL 변경 -> StudyList에서 감지
+    let target = cat.toLowerCase();
+    
+    // URL 친화적 매핑
+    if (cat === 'DATA STR') target = 'dsa';
+    if (cat === 'NETWORK') target = 'nw';
+    
+    navigate(`/study/category/${target}`);
+  };
+
+  return (
+    <div className="flex items-center gap-2 mb-8 overflow-x-auto scrollbar-hide pb-2 justify-center">
+      {categories.map((cat) => {
+        // 현재 선택된 카테고리와 비교
+        const isSelected = activeCategory === cat;
+        
+        return (
+          <button
+            key={cat}
+            onClick={() => handleCategoryClick(cat)}
+            className={`px-6 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all whitespace-nowrap
+              ${isSelected 
+                ? 'bg-indigo-600 text-white shadow-[0_0_15px_rgba(79,70,229,0.5)] scale-105 border border-indigo-500' 
+                : 'bg-white text-zinc-400 border border-zinc-100 hover:border-indigo-200 hover:text-indigo-400 hover:bg-zinc-50'
+              }`}
+          >
+            {cat}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export default CategoryBar;
