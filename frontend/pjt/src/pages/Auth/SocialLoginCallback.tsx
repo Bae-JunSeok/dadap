@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { authService } from '../../api/services/authService';
@@ -10,12 +10,16 @@ const SocialLoginCallback: React.FC = () => {
   const { provider } = useParams<{ provider: string }>();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const hasCalled = useRef(false); // 중복 호출 방지용
 
   useEffect(() => {
     const code = searchParams.get('code');
 
     if (code && provider) {
-      handleSocialLogin(provider, code);
+      if (!hasCalled.current) {
+        hasCalled.current = true;
+        handleSocialLogin(provider, code);
+      }
     } else {
       console.error('No code or provider found');
       navigate('/login');
