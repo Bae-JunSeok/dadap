@@ -27,10 +27,32 @@ declare class FaceDetector {
   detect(image: ImageBitmapSource): Promise<FaceDetection[]>;
 }
 
+type CategoryKey = 'os' | 'network' | 'ds' | 'db' | 'backend' | 'frontend';
+
+type InterviewLaunchState = {
+  mode?: 'practice' | 'real';
+  category?: CategoryKey;
+  categoryId?: number;
+  targetQuestionCount?: number;
+};
+
+const CATEGORY_TO_ID: Record<CategoryKey, number> = {
+  os: 1,
+  network: 2,
+  ds: 3,
+  db: 4,
+  backend: 6,
+  frontend: 5,
+};
+
 const EnvironmentCheck: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const mode = location.state?.mode || 'practice'; 
+  const locationState = (location.state as InterviewLaunchState) || {};
+  const mode = locationState.mode || 'practice';
+  const targetQuestionCount = locationState.targetQuestionCount || 5;
+  const categoryKey: CategoryKey = locationState.category || 'os';
+  const categoryId = locationState.categoryId ?? CATEGORY_TO_ID[categoryKey];
 
   // ★ [Redux] 연결
   const dispatch = useDispatch();
@@ -168,11 +190,12 @@ const EnvironmentCheck: React.FC = () => {
       if (isWebcamLive && videoRef.current && canvasRef.current) {
         const video = videoRef.current;
         const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-        if (ctx && video.readyState === 4) {
+        if (video.readyState === 4) {
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return;
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
           const structuralCheck = analyzeFaceStructure(ctx, canvas.width, canvas.height);
@@ -362,8 +385,6 @@ const EnvironmentCheck: React.FC = () => {
     setIsCreatingSession(true);
 
     try {
-      const { mode = 'practice', categoryId = 1, targetQuestionCount = 5 } = location.state || {};
-      
       const response = await interviewService.createInterview({
         interviewType: 'CS', // 현재는 CS로 고정
         runMode: mode.toUpperCase(),
