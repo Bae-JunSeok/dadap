@@ -116,6 +116,7 @@ export interface QuestionItem {
   title: string;
   difficulty: number;
   parentId: number | null;
+  categoryId?: number;
 }
 
 export interface QuestionListResponse {

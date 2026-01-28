@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MessageCircle, Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -6,8 +6,10 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 // ★ [수정됨] StudyPost 앞에 'type'을 붙여야 에러가 사라집니다!
-import { useSelector } from 'react-redux';
-import { selectAllPosts, type StudyPost } from '../../redux/slices/studySlice';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectAllPosts, selectCurrentCategory, type StudyPost, setPosts } from '../../redux/slices/studySlice';
+import { interviewService } from '../../api/interviewService';
+import { mockDetail } from './studyMock';
 
 // 아이콘 매핑
 const icons: { [key: string]: React.ElementType } = {
@@ -23,21 +25,107 @@ const StudyDetail: React.FC = () => {
   
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
+  const currentCategory = useSelector(selectCurrentCategory);
   
   // URL의 id와 일치하는 게시글 찾기
   const post = posts.find((p: StudyPost) => p.id === Number(id));
 
+  // 목록으로 돌아가기 핸들러
+  const handleBackToList = () => {
+    let target = currentCategory ? currentCategory.toLowerCase() : 'all';
+    
+    // URL 매핑 로직 (CategoryBar.tsx와 동일하게)
+    if (currentCategory === 'DATA STR') target = 'dsa';
+    if (currentCategory === 'NETWORK') target = 'nw';
+    
+    navigate(`/study/category/${target}`);
+  };
+  const dispatch = useDispatch();
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const qid = Number(id);
+    if (!qid) return;
+
+    // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
+    if (!post || !post.content) {
+      const fetchDetail = async () => {
+        try {
+          setLoadingDetail(true);
+          const res = await interviewService.getQuestionDetail(qid);
+          const data: any = res;
+
+          // 업데이트할 Redux posts 배열 생성
+          const updatedPosts = [...posts];
+          const idx = updatedPosts.findIndex(p => p.id === qid);
+          const content = data.content || '';
+          const modelAnswer = data.modelAnswer || '';
+
+          const newPost: StudyPost = {
+            id: qid,
+            title: data.title || (post ? post.title : 'Untitled'),
+            // 기존 post의 카테고리가 있다면 유지, 없다면 CS
+            category: post?.category || 'CS',
+            author: post?.author || 'DADAP_Archive',
+            date: post?.date || '',
+            views: post?.views || 0,
+            comments: post?.comments || 0,
+            content,
+            modelAnswer,
+          };
+
+          if (idx >= 0) {
+            updatedPosts[idx] = newPost;
+          } else {
+            updatedPosts.push(newPost);
+          }
+
+          dispatch(setPosts(updatedPosts));
+        } catch (e: any) {
+          console.error('Failed to load question detail', e);
+          // 목 데이터가 있으면 우선 사용
+          const mock = mockDetail(qid);
+          if (mock) {
+            const updatedPosts = [...posts];
+            const idx = updatedPosts.findIndex(p => p.id === qid);
+            const newPost: StudyPost = {
+              id: qid,
+              title: (mock.title as string) || (post ? post.title : 'Untitled'),
+              category: 'CS',
+              author: post?.author || 'Archive',
+              date: post?.date || '',
+              views: post?.views || 0,
+              comments: post?.comments || 0,
+              content: (mock.content as string) || '',
+            };
+            if (idx >= 0) updatedPosts[idx] = newPost; else updatedPosts.push(newPost);
+            dispatch(setPosts(updatedPosts));
+          } else {
+            setError(e?.message || '상세를 불러오지 못했습니다.');
+          }
+        } finally {
+          setLoadingDetail(false);
+        }
+      };
+
+      fetchDetail();
+    }
+  }, [id, post, posts, dispatch]);
+
   // 아이콘 선택
   const getIcon = (category: string) => {
-    switch (category) {
+    switch (category?.toUpperCase()) {
         case 'DB': return Database;
         case 'BE': case 'OS': return Server;
-        case 'NW': return Wind;
+        case 'NW': case 'NETWORK': return Wind;
+        case 'FE': case 'CS': return Code;
+        case 'DATA STR': return Database; // 혹은 다른 적절한 아이콘
         default: return Code;
     }
   };
 
-  const IconComponent = post ? getIcon(post.category) : Code;
+  const IconComponent = getIcon(post?.category || 'CS');
 
   // Markdown 커스텀 컴포넌트
   const MarkdownComponents = {
@@ -74,12 +162,20 @@ const StudyDetail: React.FC = () => {
   }
 
   // 게시물을 찾지 못했을 때
-  if (!post) {
+  if (!post && loadingDetail) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0A0A0A] flex-col gap-4">
+        <p className="text-xl text-zinc-400">불러오는 중입니다...</p>
+      </div>
+    );
+  }
+
+  if (!post && !loadingDetail) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0A0A0A] flex-col gap-4">
         <p className="text-xl text-zinc-400">게시물을 찾을 수 없습니다.</p>
         <button 
-            onClick={() => navigate('/study')}
+            onClick={handleBackToList}
             className="text-indigo-400 hover:text-indigo-300 underline"
         >
             목록으로 돌아가기
@@ -93,7 +189,7 @@ const StudyDetail: React.FC = () => {
       <div className="relative z-10 max-w-4xl mx-auto pt-40 pb-20 px-4">
         <header className="mb-10">
           <button 
-            onClick={() => navigate('/study')} 
+            onClick={handleBackToList} 
             className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
@@ -121,19 +217,29 @@ const StudyDetail: React.FC = () => {
 
         <main className="bg-transparent">
             {post.content ? (
-                <ReactMarkdown components={MarkdownComponents as any}>
-                    {post.content}
-                </ReactMarkdown>
+              <>
+                <div className="mb-12">
+                  <h2 className="text-xl font-bold text-indigo-400 mb-4">질문 내용</h2>
+                  <ReactMarkdown components={MarkdownComponents as any}>
+                      {post.content}
+                  </ReactMarkdown>
+                </div>
+                
+                {post.modelAnswer && (
+                  <div className="pt-8 border-t border-zinc-800">
+                    <h2 className="text-xl font-bold text-emerald-400 mb-4">모범 답안</h2>
+                    <ReactMarkdown components={MarkdownComponents as any}>
+                        {post.modelAnswer}
+                    </ReactMarkdown>
+                  </div>
+                )}
+              </>
             ) : (
                 <p className="text-zinc-500">내용을 불러오는 중입니다...</p>
             )}
         </main>
 
         <footer className="mt-12 pt-8 border-t border-zinc-800 flex justify-end items-center gap-4">
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
-              <MessageCircle size={16} className="group-hover:text-blue-400 transition-colors" />
-              <span className="font-semibold text-sm">{post.comments}</span>
-            </button>
             <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
               <Eye size={16} className="group-hover:text-rose-400 transition-colors" />
               <span className="font-semibold text-sm">{post.views}</span>
