@@ -12,6 +12,7 @@ import com.example.dapdap.portfolio.entity.PortfolioQuestion;
 import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
+import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class InterviewAudioAnalysisService {
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
     private final PortfolioQuestionRepository portfolioQuestionRepository;
+    private final QuestionKeywordRepository questionKeywordRepository;
     private final AiAnalyzeService aiAnalyzeService;
     private final InterviewService interviewService;
 
@@ -60,11 +62,12 @@ public class InterviewAudioAnalysisService {
         AiAnalyzeRequest req;
         if (interview.getInterviewType() == InterviewType.CS) {
             Question question = turn.getQuestion();
+            List<String> keyTerms = collectQuestionKeyTerms(question);
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
                 question != null ? question.getModelAnswer() : null,
-                List.of(), nextQuestionCandidates
+                keyTerms, nextQuestionCandidates
             );
         } else { // PORTFOLIO
             PortfolioQuestion question = turn.getPortfolioQuestion();
@@ -204,5 +207,15 @@ public class InterviewAudioAnalysisService {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendPortfolioChildren(child.getId(), accumulator);
         });
+    }
+
+    private List<String> collectQuestionKeyTerms(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findByQuestion_Id(question.getId()).stream()
+                .map(kw -> kw.getKeyword())
+                .filter(k -> k != null && !k.isBlank())
+                .toList();
     }
 }
