@@ -142,6 +142,8 @@ public class InterviewQueryService {
                         job.getId(),
                         job.getStatus(),
                         job.getScore(),
+                        job.getInputSummary(),
+                        job.getInputEmotions(),
                         job.getFeedbackTitle(),
                         job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback(),
                         job.getCoachingMessage(),
