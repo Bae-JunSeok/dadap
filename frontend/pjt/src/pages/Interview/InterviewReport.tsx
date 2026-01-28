@@ -7,6 +7,7 @@ import { useReactToPrint } from 'react-to-print';
 import { useSelector } from 'react-redux';
 import { selectInterviewState } from '../../redux/slices/interviewSlice';
 import { interviewService } from '../../api/interviewService';
+import axiosInstance from '../../api/axiosInstance';
 // RootState 타입을 가져오기 위해 import (경로가 다를 경우 본인 프로젝트에 맞게 수정해주세요)
 import type { RootState } from '../../redux/store';
 
@@ -27,12 +28,13 @@ const InterviewReport: React.FC = () => {
     (state.auth as any)?.userInfo ||
     (state as any).user?.user || 
     (state as any).user
-  ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null');
-  const interviewId = reduxData.interviewId;
+  ) || JSON.parse(localStorage.getItem('user') || localStorage.getItem('userInfo') || 'null'); //
+  const { interviewId, runMode } = reduxData;
 
   // 2. State 설정
   const [apiReport, setApiReport] = useState<any>(null);
   const [apiTurns, setApiTurns] = useState<any[]>([]);
+  const [serverVideoUrls, setServerVideoUrls] = useState<Record<number, string>>({});
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [dataSource, setDataSource] = useState<'local' | 'server'>('local');
   const [showTooltip, setShowTooltip] = useState(false);
@@ -43,44 +45,78 @@ const InterviewReport: React.FC = () => {
 
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
-    const loadReportFromBackend = async () => {
-      if (!interviewId) {
+    const hydrateServerTurns = async (turns: any[]) => {
+      setApiTurns(turns);
+      setDataSource('server');
+      console.log('[InterviewReport] Loaded server turn data:', turns);
+
+      const videoUrlPromises = turns
+        .filter((turn: any) => turn.videoKey)
+        .map(async (turn: any) => {
+          try {
+            const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
+            return { turnId: turn.turnId, url: presignedUrlRes.url };
+          } catch (e) {
+            console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
+            return null;
+          }
+        });
+      const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+      const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
+        acc[turnId] = url;
+        return acc;
+      }, {} as Record<number, string>);
+      setServerVideoUrls(urlMap);
+    };
+
+    const loadReportData = async () => {
+      if (!interviewId || runMode === 'PRACTICE') {
         setDataSource('local');
         return;
       }
-      
-      try {
-        setIsLoadingData(true);
-        // API 명세 4.2: 총괄 리포트 조회 (점수, 총평 등)
-        const reportRes = await (interviewService as any).getReport(Number(interviewId));
-        if (reportRes?.data) {
-          setApiReport(reportRes.data);
-          setDataSource('server');
-        }
 
-        // API 명세 3.1: 인터뷰 턴 목록 조회 (질문, 답변 텍스트, 개별 점수 등)
-        const turnsRes = await (interviewService as any).getInterviewTurns(Number(interviewId));
-        if (turnsRes?.data?.turns) {
-          setApiTurns(turnsRes.data.turns);
-          setDataSource('server');
+      setIsLoadingData(true);
+      let hasServerTurns = false;
+
+      try {
+        const resultRes = await interviewService.getInterviewResult(Number(interviewId));
+        setApiReport(resultRes);
+        if (resultRes?.turns?.length) {
+          await hydrateServerTurns(resultRes.turns);
+          hasServerTurns = true;
         }
-      } catch (err) {
-        console.error("서버로부터 리포트 데이터를 가져오는데 실패했습니다:", err);
-        setDataSource('local');
-      } finally {
-        setIsLoadingData(false);
+      } catch (resultErr) {
+        console.error('Failed to load interview result:', resultErr);
       }
+
+      if (!hasServerTurns) {
+        try {
+          const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
+          if (turnsRes?.turns) {
+            await hydrateServerTurns(turnsRes.turns);
+            hasServerTurns = true;
+          }
+        } catch (turnsErr) {
+          console.error("Failed to load turn details:", turnsErr);
+          setDataSource('local');
+        }
+      }
+
+      if (!hasServerTurns) {
+        setDataSource('local');
+      }
+      setIsLoadingData(false);
     };
 
-    loadReportFromBackend();
-  }, [interviewId]);
+    loadReportData();
+  }, [interviewId, runMode]);
 
   // 백엔드 데이터(apiTurns)를 우선으로 하되, 로컬 영상(videoUrl)을 보강합니다.
   // 백엔드 데이터가 없으면(예: 면접 직후 미리보기) Redux 데이터를 사용합니다.
   const { displayTurns, displayQuestions } = useMemo(() => {
     if (apiTurns.length > 0) {
       const turns = apiTurns.map(apiTurn => {
-        const localTurn = reduxData.answers.find((a: any) => a.questionId === (apiTurn.turnIndex - 1));
+        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId);
         return {
           ...apiTurn, // questionText, answerText 등 백엔드 데이터
           videoUrl: localTurn?.videoUrl, // 로컬 Redux의 영상 URL 보강
@@ -108,7 +144,7 @@ const InterviewReport: React.FC = () => {
     return false;
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
-  const videoSource = currentAnswerData?.videoKey || currentAnswerData?.videoUrl;
+  const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
 
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -145,6 +181,13 @@ const InterviewReport: React.FC = () => {
   });
 
   const handleFinalSave = async (title: string) => {
+    // AI 분석 데이터가 없으면 저장 불가
+    if (!apiReport) {
+      alert("AI 분석이 완료되지 않아 리포트를 저장할 수 없습니다.");
+      setIsSaveModalOpen(false);
+      return;
+    }
+
     if (!interviewId) {
       alert('면접 세션 ID를 찾을 수 없습니다. 다시 시도해주세요.');
       return;
@@ -154,7 +197,8 @@ const InterviewReport: React.FC = () => {
     console.log("Saving report with title:", title, "for interviewId:", interviewId);
 
     try {
-    await interviewService.generateReport(Number(interviewId), { title: title }); // title을 요청 본문에 포함하여 전송
+      // Spec 5.1: No request body defined for report generation
+      await interviewService.generateReport(Number(interviewId)); 
       alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
       setIsSaveModalOpen(false);
       navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동
@@ -191,13 +235,15 @@ const InterviewReport: React.FC = () => {
           <div className="flex gap-4">
             <button 
               onClick={() => setIsSaveModalOpen(true)}
-              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none"
+              disabled
+              title="AI 분석 서버가 동작하지 않아 리포트를 저장할 수 없습니다."
+              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none opacity-50 cursor-not-allowed"
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
               <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
               <div className="relative z-10 flex items-center gap-2 group-hover:text-white transition-colors">
-                <Save className="w-5 h-5 group-hover:scale-110 transition-transform" /> 
-                <span>기록에 저장</span>
+                <Save className="w-5 h-5" /> 
+                <span>저장 비활성화</span>
               </div>
             </button>
             <button 
