@@ -1,4 +1,4 @@
-﻿package com.example.dapdap.boards.dto.response;
+package com.example.dapdap.boards.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
