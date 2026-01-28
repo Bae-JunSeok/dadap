@@ -38,6 +38,7 @@ import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 import MyPortfolio from './pages/MyPage/MyPortfolio';
 import LikedPosts from './pages/MyPage/LikedPosts';
 import MyStories from './pages/MyPage/MyStories';
+import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -74,18 +75,19 @@ const App: React.FC = () => {
           {/* 통합 인증 라우트 */}
           <Route path="/login" element={<AuthPage />} />
           <Route path="/signup" element={<AuthPage />} />
-          <Route path="/auth/:provider/callback" element={<SocialLoginCallback />} />
+          <Route path="/password-reset" element={<AuthPage />} />
+          <Route path="/oauth/:provider/redirect" element={<SocialLoginCallback />} />
 		  
 		            {/* 보호된 라우트 */}
           <Route element={<ProtectedRoute />}>
             {/* 마이페이지 라우트 그룹 */}
-            <Route path="/mypage">
+            <Route path="/mypage" element={<MyPageLayout />}>
               <Route index element={<MyPage />} />
               <Route path="ai-log" element={<AiInterviewLog />} />
               <Route path="cs-log" element={<CsInterviewLog />} />
               <Route path="saved" element={<SavedProblems />} />
               <Route path="settings" element={<AccountSettings />} />
-              <Route path="portfolio" element={<MyPortfolio />} />
+              <Route path="docs" element={<MyPortfolio />} />
               <Route path="likes" element={<LikedPosts />} />
               <Route path="stories" element={<MyStories />} />
             </Route>

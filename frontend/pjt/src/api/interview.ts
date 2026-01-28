@@ -109,6 +109,21 @@ export interface AnalysisJobResponse {
   errorMessage: string | null;
 }
 
+export interface InterviewResultResponse {
+  interviewId: number;
+  status: 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED';
+  overallScore?: number;
+  totalScore?: number;
+  eyeContactScore?: number;
+  voiceStabilityScore?: number;
+  logicScore?: number;
+  expressionScore?: number;
+  strengths?: string;
+  improvements?: string;
+  totalFeedback?: string;
+  turns?: TurnItem[];
+}
+
 // 7.1 & 7.2 Learning (Questions)
 // Note: Learning API responses are NOT wrapped in GlobalApiResponse per spec
 export interface QuestionItem {
@@ -116,6 +131,7 @@ export interface QuestionItem {
   title: string;
   difficulty: number;
   parentId: number | null;
+  categoryId?: number;
 }
 
 export interface QuestionListResponse {

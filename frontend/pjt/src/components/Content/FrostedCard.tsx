@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { interviewService } from '../../api/interviewService';
 
+// 카테고리별 스타일 매핑
 const CATEGORY_COLOR_MAP: Record<string, { name: string; mainHex: string; darkHex: string; lightHex: string; colorClass: string; bgClass: string; borderClass: string }> = {
   os: { name: 'OS', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE', colorClass: 'text-white', bgClass: 'bg-blue-400/10', borderClass: 'border-blue-400/30' },
   network: { name: 'NETWORK', mainHex: '#C084FC', darkHex: '#6B21A8', lightHex: '#DDD6FE', colorClass: 'text-white', bgClass: 'bg-purple-400/10', borderClass: 'border-purple-400/30' },
@@ -8,9 +10,11 @@ const CATEGORY_COLOR_MAP: Record<string, { name: string; mainHex: string; darkHe
   db: { name: 'DB', mainHex: '#FACC15', darkHex: '#A16207', lightHex: '#FEF08A', colorClass: 'text-white', bgClass: 'bg-yellow-400/10', borderClass: 'border-yellow-400/30' },
   backend: { name: 'BE', mainHex: '#4ADE80', darkHex: '#166534', lightHex: '#DCFCE7', colorClass: 'text-white', bgClass: 'bg-green-400/10', borderClass: 'border-green-400/30' },
   frontend: { name: 'FE', mainHex: '#22D3EE', darkHex: '#0E7490', lightHex: '#CFFAFE', colorClass: 'text-white', bgClass: 'bg-cyan-400/10', borderClass: 'border-cyan-400/30' },
+  cs: { name: 'CS', mainHex: '#94A3B8', darkHex: '#475569', lightHex: '#CBD5E1', colorClass: 'text-white', bgClass: 'bg-slate-400/10', borderClass: 'border-slate-400/30' },
 };
 
-const DATA_POOL = [
+// 기본 데이터 풀 (API 로딩 실패 시 사용)
+const FALLBACK_POOL = [
   { id: 'processes-threads', category: "os", title: "프로세스와 스레드", desc: "운영체제에서 실행되는 프로그램의 단위와 그 안의 실행 흐름을 이해합니다." },
   { id: 'tcp-ip', category: "network", title: "TCP/IP 4계층 모델", desc: "인터넷 통신의 핵심 프로토콜 스택과 각 계층의 역할을 심층 분석합니다." },
   { id: 'sql-joins', category: "db", title: "SQL JOIN의 종류와 활용법", desc: "관계형 데이터베이스에서 여러 테이블을 연결하는 다양한 JOIN 연산자를 학습합니다." },
@@ -19,11 +23,76 @@ const DATA_POOL = [
   { id: 'html', category: "os", title: "HTML의 구조와 원칙", desc: "웹 문서의 뼈대를 이루는 HTML의 기본 구조와 접근성, SEO 원칙을 이해합니다." },
 ];
 
+interface CardItem {
+  id: string | number;
+  category: string;
+  title: string;
+  desc: string;
+  questionId?: number;
+}
+
 const Premium3DArchive: React.FC = () => {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState<typeof DATA_POOL[0] | null>(null);
+  const [dataPool, setDataPool] = useState<CardItem[]>(FALLBACK_POOL);
+  const [selected, setSelected] = useState<CardItem | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   
+  // API 데이터 로드 (카테고리별 랜덤 3개씩)
+  useEffect(() => {
+    const fetchStudyData = async () => {
+      try {
+        const categories = [
+          { id: 1, key: 'db' },       // DB
+          { id: 2, key: 'cs' },       // CS
+          { id: 3, key: 'frontend' }, // FE
+          { id: 4, key: 'backend' },  // BE
+          { id: 5, key: 'network' },  // NETWORK
+          { id: 6, key: 'ds' }        // DATA STR
+        ];
+
+        const requests = categories.map(cat => 
+          interviewService.getQuestions({ categoryId: cat.id, page: 0, size: 10 })
+            .then(res => ({ key: cat.key, items: (res as any).items || [] }))
+            .catch(() => ({ key: cat.key, items: [] }))
+        );
+
+        const results = await Promise.all(requests);
+        
+        let combinedItems: CardItem[] = [];
+
+        results.forEach(({ key, items }) => {
+          if (items.length > 0) {
+            const shuffled = [...items].sort(() => Math.random() - 0.5).slice(0, 3);
+            const mapped = shuffled.map((it: any) => {
+                let finalCat = key;
+                if (key === 'cs') {
+                     const t = it.title.toUpperCase();
+                     if (t.includes('OS') || t.includes('운영체제') || t.includes('프로세스') || t.includes('스레드') || t.includes('메모리')) {
+                         finalCat = 'os';
+                     }
+                }
+                return {
+                    id: it.questionId,
+                    questionId: it.questionId,
+                    category: finalCat,
+                    title: it.title,
+                    desc: "학습 아카이브에서 상세 내용을 확인하세요."
+                };
+            });
+            combinedItems = [...combinedItems, ...mapped];
+          }
+        });
+
+        if (combinedItems.length > 0) {
+          setDataPool(combinedItems.sort(() => Math.random() - 0.5));
+        }
+      } catch (e) {
+        console.error("Failed to load slider data:", e);
+      }
+    };
+    fetchStudyData();
+  }, []);
+
   // Drag & Animation State
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(0);
@@ -31,19 +100,21 @@ const Premium3DArchive: React.FC = () => {
   const [startX, setStartX] = useState(0);
   const [startPos, setStartPos] = useState(0);
   const [velocity, setVelocity] = useState(0); // For inertia effect
-  const requestRef = React.useRef<number>();
-  const lastTimeRef = React.useRef<number>();
+  const requestRef = React.useRef<number | null>(null);
+  const lastTimeRef = React.useRef<number | null>(null);
 
   const displayItems = useMemo(() => {
     // 10 sets to ensure seamless infinite loop buffer
-    const shuffled = [...DATA_POOL].sort(() => Math.random() - 0.5);
+    // 데이터 풀이 바뀌면 다시 섞어서 배치
+    const shuffled = [...dataPool].sort(() => Math.random() - 0.5);
     return Array(20).fill(shuffled).flat();
-  }, []);
+  }, [dataPool]);
 
   // Card layout constants
   const CARD_WIDTH = 280;
   const CARD_MARGIN = -64; // -ml-16 = -64px
   const EFFECTIVE_WIDTH = CARD_WIDTH + CARD_MARGIN;
+  // Use displayItems length for TOTAL_WIDTH calculation
   const TOTAL_WIDTH = displayItems.length * EFFECTIVE_WIDTH;
   
   // Infinite Scroll Logic with Drag Support
@@ -169,7 +240,7 @@ const Premium3DArchive: React.FC = () => {
                                 flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                                 [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-[10px] font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Document</span>
-                  <h3 className="text-white text-lg md:text-xl font-black leading-snug text-right transition-all group-hover:scale-105 break-keep">
+                  <h3 className="text-white text-lg md:text-xl font-black leading-snug text-right transition-all group-hover:scale-105 break-keep line-clamp-3 overflow-hidden text-ellipsis">
                     {item.title}
                   </h3>
                 </div>
@@ -221,7 +292,7 @@ const Premium3DArchive: React.FC = () => {
                 </div>
 
                 <div className="relative z-10 mt-12 md:mt-0 space-y-4 text-xs font-mono text-white/40">
-                   <p>DOC-ID: {selected.id.toUpperCase()}</p>
+                   <p>DOC-ID: {String(selected.id).toUpperCase()}</p>
                    <p>ACCESS: LEVEL-3</p>
                    <p>DATE: 2026.01.21</p>
                 </div>
@@ -247,7 +318,20 @@ const Premium3DArchive: React.FC = () => {
                 <div className="mt-8 pt-8 border-t border-white/10 flex justify-end">
                   <button
                     onClick={() => {
-                      navigate('/study/post/' + selected.id);
+                      const targetId = selected.questionId || selected.id;
+                      // 숫자인지 체크
+                      if (typeof targetId === 'number' || !isNaN(Number(targetId))) {
+                          // 제목과 카테고리 정보를 state로 함께 전달
+                          navigate('/study/post/' + targetId, { 
+                            state: { 
+                              title: selected.title, 
+                              category: selected.category 
+                            } 
+                          });
+                      } else {
+                          // 폴백 데이터인 경우 (문자열 ID) -> 그냥 학습 메인으로 이동
+                          navigate('/study');
+                      }
                       window.scrollTo(0, 0);
                     }}
                     className="px-8 py-4 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
