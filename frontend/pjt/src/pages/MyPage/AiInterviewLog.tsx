@@ -163,17 +163,17 @@
 // );
 
 // export default AiInterviewLog;
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
-  ChevronLeft, Calendar, Clock, Trophy, 
-  BarChart2, MoreHorizontal, FileText 
+  Trophy, BarChart2, FileText 
 } from 'lucide-react';
+import AiLogItem, { type AiLog } from '../../components/MyPage/AiLogItem';
+import MyPageHeader from '../../components/MyPage/MyPageHeader';
 
 // 더미 데이터
-const MOCK_LOGS = [
-  // ... (이전과 동일)
+const INITIAL_MOCK_LOGS: AiLog[] = [
   {
     id: 1,
     title: "프론트엔드 주니어 직무 면접",
@@ -211,6 +211,14 @@ const MOCK_LOGS = [
 
 const AiInterviewLog: React.FC = () => {
   const navigate = useNavigate();
+  const [logs, setLogs] = useState<AiLog[]>(INITIAL_MOCK_LOGS);
+
+  const handleDelete = (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm("정말 이 기록을 삭제하시겠습니까?")) {
+      setLogs(prev => prev.filter(log => log.id !== id));
+    }
+  };
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -222,98 +230,46 @@ const AiInterviewLog: React.FC = () => {
 
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as any } }
   };
 
   return (
-    <div className="relative flex flex-col w-full min-h-screen bg-black text-white font-sans overflow-x-hidden pt-32 pb-20">
-      {/* Dynamic Background */}
-      <div className="fixed inset-0 z-0">
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/5 rounded-full blur-[150px] pointer-events-none translate-x-1/3 -translate-y-1/3" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-cyan-600/5 rounded-full blur-[120px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
-      </div>
-
-      <motion.div 
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="relative z-10 w-full max-w-5xl mx-auto px-6"
+    <motion.div 
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="w-full"
+    >
+      <MyPageHeader
+        title="AI Interview Log"
+        description="AI 면접 데이터 상세 기록입니다."
+        backLabel="Dashboard"
       >
-        
-        {/* Header Section */}
-        <div className="flex flex-col gap-8 mb-12">
-          <motion.button 
-            variants={itemVariants}
-            onClick={() => navigate('/mypage')}
-            className="flex items-center gap-3 text-zinc-400 hover:text-white transition-all w-fit group px-4 py-2 rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/5 backdrop-blur-sm"
-          >
-            <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            <span className="text-xs font-bold tracking-widest uppercase">Dashboard</span>
-          </motion.button>
+        <div className="flex gap-4">
+          <StatsCard label="TOTAL" value="12" icon={<FileText size={14} />} />
+          <StatsCard label="AVG SCORE" value="82" icon={<BarChart2 size={14} />} />
+          <StatsCard label="BEST" value="S" highlight icon={<Trophy size={14} />} />
+        </div>
+      </MyPageHeader>
 
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
-            <motion.div variants={itemVariants}>
-              <h1 className="text-5xl md:text-6xl font-black text-white tracking-tighter uppercase mb-2">
-                AI Interview Log
-              </h1>
-              <p className="text-zinc-400 font-medium">
-                AI 면접 데이터 상세 기록입니다.
-              </p>
-            </motion.div>
-            
-            <motion.div variants={itemVariants} className="flex gap-4">
-              <StatsCard label="TOTAL" value="12" icon={<FileText size={14} />} />
-              <StatsCard label="AVG SCORE" value="82" icon={<BarChart2 size={14} />} />
-              <StatsCard label="BEST" value="S" highlight icon={<Trophy size={14} />} />
-            </motion.div>
+      {/* Log List Section */}
+      <div className="flex flex-col gap-6">
+        {logs.map((log) => (
+          <AiLogItem 
+            key={log.id} 
+            log={log} 
+            onClick={() => navigate(`/interview/report`)} 
+            onDelete={handleDelete}
+          />
+        ))}
+        {logs.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 border border-white/5 rounded-3xl bg-white/[0.01] backdrop-blur-md">
+             <FileText size={48} className="text-zinc-800 mb-4" />
+             <p className="text-zinc-500 font-medium tracking-wide">저장된 면접 기록이 없습니다.</p>
           </div>
-        </div>
-
-        {/* Log List Section */}
-        <div className="flex flex-col gap-6">
-          {MOCK_LOGS.map((log) => (
-            <motion.div 
-              key={log.id}
-              variants={itemVariants}
-              className="group relative"
-              onClick={() => navigate(`/interview/report`)} 
-            >
-              <div className="p-8 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-2xl hover:bg-white/[0.04] transition-all cursor-pointer overflow-hidden shadow-2xl shadow-black/20 hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
-                <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-50 group-hover:via-indigo-400" />
-                
-                <div className="relative z-10 flex flex-col md:flex-row gap-6 md:items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-3">
-                      <span className={`px-2 py-1 rounded text-[10px] font-bold tracking-wider uppercase border ${log.status === 'COMPLETE' ? 'border-emerald-500/20 text-emerald-400 bg-emerald-500/10' : 'border-amber-500/20 text-amber-400 bg-amber-500/10'}`}>
-                        {log.status}
-                      </span>
-                      <h3 className="text-2xl font-bold text-white tracking-tight group-hover:text-indigo-300 transition-colors">
-                        {log.title}
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-zinc-500 font-medium uppercase tracking-wide">
-                      <div className="flex items-center gap-1.5"><Calendar size={12} className="text-indigo-400" />{log.date}</div>
-                      <div className="flex items-center gap-1.5"><Clock size={12} className="text-indigo-400" />{log.time} ({log.duration})</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between md:justify-end gap-8 border-t md:border-t-0 md:border-l border-white/5 pt-4 md:pt-0 md:pl-8 min-w-[180px]">
-                    <div className="text-center">
-                      <div className="text-[10px] font-bold text-zinc-600 tracking-widest uppercase mb-1">Score</div>
-                      <div className="text-4xl font-black text-white tracking-tighter">
-                        {log.score}<span className="text-lg text-zinc-600 ml-0.5">/100</span>
-                      </div>
-                    </div>
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center border border-white/10 bg-white/5 group-hover:bg-indigo-600 group-hover:border-indigo-500 text-zinc-400 group-hover:text-white transition-all">
-                      <MoreHorizontal size={20} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-    </div>
+        )}
+      </div>
+    </motion.div>
   );
 };
 

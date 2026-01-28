@@ -89,12 +89,9 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
               </div>
               
               {/* 텍스트 정보 */}
-              <div className="flex flex-col">
+              <div className="flex flex-col justify-center">
                   <p className="text-base font-bold text-white leading-tight group-hover:text-[#3b82f6] transition-colors">
                       {nickname || 'User'}
-                  </p>
-                  <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider leading-tight">
-                      MEMBER
                   </p>
               </div>
             </button>
