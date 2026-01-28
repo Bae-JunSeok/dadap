@@ -44,6 +44,7 @@ const PracticeMode: React.FC = () => {
   const animationFrameRef = useRef<number | null>(null);
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioThrottleRef = useRef(0);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioRecorderRef = useRef<MediaRecorder | null>(null);
@@ -133,13 +134,16 @@ const PracticeMode: React.FC = () => {
         audioContextRef.current = audioCtx;
         analyserRef.current = analyser;
 
-        const updateAudioLevel = () => {
-          analyser.getByteFrequencyData(dataArray);
-          const avg = dataArray.reduce((acc, v) => acc + v, 0) / dataArray.length;
-          setAudioLevel(Math.max(5, avg * 0.8)); 
+        const updateAudioLevel = (timestamp: number) => {
+          if (timestamp - audioThrottleRef.current >= 100) {
+            analyser.getByteFrequencyData(dataArray);
+            const avg = dataArray.reduce((acc, v) => acc + v, 0) / dataArray.length;
+            setAudioLevel(Math.max(5, avg * 0.8));
+            audioThrottleRef.current = timestamp;
+          }
           animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
         };
-        updateAudioLevel();
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
       } catch (err) {
         setDebugMsg("웹캠 권한 오류");
       }
@@ -190,24 +194,31 @@ const PracticeMode: React.FC = () => {
   useEffect(() => {
     const fetchInitialQuestion = async () => {
       if (questions.length === 0 && interviewId) {
+        console.log(`[PracticeMode] fetchInitialQuestion triggered (interviewId=${interviewId})`);
         setIsFetchingQuestion(true);
         try {
           setDebugMsg("첫 질문을 가져오는 중...");
           const firstQ: NextQuestionResponse = await interviewService.getNextQuestion(Number(interviewId));
-          
+          console.log(`[PracticeMode] /next-question response`, firstQ);
+
           if (firstQ && firstQ.questionText && firstQ.turnId) {
             const formattedQuestion = { id: firstQ.turnId, text: firstQ.questionText, turnId: firstQ.turnId, keywords: [], hint: '' };
             dispatch(setQuestions([formattedQuestion]));
             dispatch(setCurrentIndex(0));
             setDebugMsg("첫 질문 로드 완료!");
+            console.log(`[PracticeMode] currentQuestion에 첫 질문 설정`, formattedQuestion);
           } else {
             setDebugMsg("질문을 가져올 수 없습니다.");
+            console.warn("PracticeMode: firstQ 응답이 없거나 필드가 부족합니다.", firstQ);
           }
         } catch (error) {
           setDebugMsg("질문 로딩 실패.");
+          console.error("PracticeMode: 첫 질문 요청 실패", error);
         } finally {
           setIsFetchingQuestion(false);
         }
+      } else if (!interviewId) {
+        console.warn("PracticeMode: interviewId가 없어 질문을 못 불러옴");
       }
     };
     if (modelsLoaded) fetchInitialQuestion();
@@ -226,14 +237,17 @@ const PracticeMode: React.FC = () => {
     const turnId = (currentQuestion as any)?.turnId;
     
     if (!streamRef.current) {
+      console.log("PracticeMode: 카메라 미연결, 녹화 시작 불가");
       alert("카메라가 연결되지 않았습니다. 권한을 확인해주세요.");
       return;
     }
     if (!audioStreamRef.current) {
+      console.log("PracticeMode: 마이크 미연결, 녹화 시작 불가");
       alert("마이크가 연결되지 않았습니다. 권한을 확인해주세요.");
       return;
     }
     if (!turnId) {
+      console.log(`PracticeMode: turnId 없음 (currentIndex=${currentIndex})`);
       alert("현재 질문 정보를 찾을 수 없습니다. 잠시 후 다시 시도해주세요.");
       return;
     }
@@ -405,8 +419,15 @@ const PracticeMode: React.FC = () => {
         </button>
       );
     }
+    if (!currentQuestion) {
+      console.log("PracticeMode: currentQuestion undefined, 답변 시작 버튼 disabled");
+    }
     return (
-      <button onClick={handleStartRecording} disabled={!currentQuestion} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 text-white font-bold text-lg shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+      <button
+        onClick={handleStartRecording}
+        disabled={!currentQuestion}
+        className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold text-lg shadow-lg transition duration-200 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
         <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center"><Play className="w-4 h-4 fill-current" /></div>
         답변 시작
       </button>
@@ -439,7 +460,7 @@ const PracticeMode: React.FC = () => {
              </div>
           </div>
 
-          <div className="w-[450px] bg-[#121212] flex flex-col p-8 justify-between relative">
+          <div className="w-[450px] bg-[#121212] flex flex-col p-8 justify-between relative z-50">
               <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800"><div className="h-full bg-blue-600" style={{ width: `${((currentIndex + 1) / targetQuestionCount) * 100}%` }} /></div>
               
               <div>
