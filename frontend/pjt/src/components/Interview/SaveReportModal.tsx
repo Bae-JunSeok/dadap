@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Save, X, Edit3 } from 'lucide-react';
+import { Save, X, Edit3, Loader } from 'lucide-react';
 import ModalFrame from '../starter-modals/ModalFrame';
 
 interface SaveReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (title: string) => void;
+  isSaving: boolean;
 }
 
-const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSave }) => {
+const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSave, isSaving }) => {
   const [title, setTitle] = useState('');
 
   const handleSave = () => {
@@ -17,7 +18,8 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
       return;
     }
     onSave(title);
-    setTitle(''); // 초기화
+    // 성공 시에만 초기화하도록 상위 컴포넌트에서 관리
+    // setTitle('');
   };
 
   return (
@@ -31,7 +33,7 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
             </div>
             <h2 className="text-3xl font-black italic tracking-tighter uppercase">기록 저장하기</h2>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-full transition-colors text-zinc-500 hover:text-white">
+          <button onClick={onClose} disabled={isSaving} className="p-2 hover:bg-white/5 rounded-full transition-colors text-zinc-500 hover:text-white disabled:opacity-50">
             <X size={24} />
           </button>
         </div>
@@ -53,6 +55,7 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
               placeholder="예: 프론트엔드 주니어 직무 면접"
               className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50 focus:bg-white/[0.05] transition-all font-bold tracking-tight"
               autoFocus
+              disabled={isSaving}
             />
           </div>
         </div>
@@ -61,15 +64,24 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
         <div className="grid grid-cols-2 gap-4 mt-12">
           <button 
             onClick={onClose}
-            className="py-4 rounded-2xl font-black text-zinc-500 hover:bg-white/5 transition-all uppercase tracking-widest text-xs"
+            disabled={isSaving}
+            className="py-4 rounded-2xl font-black text-zinc-500 hover:bg-white/5 transition-all uppercase tracking-widest text-xs disabled:opacity-50"
           >
             Cancel
           </button>
           <button 
             onClick={handleSave}
-            className="py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-black shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 uppercase tracking-widest text-xs"
+            disabled={isSaving}
+            className="py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-black shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 uppercase tracking-widest text-xs flex items-center justify-center gap-2 disabled:bg-indigo-800"
           >
-            Save Report
+            {isSaving ? (
+              <>
+                <Loader size={14} className="animate-spin" />
+                Saving...
+              </>
+            ) : (
+              'Save Report'
+            )}
           </button>
         </div>
       </div>

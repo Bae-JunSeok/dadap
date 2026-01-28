@@ -1,12 +1,10 @@
 from fastapi import FastAPI
-from app.api.v1.endpoints import interview, video
+import uvicorn
 
+from app.api.v1.api import api_router
 app = FastAPI(title="DaDap AI Server")
 
-# 라우터 등록
-app.include_router(interview.router, prefix="/api/v1/ai/interview", tags=["Interview"])
-app.include_router(video.router, prefix="/api/v1/ai/video", tags=["Video Analysis"])
-
+app.include_router(api_router, prefix="/api/v1")
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
