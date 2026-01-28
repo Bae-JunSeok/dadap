@@ -14,6 +14,7 @@ public class UserMeResponse {
     private String jobTitle;
     private String bio;
     private String profileImageUrl;
+    private String socialType;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
