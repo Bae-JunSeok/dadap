@@ -8,6 +8,7 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class InterviewAnalysisService {
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
+    private final QuestionKeywordRepository questionKeywordRepository;
 
     private final AiAnalyzeService aiAnalyzeService;
 
@@ -61,6 +63,7 @@ public class InterviewAnalysisService {
         String modelAnswer = question != null ? question.getModelAnswer() : null;
 
         List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates = collectQuestionCandidates(question);
+        List<String> keyTerms = collectQuestionKeyTerms(question);
 
         AiAnalyzeRequest req = new AiAnalyzeRequest(
             interviewId,
@@ -70,7 +73,7 @@ public class InterviewAnalysisService {
             turn.getVideoKey(),
             questionId,
             modelAnswer,
-            List.of(),
+            keyTerms,
             nextQuestionCandidates
         );
 
@@ -173,5 +176,15 @@ public class InterviewAnalysisService {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendQuestionChildren(child.getId(), accumulator);
         });
+    }
+
+    private List<String> collectQuestionKeyTerms(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findByQuestion_Id(question.getId()).stream()
+                .map(k -> k.getKeyword())
+                .filter(k -> k != null && !k.isBlank())
+                .toList();
     }
 }
