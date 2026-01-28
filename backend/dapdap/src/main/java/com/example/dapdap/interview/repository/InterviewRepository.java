@@ -11,5 +11,19 @@ import java.util.Optional;
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
     Optional<Interview> findByIdAndUser_Id(Long interviewId, Long userId);
 
+    @Query(value = """
+        SELECT DISTINCT DATE(i.finished_at) AS d
+        FROM interviews i
+        WHERE i.user_id = :userId
+          AND i.status = 'FINISHED'
+          AND i.finished_at IS NOT NULL
+        ORDER BY d DESC
+        LIMIT :limitDays
+        """, nativeQuery = true)
+    List<LocalDate> findFinishedDatesDesc(
+            @Param("userId") long userId,
+            @Param("limitDays") int limitDays
+    );
+
     List<Interview> findByUser_IdOrderByCreatedAtDesc(Long userId);
 }
