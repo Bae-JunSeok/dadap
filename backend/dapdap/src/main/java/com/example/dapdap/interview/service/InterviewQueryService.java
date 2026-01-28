@@ -10,6 +10,7 @@ import com.example.dapdap.interview.dto.response.InterviewTurnsResponse;
 import com.example.dapdap.interview.entity.AnalysisJob;
 import com.example.dapdap.interview.entity.Interview;
 import com.example.dapdap.interview.entity.InterviewTurn;
+import com.example.dapdap.interview.entity.VideoEmotionScore;
 import com.example.dapdap.interview.repository.AnalysisJobRepository;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
@@ -138,17 +139,21 @@ public class InterviewQueryService {
             return java.util.List.of();
         }
         return jobs.stream()
-                .map(job -> new AnalysisJobResultResponse(
-                        job.getId(),
-                        job.getStatus(),
-                        job.getScore(),
-                        job.getInputSummary(),
-                        job.getInputEmotions(),
-                        job.getFeedbackTitle(),
-                        job.getDetailedFeedback().isEmpty() ? null : job.getDetailedFeedback(),
-                        job.getCoachingMessage(),
-                        job.getErrorMessage()
-                ))
+                .map(job -> {
+                    List<VideoEmotionScore> inputEmotions = List.copyOf(job.getInputEmotions());
+                    List<String> detailedFeedback = job.getDetailedFeedback().isEmpty() ? null : List.copyOf(job.getDetailedFeedback());
+                    return new AnalysisJobResultResponse(
+                            job.getId(),
+                            job.getStatus(),
+                            job.getScore(),
+                            job.getInputSummary(),
+                            inputEmotions,
+                            job.getFeedbackTitle(),
+                            detailedFeedback,
+                            job.getCoachingMessage(),
+                            job.getErrorMessage()
+                    );
+                })
                 .toList();
     }
 }
