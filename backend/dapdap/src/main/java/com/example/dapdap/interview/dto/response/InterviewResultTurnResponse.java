@@ -18,5 +18,5 @@ public class InterviewResultTurnResponse {
     private AnalysisStatus analysisStatus;
     private String audioUrl;
     private String videoUrl;
-    private AnalysisJobResultResponse videoAnalysis;
+    private java.util.List<AnalysisJobResultResponse> videoAnalyses;
 }
