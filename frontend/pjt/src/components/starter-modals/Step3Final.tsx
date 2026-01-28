@@ -4,12 +4,14 @@ import { useNavigate } from 'react-router-dom';
 
 interface StepFinalProps {
   resume: string | null;
+  resumeId: number | null;
   portfolio: string | null;
+  portfolioId: number | null;
   onStart: () => void; // 부모 컴포넌트의 알림 로직은 무시합니다.
   onBack: () => void;
 }
 
-const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBack }) => {
+const Step3Final: React.FC<StepFinalProps> = ({ resume, resumeId, portfolio, portfolioId, onStart, onBack }) => {
   const navigate = useNavigate();
 
   // 모드 선택 핸들러
@@ -17,7 +19,19 @@ const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBa
     // 1. 알림창(alert) 제거됨
     
     // 2. 선택한 모드 정보를 state에 담아 환경 체크 페이지로 이동
-    navigate('/interview/check', { state: { mode } });
+    // 포트폴리오 면접의 경우, 마지막으로 업로드된 서류 혹은 포트폴리오 ID를 우선적으로 사용하도록 구성할 수 있습니다.
+    // 여기서는 portfolioId가 있으면 그것을, 없으면 resumeId를 사용하도록 설정합니다.
+    const activePortfolioId = portfolioId || resumeId;
+    
+    navigate('/interview/check', { 
+      state: { 
+        mode,
+        interviewType: 'PORTFOLIO',
+        portfolioId: activePortfolioId,
+        resumeName: resume,
+        portfolioName: portfolio
+      } 
+    });
   };
 
   return (
