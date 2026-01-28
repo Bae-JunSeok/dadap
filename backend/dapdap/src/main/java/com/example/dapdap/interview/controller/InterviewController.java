@@ -4,10 +4,13 @@ package com.example.dapdap.interview.controller;
 import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.interview.dto.request.InterviewCreateRequest;
+import com.example.dapdap.interview.dto.request.InterviewTitleUpdateRequest;
 import com.example.dapdap.interview.dto.response.InterviewCreateResponse;
 import com.example.dapdap.interview.dto.response.NextQuestionResponse;
+import com.example.dapdap.interview.dto.response.InterviewTitleResponse;
 import com.example.dapdap.interview.service.InterviewService;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,5 +37,15 @@ public class InterviewController {
     ) {
         Long userId = userDetails.getUser().getId();
         return GlobalApiResponse.ok(interviewService.nextQuestion(userId, interviewId));
+    }
+
+    @PatchMapping("/{interviewId}/title")
+    public GlobalApiResponse<InterviewTitleResponse> updateTitle(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long interviewId,
+            @Valid @RequestBody InterviewTitleUpdateRequest request
+    ) {
+        Long userId = userDetails.getUser().getId();
+        return GlobalApiResponse.ok(interviewService.updateTitle(userId, interviewId, request.getTitle()));
     }
 }
