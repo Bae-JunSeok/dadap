@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import AuthInput from './AuthInput';
+import SocialLogin from './SocialLogin';
 
 interface LoginFormProps {
   values: any;
@@ -11,6 +12,7 @@ interface LoginFormProps {
   onSubmit: (mode: 'login') => void;
   onToggleMode: () => void;
   onPasswordReset: () => void;
+  onSocialLogin: (provider: 'github' | 'google') => void;
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({
@@ -22,6 +24,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   onSubmit,
   onToggleMode,
   onPasswordReset,
+  onSocialLogin,
 }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +73,8 @@ const LoginForm: React.FC<LoginFormProps> = ({
           {isLoading ? '...' : 'LOGIN'}
         </button>
       </form>
+
+      <SocialLogin onSocialLogin={onSocialLogin} />
 
       <div className="text-center text-sm text-zinc-400">
         Don't have an account?

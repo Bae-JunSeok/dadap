@@ -199,10 +199,12 @@ export const useAuthForm = () => {
 
   const handleSocialLogin = (provider: 'github' | 'google') => {
     const clientId = provider === 'github' ? import.meta.env.VITE_GITHUB_CLIENT_ID : import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    const redirectUri = window.location.origin + `/auth/${provider}/callback`;
+    const redirectUri = encodeURIComponent(window.location.origin + `/oauth/${provider}/redirect`);
+    
     let authUrl = provider === 'github'
       ? `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}`
       : `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=email%20profile`;
+    
     window.location.href = authUrl;
   };
 

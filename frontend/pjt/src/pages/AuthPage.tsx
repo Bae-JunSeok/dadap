@@ -96,6 +96,7 @@ export function AuthPage() {
                 onSubmit={handleSubmit}
                 onToggleMode={toggleMode}
                 onPasswordReset={() => navigate('/password-reset')}
+                onSocialLogin={handleSocialLogin}
               />
             ) : (
               <SignUpForm
@@ -106,12 +107,9 @@ export function AuthPage() {
                 onChange={handleChange}
                 onSubmit={handleSubmit}
                 onToggleMode={toggleMode}
+                onSocialLogin={handleSocialLogin}
               />
             )}
-          </motion.div>
-
-          <motion.div variants={itemVariants}>
-            {!isResetMode && <SocialLogin onSocialLogin={handleSocialLogin} />}
           </motion.div>
         </motion.div>
       </div>
