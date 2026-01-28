@@ -1,4 +1,4 @@
-﻿package com.example.dapdap.boards.repository;
+package com.example.dapdap.boards.repository;
 
 import com.example.dapdap.boards.entity.BoardComment;
 import org.springframework.data.jpa.repository.JpaRepository;

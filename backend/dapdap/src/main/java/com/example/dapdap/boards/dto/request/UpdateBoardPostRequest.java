@@ -1,4 +1,4 @@
-﻿package com.example.dapdap.boards.dto.request;
+package com.example.dapdap.boards.dto.request;
 
 import lombok.Getter;
 import lombok.Setter;

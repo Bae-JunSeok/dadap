@@ -1,4 +1,4 @@
-﻿package com.example.dapdap.boards.entity;
+package com.example.dapdap.boards.entity;
 
 import com.example.dapdap.global.entity.BaseTimeEntity;
 import com.example.dapdap.users.entity.User;
