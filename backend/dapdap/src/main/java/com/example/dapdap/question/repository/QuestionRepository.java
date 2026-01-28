@@ -41,4 +41,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
         LIMIT 1
         """, nativeQuery = true)
     Optional<Question> findRandomMainByCategory(@Param("categoryId") long categoryId);
+
+    List<Question> findByParent_Id(Long parentId);
 }

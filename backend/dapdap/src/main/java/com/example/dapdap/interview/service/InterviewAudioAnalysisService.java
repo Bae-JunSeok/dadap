@@ -8,6 +8,8 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.portfolio.entity.PortfolioQuestion;
+import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -25,6 +28,7 @@ public class InterviewAudioAnalysisService {
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
+    private final PortfolioQuestionRepository portfolioQuestionRepository;
     private final AiAnalyzeService aiAnalyzeService;
     private final InterviewService interviewService;
 
@@ -41,105 +45,51 @@ public class InterviewAudioAnalysisService {
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
 
-        // 오디오 분석 조건 검사
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
             throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
         }
-
-        // analysisStatus가 DONE/RUNNING이면 재실행 금지
-        if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("이미 오디오 분석이 완료되었습니다.");
-        }
-        if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("현재 오디오 분석이 진행 중입니다.");
+        if (turn.getAnalysisStatus() == AnalysisStatus.DONE || turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
+            throw new IllegalArgumentException("이미 분석이 완료되었거나 진행 중입니다.");
         }
 
-        // 분석 시작 전에 상태 변경
         turn.markAnalysisRunning();
 
-        Question question = turn.getQuestion();
-        Long questionId = question != null ? question.getId() : null;
-        String modelAnswer = question != null ? question.getModelAnswer() : null;
+        List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates =
+            buildNextQuestionCandidates(turn, interview.getInterviewType());
 
-        // 오디오 분석 요청 payload (videoKey 없음)
-        AiAnalyzeRequest req = new AiAnalyzeRequest(
-                interviewId,
-                turnId,
-                turn.getQuestionText(),
-                turn.getAudioKey(),
-                null,
-                questionId,
-                modelAnswer,
-                List.of(),
-                List.of()
-        );
+        AiAnalyzeRequest req;
+        if (interview.getInterviewType() == InterviewType.CS) {
+            Question question = turn.getQuestion();
+            req = new AiAnalyzeRequest(
+                interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
+                question != null ? question.getId() : null,
+                question != null ? question.getModelAnswer() : null,
+                List.of(), nextQuestionCandidates
+            );
+        } else { // PORTFOLIO
+            PortfolioQuestion question = turn.getPortfolioQuestion();
+            req = new AiAnalyzeRequest(
+                interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
+                question != null ? question.getId() : null,
+                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 전달
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 전달
+                nextQuestionCandidates
+            );
+        }
 
         AiAnalyzeResponse aiRes;
         try {
-            aiRes = aiAnalyzeService.analyzeAudio(req);
+            aiRes = aiAnalyzeService.analyzeAudio(req, interview.getInterviewType());
         } catch (Exception e) {
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
             throw new IllegalStateException("오디오 분석 실패: " + e.getMessage(), e);
         }
 
-        // 오디오 분석 결과 적용 (STT/피드백/점수)
-        turn.applyAnalysisResult(
-                aiRes.getAnswerText(),
-                aiRes.getFeedbackText(),
-                aiRes.getFeedbackJson(),
-                aiRes.getScore()
-        );
+        turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
         turn.markAnalysisDone();
 
-        NextQuestionResponse nextTurn = null;
-        Long selectedQuestionId = aiRes.getSelectedQuestionId();
-        String selectedQuestionText = aiRes.getSelectedQuestionText();
-
-        if (selectedQuestionId != null && selectedQuestionId == -1L) {
-            nextTurn = interviewService.nextQuestion(userId, interviewId);
-        } else if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (!interview.isFinishedByCount()) {
-                int nextIndex = interview.getAskedCount() + 1;
-
-                Question nextQuestion = null;
-                String nextText = selectedQuestionText;
-
-                if (selectedQuestionId != null) {
-                    nextQuestion = questionRepository.findById(selectedQuestionId)
-                            .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
-                    if (nextText == null || nextText.isBlank()) {
-                        nextText = nextQuestion.getContent();
-                    }
-                }
-
-                if (nextText == null || nextText.isBlank()) {
-                    throw new IllegalStateException("AI response missing selected question text.");
-                }
-
-                InterviewTurn next = InterviewTurn.builder()
-                        .interview(interview)
-                        .turnIndex(nextIndex)
-                        .followUp(false)
-                        .parentTurn(null)
-                        .question(nextQuestion)
-                        .questionText(nextText)
-                        .analysisStatus(AnalysisStatus.PENDING)
-                        .build();
-
-                InterviewTurn saved = turnRepository.save(next);
-                interview.increaseAskedCount();
-
-                nextTurn = new NextQuestionResponse(
-                        interviewId,
-                        saved.getId(),
-                        nextIndex,
-                        saved.getQuestionText(),
-                        false,
-                        null
-                );
-            }
-        }
+        NextQuestionResponse nextTurn = createNextTurnFromAiResponse(userId, interview, aiRes);
 
         boolean finished = false;
         if (interview.isFinishedByCount()) {
@@ -148,15 +98,111 @@ public class InterviewAudioAnalysisService {
         }
 
         return new AnalyzeTurnResponse(
-                finished,
-                interviewId,
-                turn.getId(),
-                turn.getTurnIndex(),
-                turn.getQuestionText(),
-                turn.getAnswerText(),
-                turn.getFeedbackText(),
-                turn.isFollowUp(),
-                nextTurn
+                finished, interviewId, turn.getId(), turn.getTurnIndex(),
+                turn.getQuestionText(), turn.getAnswerText(), turn.getFeedbackText(),
+                turn.isFollowUp(), nextTurn
         );
+    }
+
+    private NextQuestionResponse createNextTurnFromAiResponse(Long userId, Interview interview, AiAnalyzeResponse aiRes) {
+        Long selectedQuestionId = aiRes.getSelectedQuestionId();
+        String selectedQuestionText = aiRes.getSelectedQuestionText();
+
+        if (selectedQuestionId != null && selectedQuestionId == -1L) {
+            return interviewService.nextQuestion(userId, interview.getId());
+        }
+
+        if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
+            return null; // AI가 다음 질문을 주지 않음
+        }
+
+        if (interview.isFinishedByCount()) {
+            return null; // 목표 질문 개수를 채웠으면 다음 질문 생성 안 함
+        }
+
+        int nextIndex = interview.getAskedCount() + 1;
+        String nextText = selectedQuestionText;
+        InterviewTurn parentTurn = turnRepository.findFirstByInterviewIdOrderByTurnIndexDesc(interview.getId()).orElse(null);
+
+        InterviewTurn.InterviewTurnBuilder turnBuilder = InterviewTurn.builder()
+                .interview(interview)
+                .turnIndex(nextIndex)
+                .followUp(true) // AI가 생성한 질문은 항상 꼬리질문으로 간주
+                .parentTurn(parentTurn)
+                .analysisStatus(AnalysisStatus.PENDING);
+
+        if (interview.getInterviewType() == InterviewType.CS) {
+            Question nextQuestion = null;
+            if (selectedQuestionId != null) {
+                nextQuestion = questionRepository.findById(selectedQuestionId)
+                        .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
+                if (nextText == null || nextText.isBlank()) {
+                    nextText = nextQuestion.getContent();
+                }
+            }
+            turnBuilder.question(nextQuestion);
+        } else { // PORTFOLIO
+            PortfolioQuestion nextQuestion = null;
+            if (selectedQuestionId != null) {
+                nextQuestion = portfolioQuestionRepository.findById(selectedQuestionId)
+                        .orElseThrow(() -> new IllegalArgumentException("portfolio_question not found. id=" + selectedQuestionId));
+                if (nextText == null || nextText.isBlank()) {
+                    nextText = nextQuestion.getContent();
+                }
+            }
+            turnBuilder.portfolioQuestion(nextQuestion);
+        }
+
+        if (nextText == null || nextText.isBlank()) {
+            throw new IllegalStateException("AI response missing selected question text.");
+        }
+        turnBuilder.questionText(nextText);
+
+        InterviewTurn saved = turnRepository.save(turnBuilder.build());
+        interview.increaseAskedCount();
+
+        return new NextQuestionResponse(
+                interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
+                true, parentTurn != null ? parentTurn.getId() : null
+        );
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> buildNextQuestionCandidates(InterviewTurn turn, InterviewType interviewType) {
+        if (interviewType == InterviewType.CS) {
+            return collectQuestionCandidates(turn.getQuestion());
+        }
+        return collectPortfolioCandidates(turn.getPortfolioQuestion());
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectQuestionCandidates(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendQuestionChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        questionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendQuestionChildren(child.getId(), accumulator);
+        });
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectPortfolioCandidates(PortfolioQuestion question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendPortfolioChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendPortfolioChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        portfolioQuestionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendPortfolioChildren(child.getId(), accumulator);
+        });
     }
 }

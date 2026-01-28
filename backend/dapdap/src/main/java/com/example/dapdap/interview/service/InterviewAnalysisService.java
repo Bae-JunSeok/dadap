@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -59,16 +60,18 @@ public class InterviewAnalysisService {
         Long questionId = question != null ? question.getId() : null;
         String modelAnswer = question != null ? question.getModelAnswer() : null;
 
+        List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates = collectQuestionCandidates(question);
+
         AiAnalyzeRequest req = new AiAnalyzeRequest(
-                interviewId,
-                turnId,
-                turn.getQuestionText(),
-                turn.getAudioKey(),
-                turn.getVideoKey(),
-                questionId,
-                modelAnswer,
-                List.of(),
-                List.of()
+            interviewId,
+            turnId,
+            turn.getQuestionText(),
+            turn.getAudioKey(),
+            turn.getVideoKey(),
+            questionId,
+            modelAnswer,
+            List.of(),
+            nextQuestionCandidates
         );
 
         AiAnalyzeResponse aiRes;
@@ -104,7 +107,7 @@ public class InterviewAnalysisService {
                     nextQuestion = questionRepository.findById(selectedQuestionId)
                             .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
                     if (nextText == null || nextText.isBlank()) {
-                    throw new IllegalStateException("AI response missing selected question text.");
+                        throw new IllegalStateException("AI response missing selected question text.");
                     }
                 }
 
@@ -154,5 +157,21 @@ public class InterviewAnalysisService {
                 turn.isFollowUp(),
                 nextTurn
         );
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectQuestionCandidates(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendQuestionChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        questionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendQuestionChildren(child.getId(), accumulator);
+        });
     }
 }
