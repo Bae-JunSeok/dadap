@@ -90,7 +90,8 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileUrl()
+                user.getProfileUrl(),
+                user.getSocialType()
         );
 
         return GlobalApiResponse.ok(loginResponse);
@@ -260,7 +261,8 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileUrl()
+                user.getProfileUrl(),
+                user.getSocialType()
         );
 
         return GlobalApiResponse.ok(loginResponse);
@@ -318,7 +320,8 @@ public class AuthController {
                 user.getNickname(),
                 user.getRole().getAuthority(),
                 access,
-                user.getProfileUrl()
+                user.getProfileUrl(),
+                user.getSocialType()
         );
 
         return GlobalApiResponse.ok(loginResponse);
