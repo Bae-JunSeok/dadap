@@ -110,6 +110,10 @@ public class UserMeService {
     public PasswordChangeResponse changePassword(CustomUserDetails userDetails, PasswordChangeRequest request) {
         User user = getUser(userDetails);
 
+        if (isSocialUser(user)) {
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "Social login users cannot change password.");
+        }
+
         if (!encoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new CustomException(ErrorCode.UNAUTHORIZED, "Current password is invalid.");
         }
@@ -185,9 +189,14 @@ public class UserMeService {
                 user.getJobTitle() != null ? user.getJobTitle().name() : null,
                 user.getBio(),
                 user.getProfileUrl(),
+                user.getSocialType(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );
+    }
+
+    private boolean isSocialUser(User user) {
+        return user.getSocialType() != null && !user.getSocialType().isBlank();
     }
 
     private UserProfileUpdateResponse toProfileUpdateResponse(User user) {
