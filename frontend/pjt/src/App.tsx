@@ -8,10 +8,8 @@ import MainLayout from './components/Layout/MainLayout';
 import ProtectedRoute from './components/Common/ProtectedRoute';
 // ... (rest of the page imports are the same)
 import Main from './pages/Main';
-import Login from './pages/Login';
-import EmailLogin from './pages/EmailLogin';
-import SignUp from './pages/SignUp';
-import EmailSignUp from './pages/EmailSignUp';
+import { AuthPage } from './pages/AuthPage'; // 통합 인증 페이지
+import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
 import MyPage from './pages/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
@@ -46,6 +44,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     // 앱 로딩을 시뮬레이션하기 위한 타이머
+    // (인증 정보 복구는 authSlice의 initialState에서 이미 처리됨)
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, 2000); // 2초 후 로딩 상태 해제
@@ -72,19 +71,12 @@ const App: React.FC = () => {
             <Route path=":id" element={<CommunityDetail />} />
           </Route>
 
-          {/* 로그인 도메인 */}
-          <Route path="/login">
-            <Route index element={<Login />} />
-            <Route path="email" element={<EmailLogin />} />
-          </Route>
-
-          {/* 회원가입 도메인 */}
-          <Route path="/signup">
-            <Route index element={<SignUp />} />
-            <Route path="email" element={<EmailSignUp />} />
-          </Route>
-
-          {/* 보호된 라우트 */}
+          {/* 통합 인증 라우트 */}
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/signup" element={<AuthPage />} />
+          <Route path="/auth/:provider/callback" element={<SocialLoginCallback />} />
+		  
+		            {/* 보호된 라우트 */}
           <Route element={<ProtectedRoute />}>
             {/* 마이페이지 라우트 그룹 */}
             <Route path="/mypage">

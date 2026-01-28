@@ -12,7 +12,10 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
-    if (token && config.headers) {
+    const isAuthRoute = config.url?.startsWith('/auth/');
+
+    // Only attach the token if it exists and the request is not for a public auth route
+    if (token && config.headers && !isAuthRoute) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
