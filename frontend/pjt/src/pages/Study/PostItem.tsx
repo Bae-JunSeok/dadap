@@ -40,9 +40,6 @@ const PostItem: React.FC<PostItemProps> = ({ id, title, author, date, category, 
           <span className="hidden sm:block">{date}</span>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
-              <MessageCircle size={14} /> {comments}
-            </span>
-            <span className="flex items-center gap-1.5">
               <Eye size={14} /> {views}
             </span>
           </div>
