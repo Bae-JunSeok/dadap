@@ -3,6 +3,7 @@ package com.example.dapdap.question.repository;
 import com.example.dapdap.question.entity.Question;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,8 +12,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface QuestionRepository extends JpaRepository<Question, Long> {
+    @EntityGraph(attributePaths = "category")
     Page<Question> findByCategory_Id(Long categoryId, Pageable pageable);
 
+    @EntityGraph(attributePaths = "category")
+    Page<Question> findAll(Pageable pageable);
     // MySQL 전용: ORDER BY RAND() (MVP 용)
     @Query(value = """
         SELECT *
@@ -37,4 +41,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
         LIMIT 1
         """, nativeQuery = true)
     Optional<Question> findRandomMainByCategory(@Param("categoryId") long categoryId);
+
+    List<Question> findByParent_Id(Long parentId);
 }

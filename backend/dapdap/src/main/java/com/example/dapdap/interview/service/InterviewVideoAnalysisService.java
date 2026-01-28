@@ -54,9 +54,17 @@ public class InterviewVideoAnalysisService {
         VideoAnalysisSummary summary = parseSummary(payload);
         List<VideoEmotionScore> emotions = parseEmotions(payload);
 
-        AnalysisJob job = AnalysisJob.queuedVideo(interview, turnId, inputJson);
-        job.applyInputSummary(summary, emotions);
-        AnalysisJob saved = jobRepository.save(job);
+        AnalysisJob saved = jobRepository.findTopByInterview_IdAndTurnIdOrderByIdDesc(interviewId, turnId)
+                .map(existing -> {
+                    existing.requeueVideo(inputJson, summary, emotions);
+                    return existing;
+                })
+                .orElseGet(() -> {
+                    AnalysisJob job = AnalysisJob.queuedVideo(interview, turnId, inputJson);
+                    job.applyInputSummary(summary, emotions);
+                    return job;
+                });
+        saved = jobRepository.save(saved);
 
         eventPublisher.publishEvent(new VideoAnalysisRequestedEvent(saved.getId(), userId));
 

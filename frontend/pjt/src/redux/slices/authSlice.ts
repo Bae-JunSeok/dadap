@@ -49,10 +49,10 @@ if (savedUserInfo) {
 
 // 초기 state
 const initialState: AuthState = {
-  isLoggedIn: !!savedAccessToken, // accessToken이 localStorage에 있으면 true
+  isLoggedIn: false, // 실제 서비스 보안을 위해 false로 설정
   accessToken: savedAccessToken || null,
   refreshToken: null,
-  ...initialUserInfo,
+  ...initialUserInfo, // 고양이 프사 등 통합된 유저 정보 포함
 };
 
 const authSlice = createSlice({
