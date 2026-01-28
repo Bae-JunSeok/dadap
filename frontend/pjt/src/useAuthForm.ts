@@ -143,7 +143,8 @@ export const useAuthForm = () => {
           userId: userData.userId,
           nickname: userData.nickname, 
           profileImageUrl: userData.profileImageUrl, 
-          email: userData.email 
+          email: userData.email,
+          socialType: userData.socialType
         }));
 
         dispatch(setLoginSuccess({ 
@@ -152,7 +153,8 @@ export const useAuthForm = () => {
           userId: userData.userId.toString(),
           nickname: userData.nickname,
           email: userData.email,
-          profileImage: userData.profileImageUrl
+          profileImage: userData.profileImageUrl,
+          socialType: userData.socialType
         }));
         
         navigate('/');

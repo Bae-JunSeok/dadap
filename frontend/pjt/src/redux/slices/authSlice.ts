@@ -11,6 +11,7 @@ interface AuthState {
   email: string | null;
   profileImage: string | null;
   bio: string | null;
+  socialType: string | null;
 }
 
 // Hydration: localStorage에서 초기 상태 복구
@@ -26,7 +27,8 @@ let initialUserInfo = {
   nickname: null, 
   email: null, 
   profileImage: '/images/cat_mascot.png' as string | null,
-  bio: null 
+  bio: null,
+  socialType: null as string | null
 };
 
 if (savedUserInfo) {
@@ -38,6 +40,7 @@ if (savedUserInfo) {
       email: parsed.email || null,
       profileImage: getValidProfileImage(parsed.profileImageUrl || parsed.profileImage),
       bio: parsed.bio || null,
+      socialType: parsed.socialType || null,
     };
   } catch (e) {
     console.error('Failed to parse saved user info', e);
@@ -63,6 +66,7 @@ const authSlice = createSlice({
       nickname: string;
       email: string;
       profileImage?: string | null;
+      socialType?: string | null;
     }>) => {
       state.isLoggedIn = true;
       state.accessToken = action.payload.accessToken;
@@ -71,6 +75,7 @@ const authSlice = createSlice({
       state.nickname = action.payload.nickname;
       state.email = action.payload.email;
       state.profileImage = action.payload.profileImage || null;
+      state.socialType = action.payload.socialType || null;
     },
     setLogout: (state) => {
       state.isLoggedIn = false;
@@ -80,13 +85,15 @@ const authSlice = createSlice({
       state.nickname = null;
       state.email = null;
       state.profileImage = null;
+      state.socialType = null;
     },
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
     },
-    updateUserInfo: (state, action: PayloadAction<Partial<Pick<AuthState, 'nickname' | 'profileImage' | 'bio'>>>) => {
+    updateUserInfo: (state, action: PayloadAction<Partial<Pick<AuthState, 'nickname' | 'profileImage' | 'bio' | 'socialType'>>>) => {
       if (action.payload.nickname !== undefined) state.nickname = action.payload.nickname;
       if (action.payload.bio !== undefined) state.bio = action.payload.bio;
+      if (action.payload.socialType !== undefined) state.socialType = action.payload.socialType;
       if (action.payload.profileImage !== undefined) {
         state.profileImage = getValidProfileImage(action.payload.profileImage);
       }
@@ -99,6 +106,7 @@ const authSlice = createSlice({
           ...parsed, 
           nickname: action.payload.nickname !== undefined ? action.payload.nickname : parsed.nickname,
           bio: action.payload.bio !== undefined ? action.payload.bio : parsed.bio,
+          socialType: action.payload.socialType !== undefined ? action.payload.socialType : parsed.socialType,
           profileImageUrl: action.payload.profileImage !== undefined ? action.payload.profileImage : (parsed.profileImageUrl || parsed.profileImage),
           profileImage: action.payload.profileImage !== undefined ? getValidProfileImage(action.payload.profileImage) : (parsed.profileImage || getValidProfileImage(parsed.profileImageUrl))
         };
