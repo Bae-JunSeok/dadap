@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -53,23 +54,26 @@ public class InterviewAudioAnalysisService {
 
         turn.markAnalysisRunning();
 
+        List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates =
+            buildNextQuestionCandidates(turn, interview.getInterviewType());
+
         AiAnalyzeRequest req;
         if (interview.getInterviewType() == InterviewType.CS) {
             Question question = turn.getQuestion();
             req = new AiAnalyzeRequest(
-                    interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
-                    question != null ? question.getId() : null,
-                    question != null ? question.getModelAnswer() : null,
-                    List.of(), List.of()
+                interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
+                question != null ? question.getId() : null,
+                question != null ? question.getModelAnswer() : null,
+                List.of(), nextQuestionCandidates
             );
         } else { // PORTFOLIO
             PortfolioQuestion question = turn.getPortfolioQuestion();
             req = new AiAnalyzeRequest(
-                    interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
-                    question != null ? question.getId() : null,
-                    question != null ? question.getIntent() : null, // modelAnswer 대신 intent 전달
-                    question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 전달
-                    List.of()
+                interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
+                question != null ? question.getId() : null,
+                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 전달
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 전달
+                nextQuestionCandidates
             );
         }
 
@@ -161,5 +165,44 @@ public class InterviewAudioAnalysisService {
                 interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
                 true, parentTurn != null ? parentTurn.getId() : null
         );
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> buildNextQuestionCandidates(InterviewTurn turn, InterviewType interviewType) {
+        if (interviewType == InterviewType.CS) {
+            return collectQuestionCandidates(turn.getQuestion());
+        }
+        return collectPortfolioCandidates(turn.getPortfolioQuestion());
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectQuestionCandidates(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendQuestionChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        questionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendQuestionChildren(child.getId(), accumulator);
+        });
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectPortfolioCandidates(PortfolioQuestion question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendPortfolioChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendPortfolioChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        portfolioQuestionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendPortfolioChildren(child.getId(), accumulator);
+        });
     }
 }
