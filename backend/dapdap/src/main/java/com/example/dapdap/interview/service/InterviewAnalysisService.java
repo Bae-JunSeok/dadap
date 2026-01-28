@@ -8,6 +8,7 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -25,6 +27,7 @@ public class InterviewAnalysisService {
     private final InterviewRepository interviewRepository;
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
+    private final QuestionKeywordRepository questionKeywordRepository;
 
     private final AiAnalyzeService aiAnalyzeService;
 
@@ -59,16 +62,19 @@ public class InterviewAnalysisService {
         Long questionId = question != null ? question.getId() : null;
         String modelAnswer = question != null ? question.getModelAnswer() : null;
 
+        List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates = collectQuestionCandidates(question);
+        List<String> keyTerms = collectQuestionKeyTerms(question);
+
         AiAnalyzeRequest req = new AiAnalyzeRequest(
-                interviewId,
-                turnId,
-                turn.getQuestionText(),
-                turn.getAudioKey(),
-                turn.getVideoKey(),
-                questionId,
-                modelAnswer,
-                List.of(),
-                List.of()
+            interviewId,
+            turnId,
+            turn.getQuestionText(),
+            turn.getAudioKey(),
+            turn.getVideoKey(),
+            questionId,
+            modelAnswer,
+            keyTerms,
+            nextQuestionCandidates
         );
 
         AiAnalyzeResponse aiRes;
@@ -89,12 +95,14 @@ public class InterviewAnalysisService {
         );
         turn.markAnalysisDone();
 
+        interview.increaseAskedCount();
+        boolean reachedTarget = interview.isFinishedByCount();
         NextQuestionResponse nextTurn = null;
-        Long selectedQuestionId = aiRes.getSelectedQuestionId();
-        String selectedQuestionText = aiRes.getSelectedQuestionText();
+        if (!reachedTarget) {
+            Long selectedQuestionId = aiRes.getSelectedQuestionId();
+            String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (!interview.isFinishedByCount()) {
+            if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
                 int nextIndex = interview.getAskedCount() + 1;
 
                 Question nextQuestion = null;
@@ -104,7 +112,7 @@ public class InterviewAnalysisService {
                     nextQuestion = questionRepository.findById(selectedQuestionId)
                             .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + selectedQuestionId));
                     if (nextText == null || nextText.isBlank()) {
-                    throw new IllegalStateException("AI response missing selected question text.");
+                        throw new IllegalStateException("AI response missing selected question text.");
                     }
                 }
 
@@ -123,7 +131,6 @@ public class InterviewAnalysisService {
                         .build();
 
                 InterviewTurn saved = turnRepository.save(next);
-                interview.increaseAskedCount();
 
                 nextTurn = new NextQuestionResponse(
                         interviewId,
@@ -136,9 +143,9 @@ public class InterviewAnalysisService {
             }
         }
 
-        // 인터뷰 종료 여부 확인 (질문 수 기준)
         boolean finished = false;
-        if (interview.isFinishedByCount()) {
+        boolean lastTurn = reachedTarget || nextTurn == null;
+        if (lastTurn) {
             interview.finish();
             finished = true;
         }
@@ -154,5 +161,31 @@ public class InterviewAnalysisService {
                 turn.isFollowUp(),
                 nextTurn
         );
+    }
+
+    private List<AiAnalyzeRequest.NextQuestionCandidate> collectQuestionCandidates(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        List<AiAnalyzeRequest.NextQuestionCandidate> candidates = new ArrayList<>();
+        appendQuestionChildren(question.getId(), candidates);
+        return candidates;
+    }
+
+    private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
+        questionRepository.findByParent_Id(parentId).forEach(child -> {
+            accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
+            appendQuestionChildren(child.getId(), accumulator);
+        });
+    }
+
+    private List<String> collectQuestionKeyTerms(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findByQuestion_Id(question.getId()).stream()
+                .map(k -> k.getKeyword())
+                .filter(k -> k != null && !k.isBlank())
+                .toList();
     }
 }

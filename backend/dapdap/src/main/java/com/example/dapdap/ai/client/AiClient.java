@@ -5,6 +5,7 @@ import com.example.dapdap.ai.dto.AiReportRequest;
 import com.example.dapdap.ai.dto.AiReportResponse;
 import com.example.dapdap.ai.dto.external.AiAnalyzeRequestPayload;
 import com.example.dapdap.ai.dto.external.AiAnalyzeResponsePayload;
+import com.example.dapdap.interview.entity.InterviewType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -17,15 +18,18 @@ public class AiClient {
     private final WebClient aiWebClient;
     private final AiProperties props;
 
-    // 湲곗〈
     public AiAnalyzeResponsePayload analyze(AiAnalyzeRequestPayload request) {
         return post(props.getAnalyzePath(), request);
     }
 
-    // ?좉퇋
-    public AiAnalyzeResponsePayload analyzeAudio(AiAnalyzeRequestPayload request) {
-        // AI ?쒕쾭媛 /analyze/audio瑜?吏?먰븯硫?洹멸구 ?곌퀬, ?꾨땲硫?湲곗〈 /analyze濡?蹂대깂(?쒕쾭 痢≪뿉??audioKey留?蹂닿퀬 泥섎━?섎룄濡?
-        return post(props.getAnalyzeAudioPath() != null ? props.getAnalyzeAudioPath() : props.getAnalyzePath(), request);
+    public AiAnalyzeResponsePayload analyzeAudio(AiAnalyzeRequestPayload request, InterviewType interviewType) {
+        String path;
+        if (interviewType == InterviewType.CS) {
+            path = props.getAnalyzeAudioPath();
+        } else { // PORTFOLIO
+            path = props.getAnalyzeResumePath();
+        }
+        return post(path, request);
     }
 
     public AiAnalyzeResponsePayload analyzeVideo(AiAnalyzeRequestPayload request) {

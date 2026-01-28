@@ -1,34 +1,90 @@
-﻿# 변경 요약
+# 변경 요약
 
-- MediaPipe JSON 기반 영상 분석 업로드/조회 흐름을 추가하고, AI 서버 요청을 MediaPipe JSON으로 전환했습니다.
-- 기존 비디오 분석 시작 API는 새 video-analysis API 사용을 안내하도록 변경했습니다.
+- 게시글 생성/수정 API를 multipart로 변경했습니다. (이미지 파일을 함께 업로드)
+- 인터뷰 결과 조회에서 각 턴의 영상 분석 이력을 모두 반환합니다.
 
-# 주요 변경 사항
+# 사용 방법
 
-## 새 파일
-- src/main/java/com/example/dapdap/interview/dto/request/VideoAnalysisRequest.java
-  - MediaPipe 분석 결과를 받기 위한 요청 DTO입니다.
+## 게시글 생성 (POST /boards)
+- Content-Type: multipart/form-data
+- 파트
+  - req (JSON): title, content, imageUrl(선택)
+  - imageFile (파일, 선택)
+- 동작
+  - imageFile이 있으면 업로드 후 URL 저장
+  - imageFile이 없으면 imageUrl 값을 그대로 저장
 
-- src/main/java/com/example/dapdap/interview/dto/response/VideoAnalysisAcceptedResponse.java
-  - 영상 분석 업로드 요청 수락 응답 DTO입니다.
+요청 예시 (req JSON)
+```json
+{
+  "title": "First post",
+  "content": "Hello boards",
+  "imageUrl": "https://example.com/images/board-1.png"
+}
+```
 
-- src/main/java/com/example/dapdap/interview/dto/response/VideoAnalysisResultResponse.java
-  - 영상 분석 결과 조회 응답 DTO입니다.
+## 게시글 수정 (PATCH /boards/{postId})
+- Content-Type: multipart/form-data
+- 파트
+  - req (JSON): title, content, imageUrl(선택)
+  - imageFile (파일, 선택)
+- 동작
+  - imageFile이 있으면 업로드 후 URL 저장
+  - imageFile이 없으면 imageUrl 값을 사용
+  - 둘 다 없으면 기존 이미지 유지
 
-## 수정 파일
-- src/main/java/com/example/dapdap/interview/entity/AnalysisJob.java
-  - MediaPipe 원본 입력 JSON을 저장할 수 있도록 inputJson 컬럼을 추가했습니다.
-  - queuedVideo 팩토리에 inputJson 인자를 추가했습니다.
+요청 예시 (req JSON)
+```json
+{
+  "title": "Updated title",
+  "content": "Updated content",
+  "imageUrl": "https://example.com/images/board-1-updated.png"
+}
+```
 
-- src/main/java/com/example/dapdap/interview/service/InterviewVideoAnalysisService.java
-  - `/video-analysis` 업로드/조회 로직을 추가했습니다.
-  - 기존 `/analyze-video`는 새 API 사용을 안내하도록 변경했습니다.
+# Interview 결과 조회 (GET /api/interviews/{interviewId}/result)
 
-- src/main/java/com/example/dapdap/interview/controller/InterviewVideoAnalysisController.java
-  - MediaPipe JSON 업로드(POST)와 결과 조회(GET) 엔드포인트를 추가했습니다.
+## 변경된 응답
+- 각 턴에 videoAnalyses 배열이 포함됩니다.
+- 배열에는 해당 턴의 모든 영상 분석 이력이 포함됩니다.
+- 최신 결과가 필요하면 videoAnalyses[0]을 사용하세요.
 
-- src/main/java/com/example/dapdap/interview/service/VideoAnalysisWorker.java
-  - AI 서버 요청 payload를 MediaPipe JSON 기반으로 구성하도록 변경했습니다.
-
-- API.md
-  - 영상 분석 업로드/조회 명세를 추가하고 legacy `/analyze-video`를 비활성화 안내로 변경했습니다.
+응답 예시 (턴 단위)
+```json
+{
+  "turnId": 42,
+  "turnIndex": 2,
+  "followUp": false,
+  "parentTurnId": null,
+  "questionText": "Explain REST vs RESTful",
+  "answerText": "REST is an architectural style...",
+  "feedbackText": "Good summary, add HTTP method examples.",
+  "sttScore": 82,
+  "analysisStatus": "DONE",
+  "audioUrl": "https://cdn.dapdap.com/interviews/1001/turn-2/audio.mp3?X-Amz-Signature=...",
+  "videoUrl": "https://cdn.dapdap.com/interviews/1001/turn-2/video.mp4?X-Amz-Signature=...",
+  "videoAnalyses": [
+    {
+      "jobId": 301,
+      "status": "DONE",
+      "score": 78,
+      "feedbackTitle": "Eye contact needs work",
+      "detailedFeedback": [
+        "Low direct eye contact",
+        "Facial expression change is limited"
+      ],
+      "coachingMessage": "Practice looking at the camera for 2-3 seconds.",
+      "errorMessage": null
+    },
+    {
+      "jobId": 297,
+      "status": "FAILED",
+      "score": null,
+      "feedbackTitle": null,
+      "detailedFeedback": null,
+      "coachingMessage": null,
+      "errorMessage": "AI server timeout"
+    }
+  ]
+}
+```

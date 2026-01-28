@@ -13,4 +13,5 @@ public class LoginResponse {
     private String role;
     private String accessToken;
     private String profileImageUrl;
+    private String socialType;
 }

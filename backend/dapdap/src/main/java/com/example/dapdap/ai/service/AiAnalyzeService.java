@@ -7,6 +7,7 @@ import com.example.dapdap.ai.dto.AiAnalyzeResponse;
 import com.example.dapdap.ai.mapper.AiAnalyzeMapper;
 import com.example.dapdap.ai.dto.external.AiAnalyzeRequestPayload;
 import com.example.dapdap.ai.dto.external.AiAnalyzeResponsePayload;
+import com.example.dapdap.interview.entity.InterviewType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
@@ -20,19 +21,16 @@ public class AiAnalyzeService {
     private final AiProperties props;
     private final AiAnalyzeMapper mapper;
 
-    // 湲곗〈(?좎? 媛??
     public AiAnalyzeResponse analyze(AiAnalyzeRequest request) {
         if (props.isMock()) return mockResponse(request);
         return analyzeWithRetry(request);
     }
 
-    // ?좉퇋: ?ㅻ뵒???꾩슜
-    public AiAnalyzeResponse analyzeAudio(AiAnalyzeRequest request) {
+    public AiAnalyzeResponse analyzeAudio(AiAnalyzeRequest request, InterviewType interviewType) {
         if (props.isMock()) return mockResponse(request);
-        return analyzeAudioWithRetry(request);
+        return analyzeAudioWithRetry(request, interviewType);
     }
 
-    // ?좉퇋: 鍮꾨뵒???꾩슜
     public AiAnalyzeResponse analyzeVideo(AiAnalyzeRequest request) {
         if (props.isMock()) return mockResponse(request);
         return analyzeVideoWithRetry(request);
@@ -47,9 +45,9 @@ public class AiAnalyzeService {
     }
 
     @Retryable(retryFor = {Exception.class}, maxAttempts = 3, backoff = @Backoff(delay = 700, multiplier = 2.0))
-    protected AiAnalyzeResponse analyzeAudioWithRetry(AiAnalyzeRequest request) {
+    protected AiAnalyzeResponse analyzeAudioWithRetry(AiAnalyzeRequest request, InterviewType interviewType) {
         AiAnalyzeRequestPayload payload = mapper.toExternal(request);
-        AiAnalyzeResponsePayload res = aiClient.analyzeAudio(payload);
+        AiAnalyzeResponsePayload res = aiClient.analyzeAudio(payload, interviewType);
         if (res == null) throw new IllegalStateException("AI response (audio) is empty.");
         return mapper.toInternal(res);
     }

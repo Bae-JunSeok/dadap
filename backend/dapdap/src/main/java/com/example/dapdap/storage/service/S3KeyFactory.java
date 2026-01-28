@@ -24,8 +24,18 @@ public class S3KeyFactory {
         return "users/" + userId + "/profile/" + uuid + "." + safeExt;
     }
 
+    public String boardImageKey(long userId, String originalFilename) {
+        return "boards/user-" + userId + "/" + UUID.randomUUID() + "-" + sanitize(originalFilename);
+    }
+
     private String sanitize(String name) {
         if (name == null || name.isBlank()) return "file";
         return name.replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+
+    public String portfolioKey(Long userId, String originalFilename) {
+        String uuid = UUID.randomUUID().toString();
+        // 파일명에 공백이 있으면 처리하기 힘들 수 있으니 언더스코어로 치환하거나 그대로 사용
+        return String.format("portfolios/%d/%s_%s", userId, uuid, originalFilename);
     }
 }
