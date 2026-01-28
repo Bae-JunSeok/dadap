@@ -95,12 +95,14 @@ public class InterviewAnalysisService {
         );
         turn.markAnalysisDone();
 
+        interview.increaseAskedCount();
+        boolean reachedTarget = interview.isFinishedByCount();
         NextQuestionResponse nextTurn = null;
-        Long selectedQuestionId = aiRes.getSelectedQuestionId();
-        String selectedQuestionText = aiRes.getSelectedQuestionText();
+        if (!reachedTarget) {
+            Long selectedQuestionId = aiRes.getSelectedQuestionId();
+            String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (!interview.isFinishedByCount()) {
+            if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
                 int nextIndex = interview.getAskedCount() + 1;
 
                 Question nextQuestion = null;
@@ -129,7 +131,6 @@ public class InterviewAnalysisService {
                         .build();
 
                 InterviewTurn saved = turnRepository.save(next);
-                interview.increaseAskedCount();
 
                 nextTurn = new NextQuestionResponse(
                         interviewId,
@@ -142,9 +143,9 @@ public class InterviewAnalysisService {
             }
         }
 
-        // 인터뷰 종료 여부 확인 (질문 수 기준)
         boolean finished = false;
-        if (interview.isFinishedByCount()) {
+        boolean lastTurn = reachedTarget || nextTurn == null;
+        if (lastTurn) {
             interview.finish();
             finished = true;
         }

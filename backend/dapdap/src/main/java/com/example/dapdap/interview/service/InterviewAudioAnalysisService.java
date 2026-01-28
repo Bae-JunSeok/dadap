@@ -92,10 +92,15 @@ public class InterviewAudioAnalysisService {
         turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
         turn.markAnalysisDone();
 
-        NextQuestionResponse nextTurn = createNextTurnFromAiResponse(userId, interview, aiRes);
-
+        interview.increaseAskedCount();
+        boolean reachedTarget = interview.isFinishedByCount();
+        NextQuestionResponse nextTurn = null;
+        if (!reachedTarget) {
+            nextTurn = createNextTurnFromAiResponse(userId, interview, aiRes);
+        }
+        boolean lastTurn = reachedTarget || nextTurn == null;
         boolean finished = false;
-        if (interview.isFinishedByCount()) {
+        if (lastTurn) {
             interview.finish();
             finished = true;
         }
@@ -112,7 +117,8 @@ public class InterviewAudioAnalysisService {
         String selectedQuestionText = aiRes.getSelectedQuestionText();
 
         if (selectedQuestionId != null && selectedQuestionId == -1L) {
-            return interviewService.nextQuestion(userId, interview.getId());
+            NextQuestionResponse fallback = interviewService.nextQuestion(userId, interview.getId());
+            return fallback;
         }
 
         if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
@@ -162,7 +168,6 @@ public class InterviewAudioAnalysisService {
         turnBuilder.questionText(nextText);
 
         InterviewTurn saved = turnRepository.save(turnBuilder.build());
-        interview.increaseAskedCount();
 
         return new NextQuestionResponse(
                 interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
