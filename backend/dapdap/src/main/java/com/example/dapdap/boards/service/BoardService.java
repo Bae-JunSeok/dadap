@@ -67,11 +67,19 @@ public class BoardService {
     }
 
     @Transactional
-    public BoardPostDetailResponse createPost(User user, CreateBoardPostRequest req) {
+    public BoardPostDetailResponse createPost(User user, CreateBoardPostRequest req, MultipartFile imageFile) {
+        String imageUrl = req.getImageUrl();
+        if (imageFile != null && !imageFile.isEmpty()) {
+            validateImage(imageFile);
+            String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());
+            uploadService.upload(imageFile, key);
+            imageUrl = buildPublicUrl(key);
+        }
+
         BoardPost post = new BoardPost(
                 req.getTitle(),
                 req.getContent(),
-                req.getImageUrl(),
+                imageUrl,
                 user
         );
         BoardPost saved = postRepository.save(post);
@@ -95,7 +103,7 @@ public class BoardService {
     }
 
     @Transactional
-    public BoardPostDetailResponse updatePost(Long postId, User user, UpdateBoardPostRequest req) {
+    public BoardPostDetailResponse updatePost(Long postId, User user, UpdateBoardPostRequest req, MultipartFile imageFile) {
         BoardPost post = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
 
@@ -103,7 +111,15 @@ public class BoardService {
             throw new IllegalArgumentException("no permission to update. postId=" + postId);
         }
 
-        post.update(req.getTitle(), req.getContent(), req.getImageUrl());
+        String imageUrl = req.getImageUrl();
+        if (imageFile != null && !imageFile.isEmpty()) {
+            validateImage(imageFile);
+            String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());
+            uploadService.upload(imageFile, key);
+            imageUrl = buildPublicUrl(key);
+        }
+
+        post.update(req.getTitle(), req.getContent(), imageUrl);
         List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
         boolean liked = isLiked(postId, user);
         return toDetailResponse(post, liked, buildCommentTree(comments));
@@ -180,26 +196,6 @@ public class BoardService {
         }
 
         commentRepository.delete(comment);
-    }
-
-    @Transactional
-    public BoardPostDetailResponse uploadPostImage(Long postId, User user, MultipartFile file) {
-        BoardPost post = postRepository.findById(postId)
-                .orElseThrow(() -> new IllegalArgumentException("post not found. id=" + postId));
-
-        if (!post.getAuthor().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("no permission to update. postId=" + postId);
-        }
-
-        validateImage(file);
-
-        String key = keyFactory.boardImageKey(user.getId(), file.getOriginalFilename());
-        uploadService.upload(file, key);
-
-        post.update(null, null, buildPublicUrl(key));
-        List<BoardComment> comments = commentRepository.findByPost_IdOrderByCreatedAtAsc(postId);
-        boolean liked = isLiked(postId, user);
-        return toDetailResponse(post, liked, buildCommentTree(comments));
     }
 
     private BoardPostDetailResponse toDetailResponse(BoardPost post, boolean liked, List<BoardCommentResponse> comments) {

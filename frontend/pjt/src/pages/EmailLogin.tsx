@@ -1,21 +1,66 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IoCloseOutline } from "react-icons/io5";
 import Logo from '../components/Header/Logo';
+import { authService } from '../api/services/authService';
+import { useDispatch } from 'react-redux';
+import { setLoginSuccess } from '../redux/slices/authSlice';
 
 const EmailLogin: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [formData, setFormData] = useState({ id: '', password: '' });
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // 로그인 인증 로직 처리
-    console.log('로그인 시도:', formData);
-    navigate('/');
+    setIsLoading(true);
+    setErrorMsg('');
+    
+    try {
+      const response = await authService.login({
+        email: formData.id, 
+        password: formData.password
+      });
+
+      // axiosInstance 인터셉터에 의해 response.data가 실제 데이터임
+      if (response && response.data) {
+        const { accessToken, userId, nickname, email, profileImageUrl } = response.data;
+
+        // 통합된 authSlice의 setLoginSuccess 하나만 디스패치
+        dispatch(setLoginSuccess({
+          accessToken,
+          refreshToken: '', 
+          userId: userId.toString(),
+          nickname,
+          email,
+          profileImage: profileImageUrl
+        }));
+
+        // 로컬 스토리지 저장 (새로고침 시 authSlice의 Hydration 로직에서 사용)
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('userInfo', JSON.stringify({
+          userId,
+          nickname,
+          email,
+          profileImageUrl
+        }));
+        
+        navigate('/');
+      } else {
+        setErrorMsg(response.message || '로그인에 실패했습니다.');
+      }
+    } catch (err: any) {
+      console.error('로그인 에러:', err);
+      const message = err.response?.data?.message || '아이디 또는 비밀번호를 확인해주세요.';
+      setErrorMsg(message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -31,6 +76,9 @@ const EmailLogin: React.FC = () => {
         <h2 className="text-xl font-black tracking-widest text-zinc-100 uppercase border-b border-indigo-500/50 pb-2">
           Email Login
         </h2>
+        {errorMsg && (
+          <p className="mt-4 text-red-500 text-xs font-bold animate-bounce">{errorMsg}</p>
+        )}
       </div>
 
       {/* 입력 폼 섹션 */}
@@ -43,6 +91,7 @@ const EmailLogin: React.FC = () => {
           <input 
             type="text" 
             required
+            disabled={isLoading}
             className="w-full bg-white/5 border-b border-white/10 py-4 px-4 text-lg font-bold text-white outline-none focus:border-indigo-500 focus:bg-white/10 transition-all placeholder-white/5 rounded-t-md"
             placeholder="아이디 또는 이메일"
             onChange={(e) => handleInputChange('id', e.target.value)}
@@ -54,6 +103,7 @@ const EmailLogin: React.FC = () => {
             <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest group-focus-within:text-indigo-400 transition-colors">Password</label>
             <button 
               type="button"
+              disabled={isLoading}
               onClick={() => navigate('/find-pw')}
               className="text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors tracking-tighter"
             >
@@ -63,6 +113,7 @@ const EmailLogin: React.FC = () => {
           <input 
             type="password" 
             required
+            disabled={isLoading}
             className="w-full bg-white/5 border-b border-white/10 py-4 px-4 text-lg font-bold text-white outline-none focus:border-indigo-500 focus:bg-white/10 transition-all placeholder-white/5 rounded-t-md"
             placeholder="비밀번호"
             onChange={(e) => handleInputChange('password', e.target.value)}
@@ -72,10 +123,13 @@ const EmailLogin: React.FC = () => {
         {/* 로그인 버튼 (그라데이션 스타일) */}
         <button 
           type="submit"
-          className="relative w-full p-[1px] rounded-xl bg-gradient-to-r from-[#D300C5] via-[#7B42F6] to-[#0097FF] mt-4 group overflow-hidden shadow-[0_0_30px_rgba(123,66,246,0.3)] transition-transform active:scale-[0.98]"
+          disabled={isLoading}
+          className="relative w-full p-[1px] rounded-xl bg-gradient-to-r from-[#D300C5] via-[#7B42F6] to-[#0097FF] mt-4 group overflow-hidden shadow-[0_0_30px_rgba(123,66,246,0.3)] transition-transform active:scale-[0.98] disabled:opacity-50"
         >
           <div className="w-full h-full bg-[#050505] rounded-xl py-4 flex items-center justify-center group-hover:bg-transparent transition-all duration-300">
-            <span className="text-white font-black tracking-widest text-lg uppercase">Sign In</span>
+            <span className="text-white font-black tracking-widest text-lg uppercase">
+              {isLoading ? 'Processing...' : 'Sign In'}
+            </span>
           </div>
         </button>
       </form>
