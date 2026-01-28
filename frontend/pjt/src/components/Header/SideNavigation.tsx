@@ -122,12 +122,9 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
                     }}
                   />
                 </div>
-                <div>
+                <div className="flex flex-col justify-center">
                   <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
                     {nickname || 'User'}
-                  </p>
-                  <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase">
-                    MEMBER
                   </p>
                 </div>
               </div>
