@@ -26,4 +26,6 @@ public interface PortfolioQuestionRepository extends JpaRepository<PortfolioQues
      */
     @Query(value = "SELECT * FROM portfolio_questions WHERE portfolio_id = :portfolioId AND depth = 0 AND id NOT IN :usedIds ORDER BY RAND() LIMIT 1", nativeQuery = true)
     Optional<PortfolioQuestion> findRandomMainByPortfolioExclude(@Param("portfolioId") Long portfolioId, @Param("usedIds") List<Long> usedIds);
+
+    List<PortfolioQuestion> findByParent_Id(Long parentId);
 }
