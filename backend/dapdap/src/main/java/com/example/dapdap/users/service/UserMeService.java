@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -29,6 +30,14 @@ import java.util.UUID;
 public class UserMeService {
 
     private static final long MAX_PROFILE_IMAGE_BYTES = 5L * 1024 * 1024;
+
+
+    @Value("${app.s3.bucket}")
+    private String bucket;
+
+    @Value("${app.s3.region}")
+    private String region;
+
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder encoder;
@@ -158,7 +167,7 @@ public class UserMeService {
     }
 
     private String buildPublicUrl(String key) {
-        return "https://cdn.dapdap.com/" + key;
+        return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, key);
     }
 
     private String normalizeNickname(String nickname) {

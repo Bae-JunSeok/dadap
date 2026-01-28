@@ -24,6 +24,10 @@ public class S3KeyFactory {
         return "users/" + userId + "/profile/" + uuid + "." + safeExt;
     }
 
+    public String boardImageKey(long userId, String originalFilename) {
+        return "boards/user-" + userId + "/" + UUID.randomUUID() + "-" + sanitize(originalFilename);
+    }
+
     private String sanitize(String name) {
         if (name == null || name.isBlank()) return "file";
         return name.replaceAll("[^a-zA-Z0-9._-]", "_");
