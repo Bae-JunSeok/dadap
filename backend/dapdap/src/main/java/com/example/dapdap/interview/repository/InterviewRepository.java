@@ -2,9 +2,27 @@ package com.example.dapdap.interview.repository;
 
 import com.example.dapdap.interview.entity.Interview;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
     Optional<Interview> findByIdAndUser_Id(Long interviewId, Long userId);
+
+    @Query(value = """
+        SELECT DISTINCT DATE(i.finished_at) AS d
+        FROM interviews i
+        WHERE i.user_id = :userId
+          AND i.status = 'FINISHED'
+          AND i.finished_at IS NOT NULL
+        ORDER BY d DESC
+        LIMIT :limitDays
+        """, nativeQuery = true)
+    List<LocalDate> findFinishedDatesDesc(
+            @Param("userId") long userId,
+            @Param("limitDays") int limitDays
+    );
 }
