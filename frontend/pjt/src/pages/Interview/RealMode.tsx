@@ -45,6 +45,7 @@ const RealMode: React.FC = () => {
   const animationFrameRef = useRef<number | null>(null);
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioThrottleRef = useRef(0);
   
   // 녹화 관련 Ref
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -124,15 +125,18 @@ const RealMode: React.FC = () => {
         audioContextRef.current = audioContext;
         analyserRef.current = analyser;
 
-        const updateAudioLevel = () => {
-          analyser.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-          const avg = sum / dataArray.length;
-          setAudioLevel(prev => Math.max(5, avg * 0.8)); 
+        const updateAudioLevel = (timestamp: number) => {
+          if (timestamp - audioThrottleRef.current >= 100) {
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+            const avg = sum / dataArray.length;
+            setAudioLevel(Math.max(5, avg * 0.8));
+            audioThrottleRef.current = timestamp;
+          }
           animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
         };
-        updateAudioLevel();
+        animationFrameRef.current = requestAnimationFrame(updateAudioLevel);
       } catch (err) {
         setDebugMsg("웹캠 권한 오류");
       }
@@ -245,6 +249,65 @@ const RealMode: React.FC = () => {
     }, 3000); // 3초마다 폴링
   };
 
+  const ensureTopThreeEmotions = (items: { emotion: string; percent: number }[]) => {
+    const result = [...items];
+    while (result.length < 3) {
+      result.push({ emotion: 'neutral', percent: 0 });
+    }
+    return result;
+  };
+
+  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number) => {
+    const entries = [...expressionHistoryRef.current];
+    const totalEntries = entries.length;
+    const duration = Math.max(1, Math.round(answerTimeRef.current));
+    const avgScore = totalEntries > 0
+      ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
+      : 0;
+    const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
+    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
+      const dominantEmotion = Object.entries(entry.expressions).reduce(
+        (prev, curr) => (curr[1] > prev[1] ? curr : prev),
+        ['neutral', 0]
+      )[0];
+      acc[dominantEmotion] = (acc[dominantEmotion] || 0) + 1;
+      return acc;
+    }, {});
+    const sortedEmotions = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1]);
+    const emotionTop3 = ensureTopThreeEmotions(sortedEmotions.slice(0, 3).map(([emotion, count]) => ({
+      emotion,
+      percent: Math.round((count / Math.max(1, totalEntries)) * 100)
+    })));
+    const mainEmotion = sortedEmotions[0]?.[0] || 'neutral';
+
+    return {
+      interview_id: interviewIdValue,
+      turn_id: turnId,
+      summary: {
+        duration,
+        eyeContactScore: normalizedScore,
+        poseStabilityScore: normalizedScore,
+        movementScore: Math.max(0, 100 - normalizedScore),
+        mainEmotion,
+        emotionTop3,
+      }
+    };
+  };
+
+  const sendVideoAnalysisSummary = async (turnId: number) => {
+    if (!interviewId) return;
+    const numericInterviewId = Number(interviewId);
+    const payload = buildVideoSummaryPayload(turnId, numericInterviewId);
+    try {
+      const videoAnalysisResponse = await interviewService.analyzeVideo(numericInterviewId, turnId, payload);
+      if (videoAnalysisResponse?.jobId) {
+        pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
+      }
+    } catch (error) {
+      console.error(`[Turn ${turnId}] 영상 분석 업로드 실패:`, error);
+    }
+  };
+
   const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
     try {
       const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
@@ -252,20 +315,13 @@ const RealMode: React.FC = () => {
 
       // 1. 순차 업로드 (video -> audio)
       await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
+      await sendVideoAnalysisSummary(turnId);
       await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
       
       // 2. 서버 파일 처리 딜레이
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       // 3. 영상 분석 비활성화 (사용자 요청)
-      // const videoAnalysisResponse = await interviewService.analyzeVideo(
-      //   Number(interviewId),
-      //   turnId,
-      //   { expressions: expressionHistoryRef.current }
-      // );
-      // if (videoAnalysisResponse.jobId) {
-      //   pollVideoAnalysis(turnId, videoAnalysisResponse.jobId);
-      // }
       
       // 4. 음성 분석 시도 및 오류 처리
       let analyzeResponse;
@@ -287,42 +343,50 @@ const RealMode: React.FC = () => {
 
       if (finished) {
         handleFinish();
+        return;
+      }
+
+      const hasNextTurn = !!nextTurn?.questionText;
+      const questionCountReached = questions.length >= targetQuestionCount;
+
+      if (!hasNextTurn && questionCountReached) {
+        // 방금 분석한 답변으로 마지막 질문을 마쳤다면 finished=true여야 종료
+        return;
+      }
+
+      const canFetchMain = questions.length < targetQuestionCount;
+
+      if (!hasNextTurn && !canFetchMain) {
+        // 목표 질문 수를 채웠지만 아직 분석에서 finished 신호가 없으면 종료시키지 않음
+        return;
+      }
+
+      setIsTransitioning(true);
+      const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
+
+      let nextQ = null;
+
+      if (hasNextTurn) {
+        nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
+        await fadeOutPromise;
       } else {
-        const hasNextTurn = !!nextTurn?.questionText;
-        const canFetchMain = questions.length < targetQuestionCount;
-
-        if (!hasNextTurn && !canFetchMain) {
-          handleFinish();
-          return;
+        const [nextMain] = await Promise.all([
+          interviewService.getNextQuestion(Number(interviewId)),
+          fadeOutPromise
+        ]);
+        if (nextMain?.questionText) {
+          nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
         }
+      }
 
-        setIsTransitioning(true);
-        const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
-
-        let nextQ = null;
-
-        if (hasNextTurn) {
-          nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
-          await fadeOutPromise;
-        } else {
-          const [nextMain] = await Promise.all([
-            interviewService.getNextQuestion(Number(interviewId)),
-            fadeOutPromise
-          ]);
-          if (nextMain?.questionText) {
-            nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
-          }
-        }
-
-        if (nextQ) {
-          dispatch(addQuestion(nextQ));
-          dispatch(nextQuestion());
-          setAnswerTime(0);
-          setIsTransitioning(false);
-        } else {
-          handleFinish();
-          setIsTransitioning(false);
-        }
+      if (nextQ) {
+        dispatch(addQuestion(nextQ));
+        dispatch(nextQuestion());
+        setAnswerTime(0);
+        setIsTransitioning(false);
+      } else {
+        handleFinish();
+        setIsTransitioning(false);
       }
     } catch (error) {
       console.error("전송 오류:", error);
