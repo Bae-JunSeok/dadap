@@ -38,6 +38,7 @@ public class InterviewQueryService {
                 .stream()
                 .map(i -> new InterviewListItemResponse(
                         i.getId(),
+                        i.getTitle(),
                         i.getInterviewType(),
                         i.getRunMode(),
                         i.getStatus(),

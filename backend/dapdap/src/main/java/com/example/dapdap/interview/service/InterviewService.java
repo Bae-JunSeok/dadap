@@ -2,6 +2,7 @@ package com.example.dapdap.interview.service;
 
 import com.example.dapdap.interview.dto.request.InterviewCreateRequest;
 import com.example.dapdap.interview.dto.response.InterviewCreateResponse;
+import com.example.dapdap.interview.dto.response.InterviewTitleResponse;
 import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
@@ -146,5 +147,18 @@ public class InterviewService {
                 false,
                 null
         );
+    }
+
+    @Transactional
+    public InterviewTitleResponse updateTitle(Long userId, Long interviewId, String title) {
+        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+
+        if (interview.getStatus() != InterviewStatus.FINISHED) {
+            throw new IllegalArgumentException("硫댁젒??醫낅즺?섏뼱??title?쒕? ?뱀썝?섏? ?딆븯?듬땲??");
+        }
+
+        interview.updateTitle(title);
+        return new InterviewTitleResponse(interview.getId(), interview.getTitle());
     }
 }
