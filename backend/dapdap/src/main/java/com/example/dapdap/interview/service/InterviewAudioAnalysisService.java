@@ -73,11 +73,14 @@ public class InterviewAudioAnalysisService {
         } else { // PORTFOLIO
             PortfolioQuestion question = turn.getPortfolioQuestion();
             req = new AiAnalyzeRequest(
-                interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
-                question != null ? question.getId() : null,
-                question != null ? question.getIntent() : null, // modelAnswer ???intent ?ъ슜
-                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms ???topic ?ъ슜
-                nextQuestionCandidates
+                    interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
+                    question != null ? question.getId() : null,
+                    question != null ? question.getIntent() : null,
+
+                    // [수정된 부분] topic이 null인지 한 번 더 체크합니다
+                    (question != null && question.getTopic() != null) ? List.of(question.getTopic()) : List.of(),
+
+                    nextQuestionCandidates
             );
         }
 
