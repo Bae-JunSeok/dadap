@@ -1,4 +1,4 @@
-﻿package com.example.dapdap.interview.service;
+package com.example.dapdap.interview.service;
 
 import com.example.dapdap.ai.dto.AiAnalyzeRequest;
 import com.example.dapdap.ai.dto.AiAnalyzeResponse;
