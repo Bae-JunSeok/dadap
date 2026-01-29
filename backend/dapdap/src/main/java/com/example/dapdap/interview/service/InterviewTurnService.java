@@ -27,20 +27,20 @@ public class InterviewTurnService {
     @Transactional
     public TurnMediaUploadResponse uploadAudio(Long userId, Long interviewId, Long turnId, MultipartFile audioFile) {
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
         String key = keyFactory.interviewAudioKey(interviewId, turn.getTurnIndex());
         S3UploadResponse uploaded = s3UploadService.upload(audioFile, key);
 
-        // DB??key ?�??
-        // (기존???�로?�된 ?��? ?�다�???��?�기 ?�책: ?�순 overwrite)
+        // DB??key ???
+        // (湲곗〈???낅줈?쒕맂 ?ㅺ? ?덈떎硫???뼱?곌린 ?뺤콉: ?⑥닚 overwrite)
         setAudioKey(turn, uploaded.getKey());
 
         return new TurnMediaUploadResponse(
@@ -57,19 +57,19 @@ public class InterviewTurnService {
     @Transactional
     public TurnMediaUploadResponse uploadVideo(Long userId, Long interviewId, Long turnId, MultipartFile videoFile) {
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
         String key = keyFactory.interviewVideoKey(interviewId, turn.getTurnIndex());
         S3UploadResponse uploaded = s3UploadService.upload(videoFile, key);
 
-        // DB??key ?�??
+        // DB??key ???
         setVideoKey(turn, uploaded.getKey());
 
         return new TurnMediaUploadResponse(
@@ -84,11 +84,11 @@ public class InterviewTurnService {
     }
 
     private void setAudioKey(InterviewTurn turn, String key) {
-        // setter가 ?�다�??�래 �??�나�?처리:
-        // 1) ?�티?�에 updateAudioKey/updateVideoKey 메서??추�? (권장)
-        // 2) Reflection/field ?�근(비권??
+        // setter媛 ?녿떎硫??꾨옒 以??섎굹濡?泥섎━:
+        // 1) ?뷀떚?곗뿉 updateAudioKey/updateVideoKey 硫붿꽌??異붽? (沅뚯옣)
+        // 2) Reflection/field ?묎렐(鍮꾧텒??
         //
-        // ?�기?�는 ?�티?�에 메서?��? 추�??�는 ?�제�??�니??
+        // ?ш린?쒕뒗 ?뷀떚?곗뿉 硫붿꽌?쒕? 異붽??섎뒗 ?꾩젣瑜??〓땲??
         turn.updateAudioKey(key);
     }
 
