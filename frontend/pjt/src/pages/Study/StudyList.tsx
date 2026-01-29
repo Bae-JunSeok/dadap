@@ -41,12 +41,17 @@ const StudyList: React.FC = () => {
   useEffect(() => {
     if (category) {
       let cat = category.toUpperCase();
-      if (cat === 'DSA') cat = 'DATA STR';
-      if (cat === 'NW') cat = 'NETWORK';
-      
+      // URL -> 내부 카테고리명 매핑
+      if (cat === 'NETWORK') cat = 'NETWORK';
+      else if (cat === 'FE') cat = 'FE';
+      else if (cat === 'BE') cat = 'BE';
+      else if (cat === 'OS') cat = 'OS';
+      else if (cat === 'DSA') cat = 'DSA';
+      else if (cat === 'DB') cat = 'DB';
+      else if (cat === 'ALL') cat = 'ALL';
       dispatch(setCategory(cat));
     } else {
-        dispatch(setCategory('ALL'));
+      dispatch(setCategory('ALL'));
     }
   }, [category, dispatch]);
 
@@ -78,59 +83,52 @@ const StudyList: React.FC = () => {
         setLoading(true);
         const rawCat = category ? category.toUpperCase() : 'ALL';
         let catKey = rawCat;
-        if (catKey === 'DSA') catKey = 'DATA STR';
-        if (catKey === 'NW') catKey = 'NETWORK';
-
+        // 카테고리명 <-> ID 매핑 (백엔드 순서: OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6)
         const categoryMap: Record<string, number> = {
-          DB: 1,
-          CS: 2,
-          FE: 3,
-          BE: 4,
-          NETWORK: 5,
-          'DATA STR': 6,
+          OS: 1, NETWORK: 2, DSA: 3, DB: 4, FE: 5, BE: 6
         };
-
         const categoryIdToName: Record<number, string> = {
-          1: 'DB',
-          2: 'CS',
-          3: 'FE',
-          4: 'BE',
-          5: 'NETWORK',
-          6: 'DATA STR',
+          1: 'OS', 2: 'NETWORK', 3: 'DSA', 4: 'DB', 5: 'FE', 6: 'BE'
         };
 
         const categoryId = categoryMap[catKey];
-
         const params: { categoryId?: number; page?: number; size?: number } = { page, size: 10 };
         if (categoryId) params.categoryId = categoryId;
 
         const res = await interviewService.getQuestions(params);
         console.log('getQuestions response:', res);
-        
+
         const items = (res as any).items || [];
         setTotalPages((res as any).totalPages ?? 1);
-        const mapped: StudyPost[] = items.map((it: any) => {
+        // 카테고리 우선순위: OS(1), NETWORK(2), DSA(3), DB(4), FE(5), BE(6)
+        const categoryOrder = { OS: 1, NETWORK: 2, DSA: 3, DB: 4, FE: 5, BE: 6 };
+        let mapped: StudyPost[] = items.map((it: any) => {
           let finalCategory = it.categoryId ? categoryIdToName[it.categoryId] : undefined;
-          
+          let catId = it.categoryId;
           if (!finalCategory && catKey === 'ALL') {
-              finalCategory = inferCategory(it.title, 'CS');
+            finalCategory = inferCategory(it.title, 'NETWORK');
           }
-
-          if (!finalCategory) {
-              finalCategory = catKey;
-          }
-          
           return {
             id: it.questionId,
             title: it.title,
-            category: finalCategory || 'CS',
+            category: finalCategory || '',
             author: 'DADAP_Archive',
             date: '',
             views: 0,
             comments: 0,
             content: '',
+            _catId: catId // 내부 정렬용
           };
         });
+        // 카테고리 우선순위로 정렬
+        mapped = mapped.sort((a, b) => {
+          const aOrder = categoryOrder[a.category] || 99;
+          const bOrder = categoryOrder[b.category] || 99;
+          if (aOrder !== bOrder) return aOrder - bOrder;
+          return Number(a.id) - Number(b.id);
+        });
+        // _catId 제거
+        mapped = mapped.map(({ _catId, ...rest }) => rest);
         console.log('mapped study posts:', mapped);
         dispatch(setPosts(mapped));
       } catch (e) {
@@ -146,13 +144,8 @@ const StudyList: React.FC = () => {
 
   // 3. 카테고리 변경 시 페이지 리셋 로직
   useEffect(() => {
-    const categoryMap: Record<string, number> = {
-      DB: 1, CS: 2, FE: 3, BE: 4, NETWORK: 5, 'DATA STR': 6,
-    };
+    // 카테고리 변경 시 페이지 리셋
     const key = currentCategory?.toUpperCase?.() || 'ALL';
-    const categoryId = categoryMap[key];
-    console.log('category changed:', currentCategory, 'categoryId:', categoryId);
-    
     // URL에 'page' 파라미터가 "없을 때만" 0페이지로 리셋합니다.
     const searchParams = new URLSearchParams(location.search);
     if (!searchParams.has('page')) {
