@@ -1,3 +1,17 @@
+# 날짜: 2026-01-29
+
+### 1. 카테고리/정렬/매핑/백엔드 동기화 개선
+- **대상 파일**: `src/pages/Study/StudyList.tsx`, `src/components/Content/FrostedCard.tsx`, `src/pages/Study/CategoryBar.tsx`, `src/pages/Study/StudyDetail.tsx`
+- **변경 사항**:
+    - **카테고리 매핑 및 정렬**: 백엔드에서 내려주는 categoryId와 카테고리명이 완전히 일치하도록 매핑 로직을 전면 수정함. (OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6)
+    - **API 요청 및 카드 매핑**: FrostedCard, StudyList 등에서 API 요청 시 categoryId를 위 순서에 맞게 요청하고, 받아온 데이터도 해당 순서대로 정렬 및 매핑되도록 개선.
+    - **카테고리별 데이터 일치**: questionId, categoryId, 카테고리명이 모두 정확히 매칭되어, 리스트/카드/상세 등 모든 뷰에서 일관성 있게 출력됨.
+    - **ALL 탭/추론**: ALL 탭에서 categoryId가 없는 경우에만 inferCategory로 추론, 그 외에는 반드시 categoryIdToName을 사용해 카테고리명을 지정.
+    - **정렬 우선순위**: StudyList 등에서 카테고리 우선순위(OS→NETWORK→DSA→DB→FE→BE)로 정렬, 같은 카테고리 내에서는 questionId 오름차순 정렬.
+    - **상세/카드/리스트 동기화**: StudyDetail, FrostedCard 등 모든 컴포넌트에서 카테고리 표기, 아이콘, URL 이동 등도 백엔드 기준에 맞춰 동기화.
+    - **테스트/버그 수정**: 카테고리 꼬임, 잘못된 매핑, 순서 오류 등 기존 문제점 전부 해결.
+
+---
 # CHJG 개발 로그
 
 ## 날짜: 2026-01-28

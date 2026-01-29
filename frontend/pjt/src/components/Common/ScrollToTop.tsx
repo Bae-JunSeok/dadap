@@ -7,10 +7,7 @@ const ScrollToTop = () => {
   useEffect(() => {
     const mainElement = document.querySelector('main');
     if (mainElement) {
-      mainElement.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
+      mainElement.scrollTo(0, 0); // 즉시 상단으로 이동
     }
   }, [pathname]);
 

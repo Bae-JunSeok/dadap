@@ -104,6 +104,12 @@ export const useAuthForm = () => {
       if (!values.password) {
         newErrors.password = '비밀번호를 입력해주세요.';
         isValid = false;
+      } else if (mode === 'signup') {
+        const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
+        if (!passwordRegex.test(values.password)) {
+          newErrors.password = '비밀번호는 8자 이상이며 영문, 숫자, 특수문자를 포함해야 합니다.';
+          isValid = false;
+        }
       }
     }
 

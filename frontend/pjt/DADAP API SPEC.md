@@ -1088,3 +1088,365 @@ MediaPipe 분석 결과 JSON을 업로드하고 비동기 분석을 요청합니
 ### 테스트 (Test Only)
 
 - `/api/test/*`: 에러 케이스/응답 형식 확인용 테스트 엔드포인트 모음.
+
+---
+
+# 8. Boards controller 요청/응답 예시
+
+아래 예시는 `GlobalApiResponse` 형식(`status`, `message`, `data`) 기준입니다.
+
+추가 규칙:
+
+- 게시글 수정/삭제/이미지 업로드는 **작성자 본인만** 가능합니다.
+- 댓글 삭제는 **작성자 본인만** 가능합니다.
+- `liked`는 **로그인 사용자 기준**이며 비로그인 시 `false`입니다.
+
+## 8.1. 게시글 목록 조회
+
+- 요청: `GET /boards?sort=latest`
+- sort 값: `latest` | `likes` | `views` (기본 `latest`)
+- 응답 예시
+
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "posts": [
+      {
+        "postId": 10,
+        "title": "면접 준비",
+        "authorName": "kim",
+        "views": 123,
+        "likes": 7,
+        "liked": true,
+        "createdAt": "2026-01-27T12:34:56",
+        "updatedAt": "2026-01-27T13:00:00"
+      }
+    ]
+  }
+}
+
+```
+
+## 8.2. 게시글 생성
+
+- 요청: `POST /boards`
+- Content-Type: `multipart/form-data`
+- 파트:
+    - `req` (JSON): `title`, `content`, `imageUrl`(선택)
+    - `imageFile` (파일, 선택)
+- 참고:
+    - `imageFile`이 있으면 서버가 업로드 후 이미지 URL을 저장합니다.
+    - `imageFile`이 없으면 `imageUrl` 값을 그대로 저장합니다.
+- 요청 예시 (req JSON)
+
+```json
+{
+  "title": "첫 글입니다",
+  "content": "내용입니다",
+  "imageUrl": "https://example.com/images/board-1.png"
+}
+
+```
+
+- 응답 예시
+
+```json
+{
+  "status": 201,
+  "message": "게시글이 생성되었습니다",
+  "data": {
+    "postId": 11,
+    "title": "첫 글입니다",
+    "authorName": "kim",
+    "content": "내용입니다",
+    "imageUrl": "https://example.com/images/board-1.png",
+    "views": 0,
+    "likes": 0,
+    "liked": false,
+    "createdAt": "2026-01-27T12:40:00",
+    "updatedAt": "2026-01-27T12:40:00",
+    "comments": []
+  }
+}
+
+```
+
+## 8.3. 게시글 상세 조회
+
+- 요청: `GET /boards/{postId}`
+- 응답 예시
+
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "postId": 10,
+    "title": "면접 준비",
+    "authorName": "kim",
+    "content": "면접을 어떻게 준비해야 할까요?",
+    "imageUrl": null,
+    "views": 124,
+    "likes": 7,
+    "liked": true,
+    "createdAt": "2026-01-27T12:34:56",
+    "updatedAt": "2026-01-27T13:00:00",
+    "comments": [
+      {
+        "commentId": 100,
+        "parentCommentId": null,
+        "authorName": "lee",
+        "content": "좋은 정보 감사합니다",
+        "createdAt": "2026-01-27T13:10:00",
+        "replies": [
+          {
+            "commentId": 101,
+            "parentCommentId": 100,
+            "authorName": "kim",
+            "content": "도움이 되셨다니 감사합니다",
+            "createdAt": "2026-01-27T13:12:00",
+            "replies": []
+          }
+        ]
+      }
+    ]
+  }
+}
+
+```
+
+## 8.4. 게시글 수정
+
+- 요청: `PATCH /boards/{postId}`
+- Content-Type: `multipart/form-data`
+- 파트:
+    - `req` (JSON): `title`, `content`, `imageUrl`(선택)
+    - `imageFile` (파일, 선택)
+- 참고:
+    - `imageFile`이 있으면 서버가 업로드 후 이미지 URL을 저장합니다.
+    - `imageFile`이 없으면 `imageUrl` 값을 사용합니다.
+    - `imageFile`과 `imageUrl`이 모두 없으면 기존 이미지를 유지합니다.
+- 요청 예시 (req JSON)
+
+```json
+{
+  "title": "면접 준비(수정)",
+  "content": "내용을 업데이트했습니다",
+  "imageUrl": "https://example.com/images/board-1-updated.png"
+}
+
+```
+
+- 응답 예시
+
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "postId": 10,
+    "title": "면접 준비(수정)",
+    "authorName": "kim",
+    "content": "내용을 업데이트했습니다",
+    "imageUrl": "https://example.com/images/board-1-updated.png",
+    "views": 124,
+    "likes": 7,
+    "liked": true,
+    "createdAt": "2026-01-27T12:34:56",
+    "updatedAt": "2026-01-27T13:30:00",
+    "comments": []
+  }
+}
+
+```
+
+## 8.5. 게시글 삭제
+
+- 요청: `DELETE /boards/{postId}`
+- 응답 예시
+
+```json
+{
+  "status": 204,
+  "message": "게시글이 삭제되었습니다",
+  "data": null
+}
+
+```
+
+## 8.6. 게시글 좋아요
+
+- 요청: `POST /boards/{postId}/like`
+- 응답 예시
+
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "postId": 10,
+    "views": 124,
+    "likes": 8,
+    "liked": true
+  }
+}
+
+```
+
+## 8.7. 댓글 작성
+
+- 요청: `POST /boards/{postId}/comments`
+- 요청 예시
+
+```json
+{
+  "content": "질문 있어요",
+  "parentCommentId": null
+}
+
+```
+
+- 응답 예시
+
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "commentId": 200,
+    "parentCommentId": null,
+    "authorName": "park",
+    "content": "질문 있어요",
+    "createdAt": "2026-01-27T14:00:00",
+    "replies": []
+  }
+}
+
+```
+
+## 8.8. 댓글 삭제
+
+- 요청: `DELETE /boards/{postId}/comments/{commentId}`
+- 응답 예시
+
+```json
+{
+  "status": 204,
+  "message": "댓글이 삭제되었습니다",
+  "data": null
+}
+
+```
+
+---
+
+# 9. 포트폴리오 관련
+
+[API] 포트폴리오 분석 및 질문 조회
+
+## 9.1. 포트폴리오 업로드 및 AI 분석 요청
+
+사용자가 포트폴리오 파일을 업로드하면, 서버가 이를 S3에 저장하고 AI 분석을 수행한 뒤 DB에 저장합니다.
+**분석이 완료될 때까지(약 30~60초) 응답을 대기해야 하는 동기(Synchronous) API입니다.**
+
+- **URL:** `/api/v1/portfolios`
+- **Method:** `POST`
+- **Content-Type:** `multipart/form-data`
+
+### 📥 Request (Form Data)
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `file` | `File` | **Yes** | 분석할 포트폴리오 파일 (PDF, DOCX, TXT) |
+| `userId` | `String` | **Yes** | 사용자 ID (Long 타입으로 파싱 가능한 숫자 문자열) |
+| `title` | `String` | No | 포트폴리오 제목 (미입력 시 파일명 사용) |
+
+### 📤 Response (200 OK)
+
+분석 및 저장이 완료되면 생성된 `portfolioId`를 반환합니다.
+(질문 목록은 `portfolioId`를 이용해 **조회 API**로 별도 호출해야 합니다.)
+
+```
+{
+  "message": "분석이 완료되었습니다.",
+  "portfolioId": 105
+}
+
+```
+
+## 9.2. 포트폴리오 질문 목록 조회
+
+분석이 완료된 포트폴리오의 **계층형(Tree) 질문 리스트**를 조회합니다.
+질문은 **[메인] → [1차 꼬리] → [2차 꼬리]**의 3단계(`depth: 0, 1, 2`) 구조로 반환됩니다.
+
+- **URL:** `/api/v1/portfolios/{portfolioId}/questions`
+- **Method:** `GET`
+- **Content-Type:** `application/json`
+
+### 📥 Request (Path Variable)
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `portfolioId` | `Long` | 조회할 포트폴리오의 고유 ID (PK) |
+
+### 📤 Response (200 OK)
+
+```
+{
+  "portfolioId": 105,
+  "count": 9,
+  "questions": [
+    {
+      "id": 1,
+      "content": "개인 프로젝트에서 Redis를 캐시로 선택한 이유는 무엇인가요?",
+      "intent": "기술 선정 이유 및 아키텍처 이해도 검증",
+      "topic": "Redis 캐싱 전략",
+      "depth": 0,
+      "children": [
+        {
+          "id": 10,
+          "content": "Redis 사용 시 발생할 수 있는 데이터 정합성 문제는 어떻게 해결하셨나요?",
+          "intent": "트러블 슈팅 능력 검증",
+          "topic": null,
+          "depth": 1,
+          "children": [
+            {
+              "id": 11,
+              "content": "Look-aside 패턴을 사용했을 때의 단점은 무엇이라고 생각하시나요?",
+              "intent": "설계 패턴에 대한 비판적 사고 검증",
+              "topic": null,
+              "depth": 2,
+              "children": []
+            },
+            {
+              "id": 12,
+              "content": "Redis 장애 발생 시 DB 부하를 막기 위한 대책은 무엇인가요?",
+              "intent": "장애 대응 능력 검증",
+              "topic": null,
+              "depth": 2,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    // ... (총 9개 세트 반복)
+  ]
+}
+
+```
+
+## 9.3. 에러 코드 (Error Codes)
+
+공통적으로 발생할 수 있는 에러 상황입니다.
+
+| Status | Code | Description | 해결 방법 |
+| --- | --- | --- | --- |
+| `400` | `BAD_REQUEST` | `업로드 파일이 비어있습니다.` | 파일이 정상적으로 선택되었는지 확인 |
+| `400` | `BAD_REQUEST` | `지원하지 않는 파일 형식입니다.` | PDF, DOCX, TXT 파일인지 확인 |
+| `400` | `BAD_REQUEST` | `파일에서 텍스트를 추출할 수 없습니다.` | 이미지 PDF나 스캔본이 아닌지 확인 |
+| `404` | `NOT_FOUND` | `해당 유저가 없습니다.` | `userId`가 올바른지 확인 |
+| `404` | `NOT_FOUND` | `해당 포트폴리오가 없습니다.` | `portfolioId`가 올바른지 확인 |
+| `500` | `INTERNAL_SERVER_ERROR` | `AI 분석 실패 또는 빈 응답` | AI 서버 상태 확인 (타임아웃 등) |

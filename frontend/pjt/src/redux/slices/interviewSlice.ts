@@ -22,6 +22,8 @@ interface Answer {
   answerText?: string; // 백엔드에서 받은 답변 텍스트
   feedbackText?: string; // 백엔드에서 받은 피드백 텍스트
   videoKey?: string; // 서버에 저장된 영상 키 (Presigned URL)
+  sttScore?: number; // STT 점수
+  videoAnalyses?: any[]; // 영상 분석 결과 리스트
 }
 
 // 분석 결과 타입 정의 (백엔드 API 응답과 매핑)
