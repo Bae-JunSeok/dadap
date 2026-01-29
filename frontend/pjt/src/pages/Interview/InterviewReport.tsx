@@ -131,6 +131,50 @@ const InterviewReport: React.FC = () => {
   const questionCount = displayQuestions.length > 0 ? displayQuestions.length : 1;
   const questionList = Array.from({ length: questionCount }, (_, i) => i + 1);
 
+  const aggregatedScores = useMemo(() => {
+    const turns = displayTurns ?? [];
+    if (!turns.length) return null;
+
+    const videoAnalyses = turns.flatMap((turn: any) => turn?.videoAnalyses ?? []);
+    const sttValues = turns
+      .map((turn: any) => (typeof turn?.sttScore === 'number' ? turn.sttScore : null))
+      .filter((score): score is number => score !== null);
+
+    const average = (numbers: number[]) =>
+      numbers.length ? Math.round(numbers.reduce((sum, value) => sum + value, 0) / numbers.length) : undefined;
+
+    const averageFromVideo = (picker: (entry: any) => number | undefined) => {
+      const values = videoAnalyses
+        .map(picker)
+        .filter((value): value is number => typeof value === 'number');
+      return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : undefined;
+    };
+
+    const eyeContactScore = averageFromVideo(entry => entry?.inputSummary?.eyeContactScore ?? entry?.inputSummary?.eyeContact ?? entry?.score);
+    const poseStabilityScore = averageFromVideo(entry => entry?.inputSummary?.poseStabilityScore);
+    const movementScore = averageFromVideo(entry => entry?.inputSummary?.movementScore);
+    const videoScore = averageFromVideo(entry => entry?.score);
+    const voiceStabilityScore = average(sttValues);
+
+    const availableScores = [eyeContactScore, poseStabilityScore, movementScore, videoScore, voiceStabilityScore].filter(
+      (value): value is number => typeof value === 'number'
+    );
+
+    const overallScore = voiceStabilityScore ?? videoScore;
+
+    return {
+      overallScore,
+      eyeContactScore,
+      poseStabilityScore,
+      movementScore,
+      logicScore: videoScore,
+      expressionScore: movementScore ?? videoScore,
+      voiceStabilityScore,
+      videoAnalysisCount: videoAnalyses.length,
+      voiceAnalysisCount: sttValues.length,
+    };
+  }, [displayTurns]);
+
   // ★ [핵심 수정] 현재 보여줄 데이터 추출
   const currentQuestionItem = displayQuestions[currentQuestion - 1];
   const currentQuestionText = currentQuestionItem 
@@ -144,6 +188,44 @@ const InterviewReport: React.FC = () => {
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
   const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
+
+  const currentTurn = useMemo(() => {
+    if (!displayTurns?.length) return null;
+    return (
+      displayTurns.find((turn: any) => turn.turnIndex === currentQuestion) ||
+      displayTurns[currentQuestion - 1] ||
+      null
+    );
+  }, [displayTurns, currentQuestion]);
+
+  const questionScore = useMemo(() => {
+    if (!currentTurn) return null;
+    const videoAnalysis = currentTurn.videoAnalyses?.[0];
+    const summary = videoAnalysis?.inputSummary;
+    const sttScore = typeof currentTurn?.sttScore === 'number' ? currentTurn.sttScore : undefined;
+    const computeAverage = (values: Array<number | undefined>) => {
+      const filtered = values.filter((value): value is number => typeof value === 'number');
+      return filtered.length ? Math.round(filtered.reduce((sum, value) => sum + value, 0) / filtered.length) : undefined;
+    };
+    const eyeContactScore = summary?.eyeContactScore;
+    const poseStabilityScore = summary?.poseStabilityScore;
+    const movementScore = summary?.movementScore;
+    const logicScore = videoAnalysis?.score ?? computeAverage([eyeContactScore, poseStabilityScore, movementScore]);
+    const expressionScore = movementScore ?? logicScore;
+    const overallScore = sttScore ?? videoAnalysis?.score ?? logicScore;
+    return {
+      overallScore,
+      eyeContactScore,
+      poseStabilityScore,
+      movementScore,
+      logicScore,
+      expressionScore,
+      voiceStabilityScore: sttScore,
+      mainEmotion: summary?.mainEmotion,
+      strengths: currentTurn.feedbackText || videoAnalysis?.feedbackTitle,
+      improvements: videoAnalysis?.coachingMessage,
+    };
+  }, [currentTurn]);
 
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -163,16 +245,56 @@ const InterviewReport: React.FC = () => {
   // Redux의 analysisResult는 초기 Mock 데이터일 가능성이 크므로, 
   // 답변을 하지 않았을 때 점수가 나오는 현상을 방지하기 위해 API 데이터만 사용합니다.
   // 만약 서버 분석이 완료되지 않았다면 0점(defaultResult)이 표시됩니다.
-  const finalAnalysis = apiReport; 
-  const result = finalAnalysis ? {
-    overallScore: finalAnalysis.totalScore ?? finalAnalysis.overallScore ?? 0,
-    eyeContactScore: finalAnalysis.eyeContactScore ?? 0,
-    voiceStabilityScore: finalAnalysis.voiceStabilityScore ?? 0,
-    logicScore: finalAnalysis.logicScore ?? 0,
-    expressionScore: finalAnalysis.expressionScore ?? 0,
-    strengths: finalAnalysis.totalFeedback ?? finalAnalysis.strengths ?? "분석 결과가 없습니다.",
-    improvements: finalAnalysis.improvements ?? "분석 결과가 없습니다."
-  } : defaultResult;
+  const finalAnalysis = apiReport?.data ?? apiReport;
+  const result = {
+    overallScore:
+      questionScore?.overallScore ??
+      finalAnalysis?.totalScore ??
+      finalAnalysis?.overallScore ??
+      aggregatedScores?.overallScore ??
+      defaultResult.overallScore,
+    eyeContactScore:
+      questionScore?.eyeContactScore ??
+      finalAnalysis?.eyeContactScore ??
+      aggregatedScores?.eyeContactScore ??
+      defaultResult.eyeContactScore,
+    voiceStabilityScore:
+      questionScore?.voiceStabilityScore ??
+      finalAnalysis?.voiceStabilityScore ??
+      aggregatedScores?.voiceStabilityScore ??
+      defaultResult.voiceStabilityScore,
+    logicScore:
+      questionScore?.logicScore ??
+      finalAnalysis?.logicScore ??
+      aggregatedScores?.logicScore ??
+      defaultResult.logicScore,
+    expressionScore:
+      questionScore?.expressionScore ??
+      finalAnalysis?.expressionScore ??
+      aggregatedScores?.expressionScore ??
+      aggregatedScores?.movementScore ??
+      defaultResult.expressionScore,
+    strengths:
+      questionScore?.strengths ??
+      finalAnalysis?.totalFeedback ??
+      finalAnalysis?.strengths ??
+      defaultResult.strengths,
+    improvements:
+      questionScore?.improvements ??
+      finalAnalysis?.improvements ??
+      defaultResult.improvements,
+  };
+
+  const detailedScoreItems = useMemo(() => {
+    const mainEmotion = questionScore?.mainEmotion ?? (currentTurn?.videoAnalyses?.[0]?.inputSummary?.mainEmotion);
+    const getNumericValue = (value?: number | null) => (typeof value === 'number' ? value : undefined);
+    return [
+      { label: 'EYE CONTACT', value: getNumericValue(questionScore?.eyeContactScore ?? aggregatedScores?.eyeContactScore ?? result.eyeContactScore ?? 0) },
+      { label: 'POSE STABILITY', value: getNumericValue(questionScore?.poseStabilityScore ?? aggregatedScores?.poseStabilityScore) },
+      { label: 'MOVEMENT', value: getNumericValue(questionScore?.movementScore ?? aggregatedScores?.movementScore) },
+      { label: 'EXPRESSION', meta: mainEmotion ?? 'neutral' },
+    ];
+  }, [aggregatedScores, currentTurn, questionScore, result]);
 
   const handleDownloadPDF = useReactToPrint({
     contentRef: reportRef,
@@ -392,28 +514,49 @@ const InterviewReport: React.FC = () => {
                 <section className="space-y-6 mt-10">
                   <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Detailed Scores</p>
                   <div className="grid grid-cols-2 gap-x-12 gap-y-8 py-4">
-                    {[
-                      { label: 'EYE CONTACT', val: result.eyeContactScore },
-                      { label: 'VOICE STABILITY', val: result.voiceStabilityScore },
-                      { label: 'SENTENCE LOGIC', val: result.logicScore },
-                      { label: 'EXPRESSION', val: result.expressionScore },
-                    ].map((item, idx) => (
-                      <div key={idx} className="space-y-3">
+                    {detailedScoreItems.map((item, idx) => (
+                      <div key={idx} className={item.label === 'EXPRESSION' ? 'space-y-1' : 'space-y-3'}>
                         <div className="flex justify-between items-center px-1">
-                          <p className="text-[11px] font-black text-slate-800 tracking-wider uppercase font-mono">{item.label}</p>
+                          <p className="text-[11px] font-black text-slate-800 tracking-wider uppercase font-mono">
+                            {item.label}
+                          </p>
                           <span className="text-[11px] font-black text-indigo-600 italic font-mono tracking-tighter">
-                            {item.val >= 80 ? 'Excellent' : item.val >= 60 ? 'Good' : 'Needs Work'}
+                            {item.label === 'EXPRESSION'
+                              ? ''
+                              : typeof item.value === 'number'
+                                ? `${item.value}/100`
+                                : '대기중'
+                            }
                           </span>
                         </div>
-                        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                          <div 
-                            className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-1000 ease-out" 
-                            style={{ width: `${item.val}%` }} 
-                          />
-                        </div>
+                        {item.label !== 'EXPRESSION' ? (
+                          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                            <div 
+                              className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-1000 ease-out" 
+                              style={{ width: `${item.value ?? 0}%` }} 
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-base font-black text-indigo-600 italic font-mono tracking-tighter">
+                            {item.meta ?? 'neutral'}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
+                  {aggregatedScores && (
+                    <div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400">
+                      <span>
+                        Video 분석 {aggregatedScores.videoAnalysisCount}건 / 평균 {aggregatedScores.logicScore ?? 0}점
+                      </span>
+                      <span>
+                        STT {aggregatedScores.voiceAnalysisCount}건 / 평균 {aggregatedScores.voiceStabilityScore ?? 0}점
+                      </span>
+                      <span className="text-slate-500 italic tracking-normal lowercase">
+                        (합산 Overall 약 {aggregatedScores.overallScore ?? 0}점)
+                      </span>
+                    </div>
+                  )}
                 </section>
               </div>
             </div>
