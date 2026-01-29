@@ -1,27 +1,26 @@
-// filepath: c:\Users\SSAFY\Desktop\S14P11D203\frontend\pjt\src\pages\Study\StudyDetail.tsx
+// filepath: src/pages/Study/StudyDetail.tsx
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';import ReactMarkdown from 'react-markdown';
+import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
-// ★ [수정됨] StudyPost 앞에 'type'을 붙여야 에러가 사라집니다!
 import { useSelector, useDispatch } from 'react-redux';
 import { selectAllPosts, selectCurrentCategory, type StudyPost, setPosts, toggleLike } from '../../redux/slices/studySlice';
 import { interviewService } from '../../api/interviewService';
 import { mockDetail } from './studyMock';
 import { incrementViewCount } from './viewUtils';
 
-
 const StudyDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const locationState = location.state as { title?: string; category?: string } | undefined;
+  // 받아오는 state에 page가 포함되어 있습니다.
+  const locationState = location.state as { title?: string; category?: string; page?: number } | undefined;
   
   const dispatch = useDispatch();
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
@@ -32,32 +31,34 @@ const StudyDetail: React.FC = () => {
 
   // 목록으로 돌아가기 핸들러
   const handleBackToList = () => {
-    // 1. location state에 카테고리가 있다면 그것을 우선 사용 (메인에서 들어온 경우)
-    // 2. 없다면 Redux의 currentCategory 사용 (목록에서 들어온 경우)
-    // 3. 둘 다 없다면 'all'
+    // 1. 카테고리 설정
     const categoryToUse = locationState?.category || currentCategory || 'all';
     let target = categoryToUse.toLowerCase();
     
-    // URL 매핑 로직 (CategoryBar.tsx와 동일하게)
+    // URL 매핑 로직
     if (categoryToUse === 'DATA STR' || categoryToUse === 'ds') target = 'dsa';
     if (categoryToUse === 'NETWORK' || categoryToUse === 'network') target = 'nw';
     if (categoryToUse === 'backend') target = 'be';
     if (categoryToUse === 'frontend') target = 'fe';
     
-    navigate(`/study/category/${target}`);
+    // [수정 1] 페이지 번호 처리 (중요!)
+    // page가 0일 수 있으므로 '||' 대신 '??'(Nullish coalescing)를 써야 합니다.
+    // 값이 없으면 0페이지(첫 페이지)로 이동
+    const page = locationState?.page ?? 0;
+
+    navigate(`/study/category/${target}?page=${page}`);
   };
 
   const handleToggleLike = () => {
     if (post) dispatch(toggleLike(post.id));
   };
 
-  // StudyDetail.tsx 내부의 useEffect 부분 수정
-
   useEffect(() => {
     const qid = Number(id);
     if (!qid) return;
 
-    const newViews = incrementViewCount(qid);
+    // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
+    const localViews = incrementViewCount(qid);
 
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
@@ -67,34 +68,33 @@ const StudyDetail: React.FC = () => {
           const res = await interviewService.getQuestionDetail(qid);
           const data: any = res;
           
-          // ★ [디버깅용] 개발자 도구(F12) 콘솔에서 실제 들어오는 데이터 구조를 확인하세요.
           console.log("API Response Data:", data); 
 
-          // 업데이트할 Redux posts 배열 생성
           const updatedPosts = [...posts];
           const idx = updatedPosts.findIndex(p => p.id === qid);
           
           const content = data.content || '';
           const modelAnswer = data.modelAnswer || '';
           
-          // ★★ [수정된 부분] 
-          // API 응답에 title이 없으므로, content를 제목으로 사용하도록 변경합니다.
-          // data.title(없음) -> data.content(있음) 순서로 확인
+          // API 응답에 title이 없으면 content를 제목으로 사용
           const fetchedTitle = data.title || data.content; 
           
-          // 받아온 제목이 있으면 그것을 쓰고, 없으면 기존 로직(Redux store나 location state)을 따름
           const title = fetchedTitle || (post ? post.title : (locationState?.title || 'Untitled'));
-          
-          // 카테고리는 API 응답에 없으므로 기존 로직 유지 (필요 시 data.category 추가 확인)
           const category = post?.category || locationState?.category || 'CS';
+
+          // [수정 2] 조회수(Views) 처리 로직
+          // 백엔드 데이터(data.views)가 있으면 우선 사용하고, 없으면 로컬 카운트(localViews) 사용
+          const finalViews = (data.views !== undefined && data.views !== null) 
+                             ? data.views 
+                             : localViews;
 
           const newPost: StudyPost = {
             id: qid,
-            title, // 이제 data.content 값이 여기에 들어갑니다.
+            title,
             category,
             author: post?.author || 'DADAP_Archive',
-            date: post?.date || new Date().toISOString().split('T')[0], // 날짜가 없으면 오늘 날짜
-            views: newViews,
+            date: post?.date || new Date().toISOString().split('T')[0],
+            views: finalViews, // 수정된 조회수 적용
             comments: post?.comments || 0,
             likes: post?.likes || 0,
             isLiked: post?.isLiked || false,
@@ -110,7 +110,7 @@ const StudyDetail: React.FC = () => {
 
           dispatch(setPosts(updatedPosts));
         } catch (e: any) {
-            // ... (기존 에러 처리 로직 동일) ...
+           console.error("Failed to fetch detail", e);
         } finally {
           setLoadingDetail(false);
         }
@@ -118,7 +118,7 @@ const StudyDetail: React.FC = () => {
 
       fetchDetail();
     }
-  }, [id, post, posts, dispatch]); // locationState는 의존성 배열에 없어도 값은 참조 가능하지만, 넣는 것이 정석입니다.
+  }, [id, post, posts, dispatch, locationState]); 
 
   // 아이콘 선택
   const getIcon = (category: string) => {
@@ -127,7 +127,7 @@ const StudyDetail: React.FC = () => {
         case 'BE': case 'OS': return Server;
         case 'NW': case 'NETWORK': return Wind;
         case 'FE': case 'CS': return Code;
-        case 'DATA STR': return Database; // 혹은 다른 적절한 아이콘
+        case 'DATA STR': return Database;
         default: return Code;
     }
   };
@@ -136,12 +136,12 @@ const StudyDetail: React.FC = () => {
 
   // Markdown 커스텀 컴포넌트
   const MarkdownComponents = {
-    h3: ({...props}: any) => <h3 className="text-2xl font-bold text-white mt-12 mb-4 border-b border-zinc-800 pb-3" {...props} />,
-    p: ({...props}: any) => <p className="text-lg text-zinc-300 leading-relaxed my-6" {...props} />,
-    ul: ({...props}: any) => <ul className="list-disc list-inside my-6 pl-4 space-y-3" {...props} />,
-    ol: ({...props}: any) => <ol className="list-decimal list-inside my-6 pl-4 space-y-3" {...props} />,
-    li: ({...props}: any) => <li className="text-lg text-zinc-300 leading-relaxed" {...props} />,
-    blockquote: ({...props}: any) => <blockquote className="border-l-4 border-indigo-500 bg-zinc-800/50 p-4 my-8 text-lg text-zinc-400 italic" {...props} />,
+    h3: ({node, ...props}: any) => <h3 className="text-2xl font-bold text-white mt-12 mb-4 border-b border-zinc-800 pb-3" {...props} />,
+    p: ({node, ...props}: any) => <p className="text-lg text-zinc-300 leading-relaxed my-6" {...props} />,
+    ul: ({node, ...props}: any) => <ul className="list-disc list-inside my-6 pl-4 space-y-3" {...props} />,
+    ol: ({node, ...props}: any) => <ol className="list-decimal list-inside my-6 pl-4 space-y-3" {...props} />,
+    li: ({node, ...props}: any) => <li className="text-lg text-zinc-300 leading-relaxed" {...props} />,
+    blockquote: ({node, ...props}: any) => <blockquote className="border-l-4 border-indigo-500 bg-zinc-800/50 p-4 my-8 text-lg text-zinc-400 italic" {...props} />,
     code({node, inline, className, children, ...props}: any) {
       const match = /language-(\w+)/.exec(className || '')
       return !inline && match ? (
@@ -215,7 +215,6 @@ const StudyDetail: React.FC = () => {
           </h1>
 
           <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
-            {/* 이미지 경로는 public 폴더에 실제 파일이 있어야 보입니다 */}
             <img src="/images/cat_logo.png" alt="Author" className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700" />
             <span className="text-sm font-semibold text-zinc-300">{post.author}</span>
             <span className="text-sm">{post.date}</span>
@@ -225,13 +224,7 @@ const StudyDetail: React.FC = () => {
         <main className="bg-transparent">
             {post.content ? (
               <>
-                {/* 질문 내용 섹션은 삭제했습니다. */}
-                
                 {post.modelAnswer && (
-                  /* 수정 내용:
-                     1. 기존의 'border-t'(윗줄) 클래스를 제거하여 줄을 없앴습니다.
-                     2. 'pt-8'(윗쪽 여백)도 불필요하여 제거했습니다.
-                  */
                   <div className="border-zinc-800">
                     <h2 className="text-xl font-bold text-emerald-400 mb-4">모범 답안</h2>
                     <ReactMarkdown components={MarkdownComponents as any}>
