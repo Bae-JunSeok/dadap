@@ -29,6 +29,20 @@ interface ExpressionData {
   questionId?: number;
 }
 
+interface VoiceOption {
+  name: string;
+  lang: string;
+  type: 'native' | 'google';
+  voice?: SpeechSynthesisVoice;
+}
+
+const VOICE_PRESETS = [
+  { label: '표준', rate: 1.0, pitch: 1.0 },
+  { label: '차분', rate: 0.8, pitch: 0.9 },
+  { label: '신속', rate: 1.4, pitch: 1.0 },
+  { label: '무게', rate: 0.9, pitch: 0.7 },
+];
+
 const PracticeMode: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -46,6 +60,7 @@ const PracticeMode: React.FC = () => {
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioThrottleRef = useRef(0);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   
   // 녹화 관련 Ref
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -67,11 +82,18 @@ const PracticeMode: React.FC = () => {
   const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<VoiceOption | null>(null);
   const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false);
-  const [rate, setRate] = useState(1.0);
-  const [pitch, setPitch] = useState(1.0);
+  const [rate, setRate] = useState(() => {
+    const saved = localStorage.getItem('interview_voice_settings');
+    return saved ? (JSON.parse(saved).rate ?? 1.0) : 1.0;
+  });
+  const [pitch, setPitch] = useState(() => {
+    const saved = localStorage.getItem('interview_voice_settings');
+    return saved ? (JSON.parse(saved).pitch ?? 1.0) : 1.0;
+  });
+  const [isPanelMode, setIsPanelMode] = useState(false);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -193,25 +215,55 @@ const PracticeMode: React.FC = () => {
   useEffect(() => {
     const updateVoices = () => {
       const allVoices = window.speechSynthesis.getVoices();
-      // 한국어 우선 정렬
-      const sortedVoices = [...allVoices].sort((a, b) => {
-        const aKo = a.lang.includes('ko') || a.lang.includes('KR');
-        const bKo = b.lang.includes('ko') || b.lang.includes('KR');
-        if (aKo && !bKo) return -1;
-        if (!aKo && bKo) return 1;
-        return 0;
-      });
-      setVoices(sortedVoices);
+      const krVoices = allVoices.filter(v => v.lang.includes('ko') || v.lang.includes('KR'));
       
-      if (sortedVoices.length > 0 && !selectedVoice) {
-        const defaultVoice = sortedVoices.find(v => v.lang.includes('ko') || v.lang.includes('KR')) || sortedVoices[0];
-        setSelectedVoice(defaultVoice);
-      }
+      const options: VoiceOption[] = krVoices.map(v => ({
+        name: v.name,
+        lang: v.lang,
+        type: 'native',
+        voice: v
+      }));
+
+      // Google Translate (Online) 옵션 추가
+      options.unshift({
+        name: 'Google Translate (Online)',
+        lang: 'ko-KR',
+        type: 'google'
+      });
+
+      setVoiceOptions(options);
     };
 
     updateVoices();
     window.speechSynthesis.onvoiceschanged = updateVoices;
-  }, [selectedVoice]);
+  }, []);
+
+  useEffect(() => {
+    if (voiceOptions.length > 0 && !selectedVoice) {
+      const saved = localStorage.getItem('interview_voice_settings');
+      let savedVoiceName = null;
+      if (saved) {
+        try { savedVoiceName = JSON.parse(saved).voiceName; } catch {}
+      }
+
+      let targetVoice = voiceOptions.find(v => v.name === savedVoiceName);
+      if (!targetVoice) {
+        // 저장된 설정이 없으면 Google Online 우선, 없으면 첫 번째 옵션
+        targetVoice = voiceOptions.find(v => v.type === 'google') || voiceOptions[0];
+      }
+      if (targetVoice) setSelectedVoice(targetVoice);
+    }
+  }, [voiceOptions, selectedVoice]);
+
+  useEffect(() => {
+    if (selectedVoice) {
+      localStorage.setItem('interview_voice_settings', JSON.stringify({
+        voiceName: selectedVoice.name,
+        rate,
+        pitch
+      }));
+    }
+  }, [selectedVoice, rate, pitch]);
 
   useEffect(() => {
     const fetchInitialQuestion = async () => {
@@ -243,26 +295,96 @@ const PracticeMode: React.FC = () => {
   useEffect(() => {
     if (currentQuestion?.text && window.speechSynthesis) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
-      utterance.lang = 'ko-KR';
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+        audioPlayerRef.current = null;
       }
-      utterance.rate = rate;
-      utterance.pitch = pitch;
-      window.speechSynthesis.speak(utterance);
-      return () => window.speechSynthesis.cancel();
+
+      // 다대일 면접 모드일 경우 랜덤 설정 적용
+      let targetVoice = selectedVoice;
+      let targetRate = rate;
+      let targetPitch = pitch;
+
+      if (isPanelMode && voiceOptions.length > 0) {
+        const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
+        const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
+        targetVoice = voiceOptions[randomVoiceIdx];
+        targetRate = VOICE_PRESETS[randomPresetIdx].rate;
+        targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
+      }
+
+      if (targetVoice?.type === 'google') {
+        // Google TTS (Unofficial)
+        // 긴 문장 처리를 위해 문장 단위로 분리 (200자 제한 대응)
+        const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
+        let index = 0;
+
+        const playNext = () => {
+          if (index >= sentences.length) return;
+
+          const sentence = sentences[index].trim();
+          if (!sentence) {
+            index++;
+            playNext();
+            return;
+          }
+
+          // 여전히 200자가 넘는 문장이 있다면 자름 (안전장치)
+          const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
+          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
+          
+          const audio = new Audio(url);
+          audio.playbackRate = targetRate;
+          
+          audio.onended = () => { index++; playNext(); };
+          audio.onerror = () => { index++; playNext(); };
+
+          audio.play().catch(e => console.error("Google TTS Error:", e));
+          audioPlayerRef.current = audio;
+        };
+
+        playNext();
+      } else {
+        // Native Browser TTS
+        const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+        utterance.lang = 'ko-KR';
+        if (targetVoice?.voice) {
+          utterance.voice = targetVoice.voice;
+        }
+        utterance.rate = targetRate;
+        utterance.pitch = targetPitch;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      return () => {
+        window.speechSynthesis.cancel();
+        if (audioPlayerRef.current) {
+          audioPlayerRef.current.pause();
+        }
+      };
     }
-  }, [currentQuestion?.text, selectedVoice, rate, pitch]);
+  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions]);
 
   const handleTestVoice = () => {
     if (!selectedVoice) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance("현재 설정된 목소리입니다. 면접을 시작해볼까요?");
-    utterance.voice = selectedVoice;
-    utterance.rate = rate;
-    utterance.pitch = pitch;
-    window.speechSynthesis.speak(utterance);
+    if (audioPlayerRef.current) audioPlayerRef.current.pause();
+
+    const text = "현재 설정된 목소리입니다. 면접을 시작해볼까요?";
+
+    if (selectedVoice.type === 'google') {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(text)}`;
+      const audio = new Audio(url);
+      audio.playbackRate = rate;
+      audio.play().catch(e => console.error("Google TTS Error:", e));
+      audioPlayerRef.current = audio;
+    } else {
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (selectedVoice.voice) utterance.voice = selectedVoice.voice;
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+      window.speechSynthesis.speak(utterance);
+    }
   };
 
   const toggleMic = () => {
@@ -574,19 +696,54 @@ const PracticeMode: React.FC = () => {
                 </button>
                 
                 {isVoiceDropdownOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-72 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl p-5 z-50 flex flex-col gap-4">
+                  <div className="absolute top-full right-0 mt-2 w-72 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl p-5 z-50 flex flex-col gap-5">
                     <div className="flex flex-col gap-2">
                       <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">면접관 목소리</span>
                       <select 
                         className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
                         value={selectedVoice?.name || ''}
                         onChange={(e) => {
-                          const voice = voices.find(v => v.name === e.target.value);
+                          const voice = voiceOptions.find(v => v.name === e.target.value);
                           if (voice) setSelectedVoice(voice);
                         }}
                       >
-                        {voices.map(v => <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>)}
+                        {voiceOptions.map(v => <option key={v.name} value={v.name}>{v.name} {v.type === 'google' ? '(Online)' : ''}</option>)}
                       </select>
+                    </div>
+
+                    <div className="flex flex-col gap-2 pb-2 border-b border-zinc-800">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">다대일 면접 모드</span>
+                        <button 
+                            onClick={() => setIsPanelMode(!isPanelMode)}
+                            className={`w-10 h-5 rounded-full transition-colors relative ${isPanelMode ? 'bg-blue-500' : 'bg-zinc-700'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-transform ${isPanelMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-zinc-500 leading-tight">매 질문마다 목소리와 톤이 무작위로 변경되어 여러 면접관이 있는 듯한 효과를 줍니다.</p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">스타일 프리셋</span>
+                      <div className="grid grid-cols-4 gap-2">
+                        {VOICE_PRESETS.map((preset) => (
+                          <button
+                            key={preset.label}
+                            onClick={() => {
+                              setRate(preset.rate);
+                              setPitch(preset.pitch);
+                            }}
+                            className={`px-1 py-2 rounded-lg text-[10px] font-bold border transition-all ${
+                              rate === preset.rate && pitch === preset.pitch
+                                ? 'bg-blue-500/20 border-blue-500 text-blue-400'
+                                : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-2">
