@@ -23,5 +23,6 @@ public class QuestionDetailResponse {
     public static class FollowUpQuestionResponse {
         Long questionId;
         String content;
+        String modelAnswer;
     }
 }

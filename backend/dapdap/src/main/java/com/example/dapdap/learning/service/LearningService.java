@@ -58,7 +58,8 @@ public class LearningService {
                 .stream()
                 .map(child -> new QuestionDetailResponse.FollowUpQuestionResponse(
                         child.getId(),
-                        child.getContent()
+                        child.getContent(),
+                        child.getModelAnswer()
                 ))
                 .collect(Collectors.toList());
 
