@@ -9,6 +9,11 @@ import { interviewService } from '../../api/interviewService';
 import axiosInstance from '../../api/axiosInstance';
 import type { RootState } from '../../redux/store';
 import ConfirmModal from '../../components/Common/ConfirmModal';
+import {
+  calculateEyeContactScore,
+  calculateMovementScore,
+  calculatePoseStabilityScore
+} from '../../utils/faceScore';
 
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -26,6 +31,9 @@ interface ExpressionData {
   timestamp: number;
   expressions: faceapi.FaceExpressions;
   score: number;
+  eyeContactScore: number;
+  poseStabilityScore: number;
+  movementScore: number;
   questionId?: number;
 }
 
@@ -61,6 +69,7 @@ const RealMode: React.FC = () => {
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioThrottleRef = useRef(0);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const prevNoseRef = useRef<faceapi.Point | null>(null);
   
   // 녹화 관련 Ref
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -189,12 +198,22 @@ const RealMode: React.FC = () => {
         const detections = await faceapi.detectAllFaces(videoRef.current, new faceapi.TinyFaceDetectorOptions())
           .withFaceLandmarks().withFaceExpressions();
         if (detections.length > 0) {
-          const expressions = detections[0].expressions;
-          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 10) - (expressions.sad * 25) - (expressions.angry * 25);
+          const detection = detections[0];
+          const expressions = detection.expressions;
+          const landmarks = detection.landmarks;
+          const faceBox = detection.detection.box;
+          const score = 50 + (expressions.happy * 50) + (expressions.neutral * 10) - (expressions.sad * 25) - (expressions.angry * 25);
+          const eyeContactScore = calculateEyeContactScore(landmarks, faceBox);
+          const poseStabilityScore = calculatePoseStabilityScore(landmarks, faceBox);
+          const movementResult = calculateMovementScore(landmarks, faceBox, prevNoseRef.current);
+          prevNoseRef.current = movementResult.noseCenter;
           expressionHistoryRef.current.push({
               timestamp: Date.now(),
-              expressions: expressions,
+              expressions,
               score: Math.round(Math.min(100, Math.max(0, score))),
+              eyeContactScore,
+              poseStabilityScore,
+              movementScore: movementResult.score,
           });
         }
       } catch (error) {}
@@ -470,6 +489,15 @@ const RealMode: React.FC = () => {
       ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
       : 0;
     const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
+    const avgEyeContact = totalEntries > 0
+      ? Math.round(entries.reduce((sum, entry) => sum + entry.eyeContactScore, 0) / totalEntries)
+      : normalizedScore;
+    const avgPose = totalEntries > 0
+      ? Math.round(entries.reduce((sum, entry) => sum + entry.poseStabilityScore, 0) / totalEntries)
+      : normalizedScore;
+    const avgMovement = totalEntries > 0
+      ? Math.round(entries.reduce((sum, entry) => sum + entry.movementScore, 0) / totalEntries)
+      : normalizedScore;
     const { mainEmotion, emotionTop3 } = summarizeEmotions(entries);
 
     return {
@@ -477,9 +505,9 @@ const RealMode: React.FC = () => {
       turn_id: turnId,
       summary: {
         duration: safeDuration,
-        eyeContactScore: normalizedScore,
-        poseStabilityScore: normalizedScore,
-        movementScore: normalizedScore,
+        eyeContactScore: avgEyeContact,
+        poseStabilityScore: avgPose,
+        movementScore: avgMovement,
         mainEmotion,
         emotionTop3,
       }
@@ -589,6 +617,7 @@ const RealMode: React.FC = () => {
       setIsProcessing(false);
       setIsTransitioning(false);
       expressionHistoryRef.current = []; // 다음 질문을 위해 표정 데이터 초기화
+      prevNoseRef.current = null;
     }
   };
 
@@ -631,6 +660,7 @@ const RealMode: React.FC = () => {
     audioChunksRef.current = [];
     setAnswerTime(0);
     expressionHistoryRef.current = [];
+    prevNoseRef.current = null;
 
     const videoMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     const audioMime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
