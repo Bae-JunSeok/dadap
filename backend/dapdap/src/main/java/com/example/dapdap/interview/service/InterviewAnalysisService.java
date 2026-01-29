@@ -35,14 +35,14 @@ public class InterviewAnalysisService {
     public AnalyzeTurnResponse analyzeTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("인터뷰를 찾을 수 없습니다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 인터뷰가 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
         // 분석 조건 검증
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
@@ -107,6 +107,7 @@ public class InterviewAnalysisService {
 
                 Question nextQuestion = null;
                 String nextText = selectedQuestionText;
+                List<String> keywords = List.of();
 
                 if (selectedQuestionId != null) {
                     nextQuestion = questionRepository.findById(selectedQuestionId)
@@ -114,6 +115,7 @@ public class InterviewAnalysisService {
                     if (nextText == null || nextText.isBlank()) {
                         throw new IllegalStateException("AI response missing selected question text.");
                     }
+                    keywords = getQuestionKeywords(selectedQuestionId);
                 }
 
                 if (nextText == null || nextText.isBlank()) {
@@ -138,11 +140,13 @@ public class InterviewAnalysisService {
                         nextIndex,
                         saved.getQuestionText(),
                         false,
-                        null
+                        null,
+                        keywords
                 );
             }
         }
 
+        // 면접 종료 여부 확인 (질문 수 기준)
         boolean finished = false;
         boolean lastTurn = reachedTarget || nextTurn == null;
         if (lastTurn) {
@@ -173,10 +177,17 @@ public class InterviewAnalysisService {
     }
 
     private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
-        questionRepository.findByParent_Id(parentId).forEach(child -> {
+        questionRepository.findByParent_IdOrderByIdAsc(parentId).forEach(child -> {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendQuestionChildren(child.getId(), accumulator);
         });
+    }
+
+    private List<String> getQuestionKeywords(Long questionId) {
+        if (questionId == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findKeywordsByQuestionId(questionId);
     }
 
     private List<String> collectQuestionKeyTerms(Question question) {
