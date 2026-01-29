@@ -13,6 +13,6 @@ public class NextQuestionResponse {
     private int turnIndex;
     private String questionText;
     private boolean isFollowUp;
-    private Long parentTurnId; // 硫붿씤 吏덈Ц?대㈃ null
+    private Long parentTurnId; // 부모 턴 ID (없으면 null)
     private List<String> keywords;
 }
