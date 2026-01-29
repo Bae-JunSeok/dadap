@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Loader } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 
 // Redux 연결
@@ -16,6 +16,7 @@ import SaveReportModal from '../../components/Interview/SaveReportModal';
 
 const InterviewReport: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const reportRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -33,6 +34,8 @@ const InterviewReport: React.FC = () => {
 
   // 2. State 설정
   const [apiReport, setApiReport] = useState<any>(null);
+  // 리포트 제목 상태 추가
+  const [title, setTitle] = useState('');
   const [apiTurns, setApiTurns] = useState<any[]>([]);
   const [serverVideoUrls, setServerVideoUrls] = useState<Record<number, string>>({});
   const [isLoadingData, setIsLoadingData] = useState(false);
@@ -43,7 +46,87 @@ const InterviewReport: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   // 제목 PATCH 및 저장 완료 처리 (컴포넌트 함수 상단에서 정의)
-  const handleSaveTitleAndReport = async (title: string) => {
+  // 서버 턴 데이터와 비디오 URL 매핑 함수 (컴포넌트 함수 내 최상단에 위치해야 함)
+  const hydrateServerTurns = async (turns: any[]) => {
+    setApiTurns(turns);
+    setDataSource('server');
+    console.log('[InterviewReport] Loaded server turn data:', turns);
+
+    const videoUrlPromises = turns
+      .filter((turn: any) => turn.videoKey)
+      .map(async (turn: any) => {
+        try {
+          const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
+          return { turnId: turn.turnId, url: presignedUrlRes.url };
+        } catch (e) {
+          console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
+          return null;
+        }
+      });
+    const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+    const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
+      acc[turnId] = url;
+      return acc;
+    }, {} as Record<number, string>);
+    setServerVideoUrls(urlMap);
+  };
+
+  // 리포트 데이터 새로고침 함수 외부로 분리
+  const loadReportData = async () => {
+    if (!interviewId) {
+      setDataSource('local');
+      return;
+    }
+
+    setIsLoadingData(true);
+    let hasServerTurns = false;
+
+    try {
+      const resultRes = await interviewService.getInterviewResult(Number(interviewId));
+      setApiReport(resultRes);
+      // 제목 상태도 갱신 (없으면 인터뷰 목록에서 보조로 찾기)
+      let foundTitle = '';
+      if (resultRes?.title) foundTitle = resultRes.title;
+      else if (resultRes?.data?.title) foundTitle = resultRes.data.title;
+      if (!foundTitle) {
+        try {
+          const interviewList = await interviewService.getInterviews();
+          const found = interviewList?.interviews?.find((i: any) => i.interviewId === Number(interviewId));
+          if (found?.title) foundTitle = found.title;
+        } catch (e) {
+          console.warn('인터뷰 목록에서 제목 보조 조회 실패', e);
+        }
+      }
+      if (foundTitle) setTitle(foundTitle);
+      // title이 없으면 setTitle을 호출하지 않음 (초기화 방지)
+      if (resultRes?.turns?.length) {
+        await hydrateServerTurns(resultRes.turns);
+        hasServerTurns = true;
+      }
+    } catch (resultErr) {
+      console.error('Failed to load interview result:', resultErr);
+    }
+
+    if (!hasServerTurns) {
+      try {
+        const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
+        if (turnsRes?.turns) {
+          await hydrateServerTurns(turnsRes.turns);
+          hasServerTurns = true;
+        }
+      } catch (turnsErr) {
+        console.error("Failed to load turn details:", turnsErr);
+        setDataSource('local');
+      }
+    }
+
+    if (!hasServerTurns) {
+      setDataSource('local');
+    }
+    setIsLoadingData(false);
+  };
+
+  const handleSaveTitleAndReport = async (newTitle: string) => {
     if (!interviewId) {
       alert('면접 세션 ID를 찾을 수 없습니다.');
       return;
@@ -53,11 +136,13 @@ const InterviewReport: React.FC = () => {
       const url = `/api/interviews/${interviewId}/title`;
       console.log('[PATCH 인터뷰 제목] URL:', url);
       console.log('[PATCH 인터뷰 제목] interviewId:', interviewId);
-      console.log('[PATCH 인터뷰 제목] title:', title);
-      const response = await axiosInstance.patch(url, { title });
+      console.log('[PATCH 인터뷰 제목] title:', newTitle);
+      const response = await axiosInstance.patch(url, { title: newTitle });
       console.log('[PATCH 인터뷰 제목] 응답:', response);
+      setTitle(response.data?.data?.title || newTitle); // PATCH 응답의 title을 바로 반영
       alert('제목이 성공적으로 저장되었습니다.');
       setIsSaveModalOpen(false);
+      // loadReportData()는 호출하지 않음 (title이 빈 값으로 덮어써지는 문제 방지)
     } catch (e: any) {
       console.error('제목 저장 실패:', e, e?.response);
       if (e?.response) {
@@ -72,70 +157,8 @@ const InterviewReport: React.FC = () => {
   };
 
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
+  // hydrateServerTurns 함수는 기존대로 유지
   useEffect(() => {
-    const hydrateServerTurns = async (turns: any[]) => {
-      setApiTurns(turns);
-      setDataSource('server');
-      console.log('[InterviewReport] Loaded server turn data:', turns);
-
-      const videoUrlPromises = turns
-        .filter((turn: any) => turn.videoKey)
-        .map(async (turn: any) => {
-          try {
-            const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
-            return { turnId: turn.turnId, url: presignedUrlRes.url };
-          } catch (e) {
-            console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
-            return null;
-          }
-        });
-      const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
-      const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
-        acc[turnId] = url;
-        return acc;
-      }, {} as Record<number, string>);
-      setServerVideoUrls(urlMap);
-    };
-
-    const loadReportData = async () => {
-      if (!interviewId) {
-        setDataSource('local');
-        return;
-      }
-
-      setIsLoadingData(true);
-      let hasServerTurns = false;
-
-      try {
-        const resultRes = await interviewService.getInterviewResult(Number(interviewId));
-        setApiReport(resultRes);
-        if (resultRes?.turns?.length) {
-          await hydrateServerTurns(resultRes.turns);
-          hasServerTurns = true;
-        }
-      } catch (resultErr) {
-        console.error('Failed to load interview result:', resultErr);
-      }
-
-      if (!hasServerTurns) {
-        try {
-          const turnsRes = await interviewService.getInterviewTurns(Number(interviewId));
-          if (turnsRes?.turns) {
-            await hydrateServerTurns(turnsRes.turns);
-            hasServerTurns = true;
-          }
-        } catch (turnsErr) {
-          console.error("Failed to load turn details:", turnsErr);
-          setDataSource('local');
-        }
-      }
-
-      if (!hasServerTurns) {
-        setDataSource('local');
-      }
-      setIsLoadingData(false);
-    };
-
     loadReportData();
   }, [interviewId, runMode]);
 
@@ -389,7 +412,13 @@ const InterviewReport: React.FC = () => {
         <div className="max-w-4xl mx-auto my-8 px-4 flex justify-between items-center print:hidden w-full">
           <div className="flex items-center gap-6">
             <button 
-              onClick={() => navigate('/mypage/ai-interview-log')} 
+              onClick={() => {
+                if (location.state && location.state.fromLog) {
+                  navigate('/mypage/ai-interview-log');
+                } else {
+                  navigate(-1);
+                }
+              }}
               className="flex items-center gap-2 text-zinc-500 hover:text-white font-bold transition-all group"
             >
               <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 뒤로가기
@@ -435,7 +464,7 @@ const InterviewReport: React.FC = () => {
         >
           <div className="flex flex-col md:flex-row justify-between items-start border-b-4 border-slate-900 pb-10 mb-12 gap-6">
             <div>
-              <h1 className="text-5xl font-black tracking-tighter mb-2 italic text-slate-900 uppercase">Interview Report</h1>
+              <h1 className="text-5xl font-black tracking-tighter mb-2 italic text-slate-900 uppercase">{title || 'Interview Report'}</h1>
               <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-xs font-mono">AI Performance Analysis & Feedback</p>
             </div>
 
