@@ -191,7 +191,7 @@ const PracticeMode: React.FC = () => {
           .withFaceLandmarks().withFaceExpressions();
         if (detections.length > 0) {
           const expressions = detections[0].expressions;
-          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 30) - (expressions.sad * 20) - (expressions.angry * 20);
+          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 10) - (expressions.sad * 25) - (expressions.angry * 25);
           expressionHistoryRef.current.push({
               timestamp: Date.now(),
               expressions: expressions,
@@ -423,6 +423,46 @@ const PracticeMode: React.FC = () => {
     return result;
   };
 
+  const summarizeEmotions = (entries: ExpressionData[]) => {
+    if (entries.length === 0) {
+      return {
+        mainEmotion: 'neutral',
+        emotionTop3: ensureTopThreeEmotions([]),
+      };
+    }
+
+    const totalEntries = Math.max(1, entries.length);
+    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
+      const sorted = Object.entries(entry.expressions).sort((a, b) => b[1] - a[1]);
+      const [topEmotion, topScore] = sorted[0];
+      const neutralScore = entry.expressions.neutral || 0;
+      const dominant = topEmotion === 'neutral' || topScore - neutralScore < 0.1
+        ? 'neutral'
+        : topEmotion;
+      acc[dominant] = (acc[dominant] || 0) + 1;
+      return acc;
+    }, {});
+
+    const sortedEmotions = Object.entries(emotionCounts)
+      .map(([emotion, count]) => ({
+        emotion,
+        count,
+        percent: Math.round((count / totalEntries) * 100),
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    const prioritized = [
+      ...sortedEmotions.filter(item => item.emotion !== 'neutral'),
+      ...sortedEmotions.filter(item => item.emotion === 'neutral'),
+    ];
+
+    const strongEmotion = prioritized.find(item => item.percent >= 15);
+    const mainEmotion = strongEmotion?.emotion || prioritized[0]?.emotion || 'neutral';
+    const emotionTop3 = ensureTopThreeEmotions(prioritized.slice(0, 3));
+
+    return { mainEmotion, emotionTop3 };
+  };
+
   const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number, duration: number) => {
     const entries = [...expressionHistoryRef.current];
     const totalEntries = entries.length;
@@ -431,20 +471,7 @@ const PracticeMode: React.FC = () => {
       ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
       : 0;
     const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
-    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
-      const dominantEmotion = Object.entries(entry.expressions).reduce(
-        (prev, curr) => (curr[1] > prev[1] ? curr : prev),
-        ['neutral', 0]
-      )[0];
-      acc[dominantEmotion] = (acc[dominantEmotion] || 0) + 1;
-      return acc;
-    }, {});
-    const sortedEmotions = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1]);
-    const emotionTop3 = ensureTopThreeEmotions(sortedEmotions.slice(0, 3).map(([emotion, count]) => ({
-      emotion,
-      percent: Math.round((count / Math.max(1, totalEntries)) * 100)
-    })));
-    const mainEmotion = sortedEmotions[0]?.[0] || 'neutral';
+    const { mainEmotion, emotionTop3 } = summarizeEmotions(entries);
 
     return {
       interview_id: interviewIdValue,
@@ -453,7 +480,7 @@ const PracticeMode: React.FC = () => {
         duration: safeDuration,
         eyeContactScore: normalizedScore,
         poseStabilityScore: normalizedScore,
-        movementScore: Math.max(0, 100 - normalizedScore),
+        movementScore: normalizedScore,
         mainEmotion,
         emotionTop3,
       }
