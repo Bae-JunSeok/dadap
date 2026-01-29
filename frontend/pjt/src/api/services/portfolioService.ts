@@ -21,10 +21,11 @@ export interface PortfolioQuestionsResponse {
 }
 
 export const portfolioService = {
-  uploadPortfolio: async (file: File, userId: string, title?: string): Promise<PortfolioUploadResponse> => {
+  uploadPortfolio: async (file: File, userId: string, type: 'RESUME' | 'PORTFOLIO', title?: string): Promise<PortfolioUploadResponse> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('userId', userId);
+    formData.append('type', type);
     if (title) {
       formData.append('title', title);
     }

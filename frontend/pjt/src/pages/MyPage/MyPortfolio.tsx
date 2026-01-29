@@ -1,64 +1,45 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FilePlus, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { mypageService, type PortfolioFile } from '../../api/services/mypageService';
 import FileItem from '../../components/MyPage/FileItem';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
+import ModalFrame from '../../components/starter-modals/ModalFrame';
+import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
 
 const MyPortfolio: React.FC = () => {
-  const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<PortfolioFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<'RESUME' | 'PORTFOLIO'>('RESUME');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [uploadType, setUploadType] = useState<'RESUME' | 'PORTFOLIO'>('RESUME');
 
-  useEffect(() => {
-    const fetchFiles = async () => {
-      try {
-        const response = await mypageService.getPortfolioFiles();
-        if (response.status === 200 && response.data) {
-          setFiles(response.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch portfolio files:", error);
-      } finally {
-        setIsLoading(false);
+  const fetchFiles = async () => {
+    try {
+      setIsLoading(true);
+      const response = await mypageService.getPortfolioFiles();
+      if (response.status === 200 && response.data) {
+        setFiles(response.data);
       }
-    };
+    } catch (error) {
+      console.error("Failed to fetch portfolio files:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchFiles();
   }, []);
 
   const handleUploadClick = (type: 'RESUME' | 'PORTFOLIO') => {
     setUploadType(type);
-    fileInputRef.current?.click();
+    setIsUploadModalOpen(true);
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (!selectedFile) return;
-
-    if (selectedFile.type !== 'application/pdf') {
-      alert("Please upload PDF files only.");
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const response = await mypageService.uploadPortfolioFile(selectedFile, uploadType);
-      if (response.status === 200 && response.data) {
-        setFiles(prev => [response.data as PortfolioFile, ...prev]);
-      }
-    } catch (error) {
-      console.error("Upload failed:", error);
-      alert("Failed to upload file.");
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
+  const handleUploadConfirm = () => {
+    setIsUploadModalOpen(false);
+    fetchFiles(); // Refresh list after successful upload
   };
 
   const handleDelete = (id: number) => {
@@ -89,31 +70,18 @@ const MyPortfolio: React.FC = () => {
         description="Manage your resumes and portfolios in one place."
       >
         <div className="flex gap-3">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
-            className="hidden" 
-            accept=".pdf"
-          />
           <button 
             onClick={() => handleUploadClick('RESUME')}
-            disabled={isUploading}
-            className="group flex items-center gap-2 bg-white/5 text-white border border-white/10 px-5 py-3 rounded-2xl font-bold hover:bg-blue-500 hover:border-blue-500 transition-all disabled:opacity-50"
+            className="group flex items-center gap-2 bg-white/5 text-white border border-white/10 px-5 py-3 rounded-2xl font-bold hover:bg-blue-500 hover:border-blue-500 transition-all"
           >
             <FilePlus size={18} />
             <span className="text-sm text-nowrap">Add Resume</span>
           </button>
           <button 
             onClick={() => handleUploadClick('PORTFOLIO')}
-            disabled={isUploading}
-            className="group flex items-center gap-2 bg-white text-black px-5 py-3 rounded-2xl font-bold hover:bg-purple-500 hover:text-white transition-all disabled:opacity-50"
+            className="group flex items-center gap-2 bg-white text-black px-5 py-3 rounded-2xl font-bold hover:bg-purple-500 hover:text-white transition-all"
           >
-            {isUploading ? (
-              <Loader2 className="animate-spin" size={18} />
-            ) : (
-              <Upload size={18} />
-            )}
+            <Upload size={18} />
             <span className="text-sm text-nowrap">Add Portfolio</span>
           </button>
         </div>
@@ -177,6 +145,18 @@ const MyPortfolio: React.FC = () => {
               )}
           </div>
         </motion.div>
+
+        {/* Upload Modal */}
+        <ModalFrame isOpen={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)}>
+          <div className="w-full max-w-xl mx-auto py-4">
+            <Step2UploadForm 
+              type={uploadType === 'RESUME' ? '자기소개서' : '포트폴리오'} 
+              uploadType={uploadType}
+              onBack={() => setIsUploadModalOpen(false)} 
+              onConfirm={handleUploadConfirm} 
+            />
+          </div>
+        </ModalFrame>
     </motion.div>
   );
 };
