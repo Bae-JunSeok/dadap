@@ -163,59 +163,79 @@
 // );
 
 // export default AiInterviewLog;
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
 import { 
-  Trophy, BarChart2, FileText 
+  Trophy, BarChart2, FileText, Loader2,
+  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import AiLogItem, { type AiLog } from '../../components/MyPage/AiLogItem';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
+import { interviewService } from '../../api/interviewService';
+import { setInterviewId } from '../../redux/slices/interviewSlice';
 
-// 더미 데이터
-const INITIAL_MOCK_LOGS: AiLog[] = [
-  {
-    id: 1,
-    title: "프론트엔드 주니어 직무 면접",
-    date: "2024.01.20",
-    time: "14:30",
-    duration: "45분",
-    score: 85,
-    grade: "A",
-    status: "COMPLETE",
-    feedback: "기술적 깊이는 좋으나, 답변 구조화가 필요함."
-  },
-  {
-    id: 2,
-    title: "공통 인성 면접 (모의)",
-    date: "2024.01.15",
-    time: "10:00",
-    duration: "30분",
-    score: 92,
-    grade: "S",
-    status: "COMPLETE",
-    feedback: "자신감 있는 태도가 인상적임. 경험 정리가 잘 되어 있음."
-  },
-  {
-    id: 3,
-    title: "React 심화 기술 면접",
-    date: "2023.12.28",
-    time: "16:00",
-    duration: "50분",
-    score: 78,
-    grade: "B",
-    status: "REVIEW",
-    feedback: "최적화 관련 질문에서 답변이 다소 부족했음."
-  }
-];
+const PAGE_SIZE = 5;
 
 const AiInterviewLog: React.FC = () => {
   const navigate = useNavigate();
-  const [logs, setLogs] = useState<AiLog[]>(INITIAL_MOCK_LOGS);
+  const dispatch = useDispatch();
+  const [logs, setLogs] = useState<AiLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    const fetchLogs = async () => {
+      try {
+        const response = await interviewService.getInterviews();
+        const mappedLogs: AiLog[] = response.interviews
+          .filter(item => item.interviewType === 'PORTFOLIO')
+          .map(item => {
+            const start = new Date(item.startedAt);
+            const end = item.finishedAt ? new Date(item.finishedAt) : null;
+            const durationMin = end ? Math.floor((end.getTime() - start.getTime()) / 60000) : 0;
+
+            return {
+              id: item.interviewId,
+              title: `포트폴리오 기반 AI 면접`,
+              date: start.toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, ''),
+              time: start.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }),
+              duration: durationMin > 0 ? `${durationMin}분` : '-',
+              score: 0, // API doesn't provide score in list yet
+              grade: '-',
+              status: item.status === 'FINISHED' ? 'COMPLETE' : item.status,
+              feedback: "리포트를 통해 상세 결과를 확인하세요."
+            };
+          });
+        // Sort by date descending
+        mappedLogs.sort((a, b) => {
+          const dateA = new Date(a.date.replace(/\./g, '-') + ' ' + a.time).getTime();
+          const dateB = new Date(b.date.replace(/\./g, '-') + ' ' + b.time).getTime();
+          return dateB - dateA;
+        });
+        setLogs(mappedLogs);
+      } catch (error) {
+        console.error("Failed to fetch AI logs:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchLogs();
+  }, []);
+
+  const totalPages = Math.ceil(logs.length / PAGE_SIZE);
+  
+  const currentLogs = useMemo(() => {
+    const start = page * PAGE_SIZE;
+    return logs.slice(start, start + PAGE_SIZE);
+  }, [logs, page]);
 
   const handleDelete = (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm("정말 이 기록을 삭제하시겠습니까?")) {
+      // API call to delete if available, for now just filter
       setLogs(prev => prev.filter(log => log.id !== id));
     }
   };
@@ -246,27 +266,90 @@ const AiInterviewLog: React.FC = () => {
         backLabel="Dashboard"
       >
         <div className="flex gap-4">
-          <StatsCard label="TOTAL" value="12" icon={<FileText size={14} />} />
-          <StatsCard label="AVG SCORE" value="82" icon={<BarChart2 size={14} />} />
-          <StatsCard label="BEST" value="S" highlight icon={<Trophy size={14} />} />
+          <StatsCard label="TOTAL" value={logs.length.toString()} icon={<FileText size={14} />} />
+          <StatsCard label="AVG SCORE" value="-" icon={<BarChart2 size={14} />} />
+          <StatsCard label="BEST" value="-" highlight icon={<Trophy size={14} />} />
         </div>
       </MyPageHeader>
 
       {/* Log List Section */}
       <div className="flex flex-col gap-6">
-        {logs.map((log) => (
-          <AiLogItem 
-            key={log.id} 
-            log={log} 
-            onClick={() => navigate(`/interview/report`)} 
-            onDelete={handleDelete}
-          />
-        ))}
-        {logs.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 border border-white/5 rounded-3xl bg-white/[0.01] backdrop-blur-md">
-             <FileText size={48} className="text-zinc-800 mb-4" />
-             <p className="text-zinc-500 font-medium tracking-wide">저장된 면접 기록이 없습니다.</p>
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 size={40} className="text-indigo-500 animate-spin mb-4" />
+            <p className="text-zinc-500 font-medium animate-pulse">면접 기록을 불러오는 중...</p>
           </div>
+        ) : (
+          <>
+            {currentLogs.map((log) => (
+              <AiLogItem 
+                key={log.id} 
+                log={log} 
+                onClick={(id) => {
+                  dispatch(setInterviewId(id));
+                  navigate(`/interview/report`);
+                }} 
+                onDelete={handleDelete}
+              />
+            ))}
+            {logs.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-20 border border-white/5 rounded-3xl bg-white/[0.01] backdrop-blur-md">
+                 <FileText size={48} className="text-zinc-800 mb-4" />
+                 <p className="text-zinc-500 font-medium tracking-wide">저장된 면접 기록이 없습니다.</p>
+              </div>
+            )}
+            
+            {/* Pagination Footer */}
+            {totalPages > 1 && (
+              <footer className="flex justify-center items-center gap-2 mt-12 pb-8">
+                <button
+                  onClick={() => setPage(0)}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all disabled:opacity-30"
+                  disabled={page <= 0}
+                >
+                  <ChevronsLeft size={18} />
+                </button>
+                <button
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all disabled:opacity-30"
+                  disabled={page <= 0}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                
+                <div className="flex items-center gap-1.5 px-2">
+                  {Array.from({ length: totalPages }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setPage(idx)}
+                      className={`w-10 h-10 rounded-xl font-bold text-sm transition-all ${
+                        idx === page
+                          ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 border border-indigo-500'
+                          : 'bg-white/[0.02] border border-white/10 text-zinc-500 hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all disabled:opacity-30"
+                  disabled={page >= totalPages - 1}
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <button
+                  onClick={() => setPage(totalPages - 1)}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all disabled:opacity-30"
+                  disabled={page >= totalPages - 1}
+                >
+                  <ChevronsRight size={18} />
+                </button>
+              </footer>
+            )}
+          </>
         )}
       </div>
     </motion.div>
