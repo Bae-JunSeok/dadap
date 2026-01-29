@@ -510,7 +510,7 @@ const RealMode: React.FC = () => {
               <Menu className="w-6 h-6 text-zinc-400" />
               <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
-                  Question {currentIndex + 1} / {questions.length}
+                  Question {currentIndex + 1} / 5
               </div>
           </div>
           <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
@@ -572,7 +572,6 @@ const RealMode: React.FC = () => {
                   </div>
                   
                   <div className="space-y-4">
-                      <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>
                       <div className="flex flex-wrap gap-2">
                           {currentQuestion?.keywords.map((k, i) => (
                               <span key={i} className="px-3 py-1.5 bg-zinc-800 text-zinc-300 text-sm rounded-lg border border-zinc-700"># {k}</span>
