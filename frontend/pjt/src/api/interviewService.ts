@@ -13,6 +13,7 @@ import type {
   InterviewResultResponse,
   QuestionListResponse,
   QuestionDetailResponse,
+  InterviewListResponse,
 } from './interview';
 
 /**
@@ -98,6 +99,12 @@ export const interviewService = {
       `/api/interviews/${interviewId}/report/generate`,
       payload,
     );
+    return response.data;
+  },
+
+  // 4.1 Get Interview List
+  getInterviews: async (): Promise<InterviewListResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<InterviewListResponse>>('/api/interviews');
     return response.data;
   },
 
