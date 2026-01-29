@@ -1175,6 +1175,26 @@ Response
 - Auth: None
 - Description: 질문 목록 페이지 조회
 
+Response (GlobalApiResponse 래핑 없음)
+```json
+{
+  "items": [
+    {
+      "questionId": 100,
+      "title": "스프링에서 DI가 무엇인가요?",
+      "difficulty": 2,
+      "parentId": null,
+      "categoryId": 1,
+      "categoryName": "Backend"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
 ---
 
 ### 9.2 질문 상세 조회
@@ -1182,6 +1202,24 @@ Response
 - URL: `/learning/questions/{questionId}`
 - Auth: None
 - Description: 질문 상세 조회
+
+Response (GlobalApiResponse 래핑 없음)
+```json
+{
+  "questionId": 100,
+  "difficulty": 2,
+  "parentId": null,
+  "content": "스프링에서 DI가 무엇인가요?",
+  "modelAnswer": "의존성을 외부에서 주입하는 패턴입니다.",
+  "followUpQuestions": [
+    {
+      "questionId": 101,
+      "content": "필드 주입과 생성자 주입의 차이를 설명해주세요.",
+      "modelAnswer": "테스트 용이성과 불변성 측면에서 생성자 주입이 권장됩니다."
+    }
+  ]
+}
+```
 
 ---
 
