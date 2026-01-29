@@ -23,22 +23,16 @@ public class PortfolioController {
 
     /**
      * 1. [POST] 포트폴리오 업로드 및 AI 분석 요청
-     * - URL: /api/v1/portfolios
-     * - Method: POST
-     * - Content-Type: multipart/form-data
-     * - Body: file (Binary), userId (String), type (String: "PORTFOLIO" or "RESUME")
+     * - Body: file, userId, type ("PORTFOLIO" or "RESUME")
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> uploadAndAnalyze(
             @RequestPart(value = "file") MultipartFile file,
             @RequestPart(value = "userId") String userIdStr,
-            @RequestPart(value = "type") String typeStr // [New] 문서 타입 받기
+            @RequestPart(value = "type") String typeStr
     ) {
-        // FormData로 넘어오는 userId는 String이므로 Long으로 변환
         Long userId = Long.parseLong(userIdStr);
 
-        // 문자열을 Enum으로 변환 (대소문자 무시 처리를 위해 toUpperCase 권장)
-        // 예: "portfolio" -> PORTFOLIO
         PortfolioType type;
         try {
             type = PortfolioType.valueOf(typeStr.toUpperCase());
@@ -46,7 +40,6 @@ public class PortfolioController {
             throw new IllegalArgumentException("유효하지 않은 문서 타입입니다. (PORTFOLIO 또는 RESUME)");
         }
 
-        // 서비스 호출 (업로드 -> S3 저장 -> AI 분석 -> DB 저장)
         Long portfolioId = portfolioService.uploadAndAnalyze(file, userId, type);
 
         Map<String, Object> response = new HashMap<>();
@@ -58,17 +51,13 @@ public class PortfolioController {
 
     /**
      * 2. [GET] 내 포트폴리오 목록 조회
-     * - URL: /api/v1/portfolios?userId=1 (전체)
-     * - URL: /api/v1/portfolios?userId=1&type=RESUME (필터링)
-     * - Method: GET
      * - Params: userId (필수), type (선택)
      */
     @GetMapping
     public ResponseEntity<Map<String, Object>> getMyPortfolios(
             @RequestParam Long userId,
-            @RequestParam(required = false) String type // [New] 선택적 파라미터 (없으면 null)
+            @RequestParam(required = false) String type
     ) {
-        // 서비스 호출 (type이 null이면 전체 조회, 있으면 필터링 조회)
         List<PortfolioResponse> portfolios = portfolioService.getMyPortfolios(userId, type);
 
         Map<String, Object> response = new HashMap<>();
@@ -80,9 +69,6 @@ public class PortfolioController {
 
     /**
      * 3. [GET] 포트폴리오 질문 목록 상세 조회
-     * - URL: /api/v1/portfolios/{portfolioId}/questions
-     * - Method: GET
-     * - PathVariable: portfolioId (URL 경로에 포함)
      */
     @GetMapping("/{portfolioId}/questions")
     public ResponseEntity<Map<String, Object>> getPortfolioQuestions(@PathVariable Long portfolioId) {
@@ -90,8 +76,26 @@ public class PortfolioController {
 
         Map<String, Object> response = new HashMap<>();
         response.put("portfolioId", portfolioId);
-        response.put("count", questions.size()); // 메인 질문 개수
+        response.put("count", questions.size());
         response.put("questions", questions);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 4. [DELETE] 포트폴리오 삭제 (Soft Delete)
+     * - Params: userId (본인 확인용, 실제로는 토큰 사용 권장)
+     */
+    @DeleteMapping("/{portfolioId}")
+    public ResponseEntity<Map<String, Object>> deletePortfolio(
+            @PathVariable Long portfolioId,
+            @RequestParam Long userId
+    ) {
+        portfolioService.deletePortfolio(portfolioId, userId);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "포트폴리오가 성공적으로 삭제되었습니다.");
+        response.put("portfolioId", portfolioId);
 
         return ResponseEntity.ok(response);
     }
