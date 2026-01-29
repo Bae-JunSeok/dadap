@@ -25,7 +25,12 @@ const CsInterviewLog: React.FC = () => {
       try {
         const response = await interviewService.getInterviews();
         const mappedLogs: CsLog[] = response.interviews
-          .filter(item => item.interviewType === 'CS' && item.title)
+          .filter(item =>
+            item.interviewType === 'CS' &&
+            item.status === 'FINISHED' &&
+            item.startedAt &&
+            new Date(item.startedAt).getFullYear() > 1971 // 1970, 1971년 데이터 제외
+          )
           .map(item => {
             const start = new Date(item.startedAt);
             const end = item.finishedAt ? new Date(item.finishedAt) : null;
@@ -40,7 +45,7 @@ const CsInterviewLog: React.FC = () => {
               duration: durationMin > 0 ? `${durationMin}분` : '-',
               score: 0,
               grade: '-',
-              status: item.status === 'FINISHED' ? 'COMPLETE' : item.status,
+              status: 'COMPLETE',
               feedback: "리포트를 통해 상세 결과를 확인하세요."
             };
           });
@@ -68,10 +73,16 @@ const CsInterviewLog: React.FC = () => {
     return logs.slice(start, start + PAGE_SIZE);
   }, [logs, page]);
 
-  const handleDelete = (id: number, e: React.MouseEvent) => {
+  const handleDelete = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm("정말 이 기록을 삭제하시겠습니까?")) {
-      setLogs(prev => prev.filter(log => log.id !== id));
+      try {
+        await interviewService.deleteInterview(id);
+        setLogs(prev => prev.filter(log => log.id !== id));
+        alert("면접이 삭제되었습니다.");
+      } catch (error) {
+        alert("삭제 중 오류가 발생했습니다. 다시 시도해주세요.");
+      }
     }
   };
 
