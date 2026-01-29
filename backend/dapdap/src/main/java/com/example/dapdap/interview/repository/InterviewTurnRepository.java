@@ -1,10 +1,12 @@
 package com.example.dapdap.interview.repository;
 
+import com.example.dapdap.interview.dto.response.RawAverageRow;
 import com.example.dapdap.interview.entity.InterviewTurn;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,5 +38,30 @@ public interface InterviewTurnRepository extends JpaRepository<InterviewTurn, Lo
           and t.portfolioQuestion is not null
     """)
     List<Long> findUsedPortfolioQuestionIds(@Param("interviewId") Long interviewId);
+
+    @Query("""
+    SELECT new com.example.dapdap.interview.dto.response.RawAverageRow(
+        i.id,
+        i.finishedAt,
+        c.id,
+        COALESCE(c.name, 'PORTFOLIO'),
+        AVG(COALESCE(t.sttScore, 0)),
+        COUNT(t.id)
+    )
+    FROM InterviewTurn t
+    JOIN t.interview i
+    LEFT JOIN i.category c
+    WHERE i.user.id = :userId
+      AND i.status = com.example.dapdap.interview.entity.InterviewStatus.FINISHED
+      AND i.finishedAt BETWEEN :from AND :to
+    GROUP BY i.id, i.finishedAt, c.id, c.name
+    ORDER BY i.finishedAt DESC, c.name ASC
+""")
+    List<RawAverageRow> findDailyCategorySessionAverages(
+            @Param("userId") long userId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
+
 
 }
