@@ -1,5 +1,5 @@
 import json
-from openai import OpenAI
+from openai import AsyncOpenAI
 from app.core.config import settings
 from app.core.prompts import VISION_SYSTEM_PROMPT, VISION_USER_PROMPT_TEMPLATE
 
@@ -9,9 +9,9 @@ class VisionService:
         client_kwargs = {"api_key": settings.OPENAI_API_KEY}
         if settings.OPENAI_API_BASE:
             client_kwargs["base_url"] = settings.OPENAI_API_BASE
-        self.client = OpenAI(**client_kwargs)
+        self.client = AsyncOpenAI(**client_kwargs)
 
-    def generate_feedback(self, summary):
+    async def generate_feedback(self, summary):
         """
         프론트엔드에서 계산된 점수 데이터(summary)를 받아
         app/core/prompts.py에 정의된 템플릿을 사용하여 피드백을 생성합니다.
@@ -34,7 +34,7 @@ class VisionService:
 
         try:
             # 3. OpenAI API 호출
-            response = self.client.chat.completions.create(
+            response = await self.client.chat.completions.create(
                 model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": VISION_SYSTEM_PROMPT},
