@@ -387,6 +387,40 @@ Request Body (JSON)
 - Auth: Required
 - Description: 면접 세션 생성
 
+Request Body (JSON)
+```json
+{
+  "interviewType": "CS",
+  "runMode": "PRACTICE",
+  "categoryId": 1,
+  "portfolioId": null,
+  "targetQuestionCount": 5,
+  "optionJson": "{\"timeLimitSec\":120}"
+}
+```
+
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| interviewType | String | O | `CS` 또는 `PORTFOLIO` |
+| runMode | String | O | `PRACTICE` 또는 `REAL` |
+| categoryId | Long | 조건부 | CS 면접이면 필수 |
+| portfolioId | Long | 조건부 | PORTFOLIO 면접이면 선택(또는 필수 정책) |
+| targetQuestionCount | Integer | O | 총 질문 수(꼬리질문 포함) |
+| optionJson | String | X | 선택 옵션 JSON 문자열 |
+
+Response
+```json
+{
+  "status": 201,
+  "message": "면접이 생성되었습니다.",
+  "data": {
+    "interviewId": 10
+  }
+}
+```
+
 ---
 
 ### 3.2 다음 질문 요청
@@ -395,53 +429,260 @@ Request Body (JSON)
 - Auth: Required
 - Description: 다음 메인 질문 요청
 
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviewId": 10,
+    "turnId": 101,
+    "turnIndex": 1,
+    "questionText": "자기소개를 해주세요.",
+    "followUp": false,
+    "parentTurnId": null,
+    "keywords": ["자기소개", "경험"]
+  }
+}
+```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| interviewId | Long | X | 면접 ID |
+| turnId | Long | X | 턴 ID |
+| turnIndex | int | X | 턴 순서 |
+| questionText | String | X | 질문 텍스트 |
+| followUp | boolean | X | 꼬리질문 여부 |
+| parentTurnId | Long | O | 꼬리질문인 경우 부모 턴 ID |
+| keywords | List<String> | X | 키워드 목록 |
+
 ---
 
-### 3.3 답변 음성 업로드
+### 3.3 인터뷰 제목 수정
+- Method: `PATCH`
+- URL: `/api/interviews/{interviewId}/title`
+- Auth: Required
+- Description: 인터뷰 제목 변경
+
+Request Body (JSON)
+```json
+{
+  "title": "2026-01-29 모의면접"
+}
+```
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviewId": 10,
+    "title": "2026-01-29 모의면접"
+  }
+}
+```
+
+---
+
+### 3.4 답변 음성 업로드
 - Method: `POST`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/upload-audio`
 - Auth: Required
 - Description: 음성 파일 업로드
 
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| audioFile | File | O | WAV/MP3 등 음성 파일 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "오디오 업로드가 완료되었습니다.",
+  "data": {
+    "interviewId": 10,
+    "turnId": 101,
+    "turnIndex": 1,
+    "mediaType": "AUDIO",
+    "key": "interviews/10/turns/101/audio.wav",
+    "size": 524288,
+    "contentType": "audio/wav"
+  }
+}
+```
+
 ---
 
-### 3.4 답변 영상 업로드
+### 3.5 답변 영상 업로드
 - Method: `POST`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/upload-video`
 - Auth: Required
 - Description: 영상 파일 업로드
 
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| videoFile | File | O | MP4 등 영상 파일 |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "비디오 업로드가 완료되었습니다.",
+  "data": {
+    "interviewId": 10,
+    "turnId": 101,
+    "turnIndex": 1,
+    "mediaType": "VIDEO",
+    "key": "interviews/10/turns/101/video.mp4",
+    "size": 10485760,
+    "contentType": "video/mp4"
+  }
+}
+```
+
 ---
 
-### 3.5 턴 음성 분석 요청 (동기)
+### 3.6 턴 음성 분석 요청 (동기)
 - Method: `POST`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/analyze-audio`
 - Auth: Required
 - Description: AI 음성 분석 및 피드백 반환
 
+Response
+```json
+{
+  "status": 200,
+  "message": "오디오 분석이 완료되었습니다.",
+  "data": {
+    "finished": false,
+    "interviewId": 10,
+    "turnId": 101,
+    "turnIndex": 1,
+    "questionText": "자기소개를 해주세요.",
+    "answerText": "안녕하세요. 백엔드 개발자입니다.",
+    "feedbackText": "핵심 경험을 먼저 말해보세요.",
+    "followUpTurn": false,
+    "nextTurn": {
+      "interviewId": 10,
+      "turnId": 102,
+      "turnIndex": 2,
+      "questionText": "최근 프로젝트를 소개해주세요.",
+      "followUp": false,
+      "parentTurnId": null,
+      "keywords": ["프로젝트", "역할"]
+    }
+  }
+}
+```
+
 ---
 
-### 3.6 영상 분석 업로드 (MediaPipe JSON)
+### 3.7 영상 분석 업로드 (MediaPipe JSON)
 - Method: `POST`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
 - Auth: Required
 - Description: MediaPipe JSON 업로드 후 비동기 영상 분석 요청
 
+Request Body (JSON)
+```json
+{
+  "frames": [
+    {
+      "time": 0.033,
+      "landmarks": []
+    }
+  ],
+  "meta": {
+    "width": 1280,
+    "height": 720
+  }
+}
+```
+
+Response (202)
+```json
+{
+  "status": 202,
+  "message": "VIDEO_ANALYSIS_ACCEPTED",
+  "data": {
+    "interviewId": 10,
+    "turnId": 101,
+    "jobId": 9001,
+    "status": "QUEUED"
+  }
+}
+```
+
 ---
 
-### 3.7 영상 분석 결과 조회
+### 3.8 영상 분석 결과 조회
 - Method: `GET`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
 - Auth: Required
 - Description: 영상 분석 결과 조회 (폴링)
 
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "status": "DONE",
+    "totalScore": 87,
+    "feedbackTitle": "시선 처리 개선",
+    "detailedFeedback": [
+      "카메라를 주기적으로 응시하세요.",
+      "상체 움직임을 줄여보세요."
+    ],
+    "coachingMessage": "좋은 자세를 유지했습니다."
+  }
+}
+```
+
 ---
 
-### 3.8 턴 영상 분석 시작 (Legacy)
+### 3.9 턴 영상 분석 시작 (Legacy)
 - Method: `POST`
 - URL: `/api/interviews/{interviewId}/turns/{turnId}/analyze-video`
 - Auth: Required
 - Description: 레거시 비디오 분석 시작 API
+
+Response
+```json
+{
+  "status": 200,
+  "message": "비디오 분석 작업이 시작되었습니다.",
+  "data": {
+    "interviewId": 10,
+    "turnId": 101,
+    "jobId": 9001,
+    "status": "QUEUED"
+  }
+}
+```
+
+---
+
+### 3.10 내 연속 면접(스트릭) 조회
+- Method: `GET`
+- URL: `/api/interviews/me/streak`
+- Auth: Required
+- Description: 로그인 사용자 기준 연속 면접 일수 조회
+
+Response (GlobalApiResponse 래핑 없음)
+```json
+{
+  "currentStreak": 3,
+  "streakDates": ["2026-01-27", "2026-01-28", "2026-01-29"]
+}
+```
 
 ---
 
@@ -453,6 +694,30 @@ Request Body (JSON)
 - Auth: Required
 - Description: 로그인 유저의 면접 목록 조회
 
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviews": [
+      {
+        "interviewId": 10,
+        "title": "2026-01-29 모의면접",
+        "interviewType": "CS",
+        "runMode": "PRACTICE",
+        "status": "IN_PROGRESS",
+        "targetQuestionCount": 5,
+        "askedCount": 2,
+        "startedAt": "2026-01-29T10:05:00",
+        "finishedAt": null,
+        "createdAt": "2026-01-29T10:00:00"
+      }
+    ]
+  }
+}
+```
+
 ---
 
 ### 4.2 인터뷰 턴 목록 조회
@@ -461,6 +726,35 @@ Request Body (JSON)
 - Auth: Required
 - Description: 면접 턴 목록 조회
 
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviewId": 10,
+    "status": "IN_PROGRESS",
+    "targetQuestionCount": 5,
+    "askedCount": 2,
+    "turns": [
+      {
+        "turnId": 101,
+        "turnIndex": 1,
+        "followUp": false,
+        "parentTurnId": null,
+        "questionText": "자기소개를 해주세요.",
+        "answerText": "안녕하세요. 백엔드 개발자입니다.",
+        "feedbackText": "핵심 경험을 먼저 말해보세요.",
+        "sttScore": 78,
+        "analysisStatus": "DONE",
+        "audioKey": "interviews/10/turns/101/audio.wav",
+        "videoKey": "interviews/10/turns/101/video.mp4"
+      }
+    ]
+  }
+}
+```
+
 ---
 
 ### 4.3 인터뷰 상세 조회 (턴 + 영상 분석)
@@ -468,6 +762,63 @@ Request Body (JSON)
 - URL: `/api/interviews/{interviewId}/result`
 - Auth: Required
 - Description: 면접 상세(턴 + 최신 영상 분석 결과) 조회
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviewId": 10,
+    "status": "FINISHED",
+    "targetQuestionCount": 5,
+    "askedCount": 5,
+    "turns": [
+      {
+        "turnId": 101,
+        "turnIndex": 1,
+        "followUp": false,
+        "parentTurnId": null,
+        "questionText": "자기소개를 해주세요.",
+        "answerText": "안녕하세요. 백엔드 개발자입니다.",
+        "feedbackText": "핵심 경험을 먼저 말해보세요.",
+        "sttScore": 78,
+        "analysisStatus": "DONE",
+        "audioUrl": "https://cdn.dapdap.com/interviews/10/turns/101/audio.wav",
+        "videoUrl": "https://cdn.dapdap.com/interviews/10/turns/101/video.mp4",
+        "videoAnalyses": [
+          {
+            "jobId": 9001,
+            "status": "DONE",
+            "score": 87,
+            "inputSummary": {
+              "duration": 120,
+              "eyeContactScore": 80,
+              "poseStabilityScore": 75,
+              "movementScore": 70,
+              "mainEmotion": "neutral"
+            },
+            "inputEmotions": [
+              {
+                "emotion": "neutral",
+                "percent": 60
+              },
+              {
+                "emotion": "happy",
+                "percent": 30
+              }
+            ],
+            "feedbackTitle": "시선 처리 개선",
+            "detailedFeedback": ["카메라를 주기적으로 응시하세요."],
+            "coachingMessage": "좋은 자세를 유지했습니다.",
+            "errorMessage": null
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
 ---
 
@@ -479,6 +830,23 @@ Request Body (JSON)
 - Auth: Required
 - Description: 총괄 리포트 생성
 
+Response
+```json
+{
+  "status": 200,
+  "message": "총괄 리포트를 생성했습니다.",
+  "data": {
+    "interviewId": 10,
+    "status": "DONE",
+    "totalScore": 82,
+    "totalFeedback": "전체적으로 안정적입니다.",
+    "summaryJson": "{\"summary\":\"...\"}",
+    "fullVideoKey": "interviews/10/full/video.mp4",
+    "fullAudioKey": "interviews/10/full/audio.wav"
+  }
+}
+```
+
 ---
 
 ### 5.2 총괄 리포트 조회
@@ -486,6 +854,23 @@ Request Body (JSON)
 - URL: `/api/interviews/{interviewId}/report`
 - Auth: Required
 - Description: 총괄 리포트 조회
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "interviewId": 10,
+    "status": "DONE",
+    "totalScore": 82,
+    "totalFeedback": "전체적으로 안정적입니다.",
+    "summaryJson": "{\"summary\":\"...\"}",
+    "fullVideoKey": "interviews/10/full/video.mp4",
+    "fullAudioKey": "interviews/10/full/audio.wav"
+  }
+}
+```
 
 ---
 
@@ -496,6 +881,22 @@ Request Body (JSON)
 - URL: `/api/analysis-jobs/{jobId}`
 - Auth: Required
 - Description: 비동기 분석 작업 상태 조회
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "jobId": 9001,
+    "type": "VIDEO_ANALYSIS",
+    "status": "DONE",
+    "resultJson": "{\"totalScore\":87}",
+    "score": 87,
+    "errorMessage": null
+  }
+}
+```
 
 ---
 
@@ -774,6 +1175,26 @@ Response
 - Auth: None
 - Description: 질문 목록 페이지 조회
 
+Response (GlobalApiResponse 래핑 없음)
+```json
+{
+  "items": [
+    {
+      "questionId": 100,
+      "title": "스프링에서 DI가 무엇인가요?",
+      "difficulty": 2,
+      "parentId": null,
+      "categoryId": 1,
+      "categoryName": "Backend"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
 ---
 
 ### 9.2 질문 상세 조회
@@ -781,6 +1202,24 @@ Response
 - URL: `/learning/questions/{questionId}`
 - Auth: None
 - Description: 질문 상세 조회
+
+Response (GlobalApiResponse 래핑 없음)
+```json
+{
+  "questionId": 100,
+  "difficulty": 2,
+  "parentId": null,
+  "content": "스프링에서 DI가 무엇인가요?",
+  "modelAnswer": "의존성을 외부에서 주입하는 패턴입니다.",
+  "followUpQuestions": [
+    {
+      "questionId": 101,
+      "content": "필드 주입과 생성자 주입의 차이를 설명해주세요.",
+      "modelAnswer": "테스트 용이성과 불변성 측면에서 생성자 주입이 권장됩니다."
+    }
+  ]
+}
+```
 
 ---
 

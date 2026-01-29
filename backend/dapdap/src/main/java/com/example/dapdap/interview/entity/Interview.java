@@ -36,6 +36,9 @@ public class Interview extends BaseTimeEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "title", length = 200)
+    private String title;
+
     // 포트폴리오 도메인을 아직 엔티티로 안 만들었다면 Long으로 보관해도 됨
     @Column(name = "portfolio_id")
     private Long portfolioId;
@@ -86,5 +89,9 @@ public class Interview extends BaseTimeEntity {
     public void finish() {
         this.status = InterviewStatus.FINISHED;
         this.finishedAt = LocalDateTime.now();
+    }
+
+    public void updateTitle(String title) {
+        this.title = title;
     }
 }
