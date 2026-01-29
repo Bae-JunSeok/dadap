@@ -13,10 +13,10 @@ import java.util.Optional;
 
 public interface QuestionRepository extends JpaRepository<Question, Long> {
     @EntityGraph(attributePaths = "category")
-    Page<Question> findByCategory_Id(Long categoryId, Pageable pageable);
+    Page<Question> findByCategory_IdAndParentIsNull(Long categoryId, Pageable pageable);
 
     @EntityGraph(attributePaths = "category")
-    Page<Question> findAll(Pageable pageable);
+    Page<Question> findAllByParentIsNull(Pageable pageable);
     // MySQL 전용: ORDER BY RAND() (MVP 용)
     @Query(value = """
         SELECT *
