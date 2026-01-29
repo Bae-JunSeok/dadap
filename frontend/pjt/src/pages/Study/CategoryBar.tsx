@@ -11,19 +11,22 @@ const CategoryBar: React.FC = () => {
   // URL 파라미터 우선, 없으면 Redux 상태
   let activeCategory = category ? category.toUpperCase() : reduxCategory;
   // URL에서 온 dsa, nw 등을 원래 이름으로 복원해서 비교
-  if (activeCategory === 'DSA') activeCategory = 'DATA STR';
   if (activeCategory === 'NW') activeCategory = 'NETWORK';
+  // DSA는 그대로 'DSA'로 유지 (버튼 라벨과 일치)
 
-  const categories = ['ALL', 'CS', 'NETWORK', 'DATA STR', 'DB', 'FE', 'BE'];
+  // 순서: ALL, OS, NETWORK, DSA, DB, FE, BE (API 기준)
+  const categories = ['ALL', 'OS', 'NETWORK', 'DSA', 'DB', 'FE', 'BE'];
 
   const handleCategoryClick = (cat: string) => {
     // URL 변경 -> StudyList에서 감지
     let target = cat.toLowerCase();
-    
-    // URL 친화적 매핑
-    if (cat === 'DATA STR') target = 'dsa';
-    if (cat === 'NETWORK') target = 'nw';
-    
+    // URL 친화적 매핑 (API 기준)
+    if (cat === 'DSA') target = 'dsa';
+    if (cat === 'NETWORK') target = 'network';
+    if (cat === 'FE') target = 'fe';
+    if (cat === 'BE') target = 'be';
+    if (cat === 'OS') target = 'os';
+    if (cat === 'DB') target = 'db';
     navigate(`/study/category/${target}`);
   };
 

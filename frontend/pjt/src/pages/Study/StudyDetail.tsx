@@ -31,21 +31,11 @@ const StudyDetail: React.FC = () => {
 
   // 목록으로 돌아가기 핸들러
   const handleBackToList = () => {
-    // 1. 카테고리 설정
+    // 백엔드에서 받은 카테고리 값을 그대로 사용 (소문자 변환만)
     const categoryToUse = locationState?.category || currentCategory || 'all';
-    let target = categoryToUse.toLowerCase();
-    
-    // URL 매핑 로직
-    if (categoryToUse === 'DATA STR' || categoryToUse === 'ds') target = 'dsa';
-    if (categoryToUse === 'NETWORK' || categoryToUse === 'network') target = 'nw';
-    if (categoryToUse === 'backend') target = 'be';
-    if (categoryToUse === 'frontend') target = 'fe';
-    
-    // [수정 1] 페이지 번호 처리 (중요!)
-    // page가 0일 수 있으므로 '||' 대신 '??'(Nullish coalescing)를 써야 합니다.
-    // 값이 없으면 0페이지(첫 페이지)로 이동
+    const target = String(categoryToUse).toLowerCase();
+    // page가 0일 수 있으므로 '??' 사용
     const page = locationState?.page ?? 0;
-
     navigate(`/study/category/${target}?page=${page}`);
   };
 
@@ -120,18 +110,18 @@ const StudyDetail: React.FC = () => {
     }
   }, [id, post, posts, dispatch, locationState]); 
 
-  // 아이콘 선택
+  // 아이콘 선택 (백엔드 값 기준, 최소 매핑)
   const getIcon = (category: string) => {
     switch (category?.toUpperCase()) {
-        case 'DB': return Database;
-        case 'BE': case 'OS': return Server;
-        case 'NW': case 'NETWORK': return Wind;
-        case 'FE': case 'CS': return Code;
-        case 'DATA STR': return Database;
-        default: return Code;
+      case 'DB': return Database;
+      case 'BE': return Server;
+      case 'OS': return Server;
+      case 'NETWORK': return Wind;
+      case 'FE': return Code;
+      case 'DSA': return Database;
+      default: return Code;
     }
   };
-
   const IconComponent = getIcon(post?.category || 'CS');
 
   // Markdown 커스텀 컴포넌트
@@ -203,10 +193,16 @@ const StudyDetail: React.FC = () => {
             목록으로 돌아가기
           </button>
           
+
           <div className="flex items-center gap-3 mb-4">
             <span className="px-3 py-1 bg-indigo-500/10 text-indigo-300 text-xs font-bold rounded-full border border-indigo-500/30 uppercase tracking-wider">
               <IconComponent size={12} className="inline mr-1.5" />
-              {post.category}
+              {/* 카테고리 표기: 백엔드 값 그대로, DSA/DS/DATA STR만 DSA로 표기 */}
+              {(() => {
+                const cat = post.category?.toUpperCase();
+                if (cat === 'DSA' || cat === 'DS' || cat === 'DATA STR') return 'DSA';
+                return cat;
+              })()}
             </span>
           </div>
 

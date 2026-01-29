@@ -61,11 +61,26 @@ export const selectCurrentCategory = (state: any) => state.study.currentCategory
 export const selectAllPosts = (state: any) => state.study.posts;
 
 // ★ [핵심 수정] Memoized Selector (createSelector 사용)
+// 카테고리 매핑 함수 (대소문자 무시)
+const normalizeCategory = (cat: string) => {
+  if (!cat) return '';
+  const c = cat.toUpperCase();
+  if (c === 'NW') return 'NETWORK';
+  if (c === 'NETWORK') return 'NETWORK';
+  if (c === 'BE' || c === 'BACKEND') return 'BE';
+  if (c === 'FE' || c === 'FRONTEND') return 'FE';
+  if (c === 'DSA' || c === 'DATA STR') return 'DSA';
+  if (c === 'OS') return 'OS';
+  if (c === 'DB') return 'DB';
+  if (c === 'CS') return 'CS';
+  return c;
+};
+
 export const selectFilteredPosts = createSelector(
   [selectCurrentCategory, selectAllPosts],
   (category, posts) => {
-    if (category === 'ALL') return posts;
-    return posts.filter((post: StudyPost) => post.category === category);
+    if (normalizeCategory(category) === 'ALL') return posts;
+    return posts.filter((post: StudyPost) => normalizeCategory(post.category) === normalizeCategory(category));
   }
 );
 
