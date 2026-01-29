@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'; 
 import StatCard from '../components/MyPage/StatCard';
 import ContentCard from '../components/MyPage/ContentCard';
+import MypageModal from '../components/MyPage/MypageModal';
 
 const CONTENT_SECTIONS = [
   { 
@@ -37,6 +38,15 @@ const CONTENT_SECTIONS = [
 const MyPage: React.FC = () => {
   const navigate = useNavigate();
   
+  // 마이페이지용 모달 상태 (type, title 등 확장)
+  const [modal, setModal] = useState<{
+    open: boolean;
+    message: string;
+    type?: 'success' | 'error' | 'info';
+    title?: string;
+    buttonText?: string;
+  }>({ open: false, message: '', type: 'success' });
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { 
@@ -59,6 +69,16 @@ const MyPage: React.FC = () => {
 
   return (
     <>
+      {/* 마이페이지용 모달 예시 */}
+      <MypageModal
+        open={modal.open}
+        message={modal.message}
+        onClose={() => setModal({ ...modal, open: false })}
+        type={modal.type}
+        title={modal.title}
+        buttonText={modal.buttonText}
+      />
+
       {/* Stats Bar */}
       <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
          <StatCard icon={<BarChart3 size={16}/>} label="Success Rate" value="92%" color="text-indigo-400" />

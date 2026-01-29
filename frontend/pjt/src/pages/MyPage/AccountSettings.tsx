@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MypageModal from '../../components/MyPage/MypageModal';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { 
@@ -17,6 +18,14 @@ const AccountSettings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { nickname, email, profileImage, socialType } = useSelector((state: RootState) => state.auth);
   const [isLoading, setIsLoading] = useState(false);
+  // 마이페이지 모달 상태
+  const [modal, setModal] = useState<{
+    open: boolean;
+    message: string;
+    type?: 'success' | 'error' | 'info';
+    title?: string;
+    buttonText?: string;
+  }>({ open: false, message: '', type: 'success' });
   const [isImageLoading, setIsImageLoading] = useState(false);
   const isSocialUser = !!socialType;
 
@@ -74,25 +83,28 @@ const AccountSettings: React.FC = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // 용량 제한 체크 (2MB)
-    if (file.size > 2 * 1024 * 1024) {
-      alert("이미지 크기는 2MB를 초과할 수 없습니다.");
-      return;
-    }
-
     setIsImageLoading(true);
     try {
-      const response = await mypageService.uploadProfileImage(file);
+      const formData = new FormData();
+      formData.append('profileImage', file);
+      const response = await mypageService.uploadProfileImage(formData);
       if (response.status === 200) {
         // 캐시 방지를 위해 타임스탬프 추가
         const newImageUrl = `${response.data.profileImageUrl}?t=${new Date().getTime()}`;
         dispatch(updateUserInfo({ profileImage: newImageUrl }));
-        alert("프로필 이미지가 변경되었습니다.");
+        setModal({
+          open: true,
+          message: '프로필 이미지가 변경되었습니다.',
+          type: 'success',
+        });
       }
     } catch (error) {
       console.error("Failed to upload image:", error);
-      alert("이미지 업로드에 실패했습니다.");
+      setModal({
+        open: true,
+        message: '이미지 업로드에 실패했습니다.',
+        type: 'error',
+      });
     } finally {
       setIsImageLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -101,18 +113,26 @@ const AccountSettings: React.FC = () => {
 
   const handleImageRemove = async () => {
     if (!profileImage) return;
-    if (!confirm("프로필 이미지를 삭제하시겠습니까?")) return;
+    if (!window.confirm("프로필 이미지를 삭제하시겠습니까?")) return;
 
     setIsImageLoading(true);
     try {
       const response = await mypageService.deleteProfileImage();
       if (response.status === 200) {
         dispatch(updateUserInfo({ profileImage: null }));
-        alert("프로필 이미지가 삭제되었습니다.");
+        setModal({
+          open: true,
+          message: '프로필 이미지가 삭제되었습니다.',
+          type: 'success',
+        });
       }
     } catch (error) {
       console.error("Failed to delete image:", error);
-      alert("이미지 삭제에 실패했습니다.");
+      setModal({
+        open: true,
+        message: '이미지 삭제에 실패했습니다.',
+        type: 'error',
+      });
     } finally {
       setIsImageLoading(false);
     }
@@ -139,7 +159,11 @@ const AccountSettings: React.FC = () => {
       // 2. 비밀번호 변경 (입력된 경우에만)
       if (formData.currentPassword && formData.newPassword) {
         if (formData.newPassword !== formData.confirmPassword) {
-          alert("새 비밀번호가 일치하지 않습니다.");
+          setModal({
+            open: true,
+            message: '새 비밀번호가 일치하지 않습니다.',
+            type: 'error',
+          });
           setIsLoading(false);
           return;
         }
@@ -155,7 +179,11 @@ const AccountSettings: React.FC = () => {
         }
       }
 
-      alert("정보가 성공적으로 수정되었습니다.");
+      setModal({
+        open: true,
+        message: '정보가 성공적으로 수정되었습니다.',
+        type: 'success',
+      });
       
       // 비밀번호 필드 초기화
       setFormData(prev => ({
@@ -167,19 +195,32 @@ const AccountSettings: React.FC = () => {
 
     } catch (error: any) {
       console.error("Update failed:", error);
-      alert(error.response?.data?.message || "정보 수정 중 오류가 발생했습니다.");
+      setModal({
+        open: true,
+        message: error.response?.data?.message || '정보 수정 중 오류가 발생했습니다.',
+        type: 'error',
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="w-full"
-    >
-      <div className="relative z-10 w-full max-w-6xl mx-auto">
+    <>
+      <MypageModal
+        open={modal.open}
+        message={modal.message}
+        onClose={() => setModal({ ...modal, open: false })}
+        type={modal.type}
+        title={modal.title}
+        buttonText={modal.buttonText}
+      />
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full"
+      >
+        <div className="relative z-10 w-full max-w-6xl mx-auto">
         
         {/* Header Section */}
         <MyPageHeader
@@ -370,6 +411,7 @@ const AccountSettings: React.FC = () => {
 
       </div>
     </motion.div>
+    </>
   );
 };
 
