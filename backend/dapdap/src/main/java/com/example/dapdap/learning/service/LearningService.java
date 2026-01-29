@@ -31,8 +31,8 @@ public class LearningService {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Page<Question> result = (categoryId == null)
-                ? questionRepository.findAll(pageable)
-                : questionRepository.findByCategory_Id(categoryId, pageable);
+                ? questionRepository.findAllByParentIsNull(pageable)
+                : questionRepository.findByCategory_IdAndParentIsNull(categoryId, pageable);
 
         List<QuestionListItemResponse> items = result.getContent()
                 .stream()
@@ -53,12 +53,23 @@ public class LearningService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Question not found: " + questionId));
 
+        List<QuestionDetailResponse.FollowUpQuestionResponse> followUps = questionRepository
+                .findByParent_IdOrderByIdAsc(questionId)
+                .stream()
+                .map(child -> new QuestionDetailResponse.FollowUpQuestionResponse(
+                        child.getId(),
+                        child.getContent(),
+                        child.getModelAnswer()
+                ))
+                .collect(Collectors.toList());
+
         return new QuestionDetailResponse(
                 q.getId(),
                 q.getDifficulty(),
                 q.getParent() == null ? null : q.getParent().getId(),
                 q.getContent(),
-                q.getModelAnswer()
+                q.getModelAnswer(),
+                followUps
         );
     }
 

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class InterviewListItemResponse {
     private Long interviewId;
+    private String title;
     private InterviewType interviewType;
     private RunMode runMode;
     private InterviewStatus status;
