@@ -46,107 +46,94 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="p-10 text-white animate-in fade-in zoom-in duration-300 h-full flex flex-col">
+    <div className="text-white animate-in fade-in zoom-in duration-300 flex flex-col">
       
-      {/* 상단 헤더 (뒤로가기) */}
-      <div className="flex-shrink-0">
+      {/* 상단 헤더: 장식적 요소를 줄여 상단 공간 확보 */}
+      <div className="px-8 pt-7 pb-2">
         <button 
             onClick={() => selectedId ? setSelectedId(null) : onBack()} 
-            className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors group"
+            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group"
         >
             <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">이전으로</span>
+            <span className="font-medium text-sm">이전으로</span>
         </button>
       </div>
 
-      {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1 flex flex-col h-full">
+      {/* 메인 컨텐츠 영역: 패딩 최적화 */}
+      <div className="flex-1 flex flex-col px-8 pt-4 pb-10">
           
           {!selectedId ? (
             // [STEP 1] 카테고리 선택 화면
             <>
-                <div className="mb-8 text-left animate-in slide-in-from-left-2 duration-300">
-                    <h2 className="text-3xl font-black mb-2 tracking-tight text-white">기술 카테고리 선택</h2>
-                    <p className="text-gray-400 font-medium leading-relaxed">준비하신 면접 영역을 선택해주세요.</p>
+                <div className="mb-5 text-left animate-in slide-in-from-left-2 duration-300">
+                    <h2 className="text-2xl font-black mb-1 tracking-tight text-white">기술 카테고리 선택</h2>
+                    <p className="text-gray-400 text-xs font-medium">면접 영역을 선택해주세요.</p>
                 </div>
 
-                <div className="flex-1 overflow-y-auto min-h-0 pr-2 custom-scrollbar mb-4 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
-                    <div className="grid grid-cols-2 gap-4">
-                        {CATEGORIES.map((cat) => (
-                        <button
-                            key={cat.id}
-                            onClick={() => setSelectedId(cat.id)}
-                            className="relative flex flex-col items-center justify-center p-6 rounded-3xl border bg-white/[0.02] border-white/5 hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300 group min-h-[140px] hover:scale-[1.02]"
-                        >
-                            <div className={`mb-4 transition-transform group-hover:scale-110 text-gray-400 group-hover:${cat.color}`}>
-                                {cat.icon}
-                            </div>
-                            <span className="font-bold text-base text-gray-300 group-hover:text-white">
-                                {cat.name}
-                            </span>
-                        </button>
-                        ))}
-                    </div>
+                <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
+                    {CATEGORIES.map((cat) => (
+                    <button
+                        key={cat.id}
+                        onClick={() => setSelectedId(cat.id)}
+                        className="relative flex flex-col items-center justify-center p-4 rounded-[1.5rem] border bg-white/[0.02] border-white/5 hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300 group min-h-[100px] hover:scale-[1.02]"
+                    >
+                        <div className={`mb-2 transition-transform group-hover:scale-110 text-gray-400 group-hover:${cat.color}`}>
+                            {React.cloneElement(cat.icon as React.ReactElement, { className: 'w-6 h-6' })}
+                        </div>
+                        <span className="font-bold text-sm text-gray-300 group-hover:text-white">
+                            {cat.name}
+                        </span>
+                    </button>
+                    ))}
                 </div>
             </>
           ) : (
             // [STEP 2] 모드 선택 화면
             <div className="flex-1 flex flex-col animate-in slide-in-from-right-2 duration-300">
-                <div className="mb-8 text-left">
-                    <h2 className="text-3xl font-black mb-2 tracking-tight text-white">면접 모드 선택</h2>
-                    <p className="text-gray-400 font-medium leading-relaxed">원하시는 진행 방식을 선택해주세요.</p>
+                <div className="mb-5 text-left">
+                    <h2 className="text-2xl font-black mb-1 tracking-tight text-white">면접 모드 선택</h2>
+                    <p className="text-gray-400 text-xs font-medium">진행 방식을 선택해주세요.</p>
                 </div>
 
-                {/* 선택된 카테고리 표시 카드 */}
+                {/* 선택된 카테고리 표시 카드 (슬림화) */}
                 {selectedCategoryData && (
-                    <div className={`flex items-center justify-between p-5 rounded-2xl border ${selectedCategoryData.bg} ${selectedCategoryData.border} mb-10 animate-in zoom-in duration-300`}>
-                        <div className="flex items-center gap-4">
+                    <div className={`flex items-center justify-between p-3.5 px-4 rounded-xl border ${selectedCategoryData.bg} ${selectedCategoryData.border} mb-5 animate-in zoom-in duration-300`}>
+                        <div className="flex items-center gap-3">
                             <div className={`${selectedCategoryData.color}`}>
-                                {selectedCategoryData.icon}
+                                {React.cloneElement(selectedCategoryData.icon as React.ReactElement, { className: 'w-5 h-5' })}
                             </div>
-                            <div>
-                                <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">선택된 카테고리</p>
-                                <h3 className="text-xl font-black text-white mt-1">{selectedCategoryData.name}</h3>
-                            </div>
+                            <h3 className="text-base font-black text-white">{selectedCategoryData.name}</h3>
                         </div>
-                        <Check className={`w-6 h-6 ${selectedCategoryData.color}`} />
+                        <Check className={`w-4 h-4 ${selectedCategoryData.color}`} />
                     </div>
                 )}
 
-                {/* 모드 선택 버튼 */}
-                <div className="flex-1 grid grid-cols-1 gap-4 content-start animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
+                {/* 모드 선택 버튼 (슬림화) */}
+                <div className="flex-1 grid grid-cols-1 gap-3 content-start animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
                     
-                    {/* 1. 연습 모드 (파란색 유지) */}
                     <button 
                         onClick={() => handleStart('practice')}
-                        className="group relative flex items-center p-6 rounded-3xl border bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-500/30 hover:border-blue-500 hover:bg-blue-500/20 transition-all duration-300 hover:scale-[1.02] text-left"
+                        className="group relative flex items-center p-4 px-5 rounded-2xl border bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-500/30 hover:border-blue-500 hover:bg-blue-500/20 transition-all duration-300 hover:scale-[1.01] text-left"
                     >
-                        <div className="mr-6 p-4 rounded-full bg-blue-500/20 text-blue-400 group-hover:scale-110 transition-transform">
-                            <Sparkles className="w-8 h-8" />
+                        <div className="mr-4 p-3 rounded-full bg-blue-500/20 text-blue-400 group-hover:scale-105 transition-transform">
+                            <Sparkles className="w-6 h-6" />
                         </div>
                         <div>
-                            <h3 className="text-2xl font-black text-blue-100 mb-2">연습 모드</h3>
-                            <ul className="text-sm text-blue-200/70 space-y-1 font-medium">
-                                <li>• 실시간 AI 힌트 및 피드백 제공</li>
-                                <li>• 시간 제한 없이 자유로운 답변</li>
-                            </ul>
+                            <h3 className="text-lg font-black text-blue-100">연습 모드</h3>
+                            <p className="text-[12px] text-blue-200/60 font-medium">AI 힌트 및 피드백 제공</p>
                         </div>
                     </button>
 
-                    {/* 2. 실전 모드 (빨간색으로 변경됨!) */}
                     <button 
                         onClick={() => handleStart('real')}
-                        className="group relative flex items-center p-6 rounded-3xl border bg-gradient-to-br from-red-500/10 to-red-600/5 border-red-500/30 hover:border-red-500 hover:bg-red-500/20 transition-all duration-300 hover:scale-[1.02] text-left mt-2"
+                        className="group relative flex items-center p-4 px-5 rounded-2xl border bg-gradient-to-br from-red-500/10 to-red-600/5 border-red-500/30 hover:border-red-500 hover:bg-red-500/20 transition-all duration-300 hover:scale-[1.01] text-left"
                     >
-                        <div className="mr-6 p-4 rounded-full bg-red-500/20 text-red-400 group-hover:scale-110 transition-transform">
-                            <Swords className="w-8 h-8" />
+                        <div className="mr-4 p-3 rounded-full bg-red-500/20 text-red-400 group-hover:scale-105 transition-transform">
+                            <Swords className="w-6 h-6" />
                         </div>
                         <div>
-                            <h3 className="text-2xl font-black text-red-100 mb-2">실전 모드</h3>
-                            <ul className="text-sm text-red-200/70 space-y-1 font-medium">
-                                <li>• 힌트 없이 실제 면접 환경 재현</li>
-                                <li>• 답변 시간 제한 및 긴장감 조성</li>
-                            </ul>
+                            <h3 className="text-lg font-black text-red-100">실전 모드</h3>
+                            <p className="text-[12px] text-red-200/60 font-medium">실제와 동일한 무제한 환경</p>
                         </div>
                     </button>
                 </div>
