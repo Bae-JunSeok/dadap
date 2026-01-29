@@ -3,13 +3,12 @@ import { FilePlus, History, ArrowRight, ChevronLeft } from 'lucide-react';
 
 interface StepProps {
   title: string;
-  onNext: () => void;
   onNew: () => void;
   onHistory: () => void;
   onBack: () => void; // [추가됨] 뒤로가기 함수 타입 정의
 }
 
-const Step1DocumentType: React.FC<StepProps> = ({ title, onNext, onNew, onHistory, onBack }) => {
+const Step1DocumentType: React.FC<StepProps> = ({ title, onNew, onHistory, onBack }) => {
   return (
     <div className="p-10 text-white animate-in slide-in-from-right duration-500">
       
@@ -50,10 +49,6 @@ const Step1DocumentType: React.FC<StepProps> = ({ title, onNext, onNew, onHistor
           <ArrowRight className="w-5 h-5 text-white/20 group-hover:translate-x-1 transition-transform" />
         </button>
       </div>
-
-      <button onClick={onNext} className="w-full py-4 text-gray-500 hover:text-white font-bold transition-colors underline underline-offset-8 decoration-gray-700">
-        나중에 할게요 (건너뛰기)
-      </button>
     </div>
   );
 };

@@ -43,7 +43,7 @@ export default function Step2HistoryList({ type, onBack, onConfirm }: HistoryLis
     <div className="p-10 text-white animate-in fade-in zoom-in duration-300 min-h-[400px]">
       <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors group">
         <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-        <span className="font-medium">이전 단계</span>
+        <span className="font-medium">이전으로</span>
       </button>
 
       <h3 className="text-2xl font-black mb-8 tracking-tight">기존 {type} 선택</h3>

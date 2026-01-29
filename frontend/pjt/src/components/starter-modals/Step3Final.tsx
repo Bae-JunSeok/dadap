@@ -21,6 +21,17 @@ const Step3Final: React.FC<StepFinalProps> = ({ docName, docId, docType, onStart
   return (
     <div className="p-8 text-white text-center animate-in zoom-in duration-500">
       
+      {/* 상단 뒤로가기 버튼 */}
+      <div className="flex-shrink-0 text-left">
+        <button 
+            onClick={onBack} 
+            className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors group"
+        >
+            <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="font-medium">이전으로</span>
+        </button>
+      </div>
+
       {/* 상단 아이콘 */}
       <div className="inline-flex items-center justify-center w-20 h-20 bg-blue-500/10 rounded-full mb-6">
         <Rocket className="w-10 h-10 text-blue-400 animate-pulse" />
@@ -71,12 +82,6 @@ const Step3Final: React.FC<StepFinalProps> = ({ docName, docId, docType, onStart
             </p>
         </button>
       </div>
-      
-      {/* 뒤로가기 */}
-      <button onClick={onBack} className="flex items-center gap-2 mx-auto text-gray-500 hover:text-white transition-colors text-xs font-bold">
-        <ChevronLeft className="w-4 h-4" />
-        <span>이전 단계로 수정</span>
-      </button>
     </div>
   );
 };

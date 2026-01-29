@@ -62,7 +62,7 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, 
         <>
           <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors group">
             <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">이전 단계</span>
+            <span className="font-medium">이전으로</span>
           </button>
 
           <h3 className="text-2xl font-black mb-8 tracking-tight">{type} 신규 등록</h3>
