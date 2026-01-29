@@ -100,8 +100,8 @@ const Starter = () => {
 
     try {
       const requestData = {
-        interviewType: 'PORTFOLIO' as const, // For experience interviews
-        runMode: mode,
+        interviewType: 'PORTFOLIO' as const,
+        runMode: mode.toUpperCase() as 'PRACTICE' | 'REAL', // Convert to uppercase
         portfolioId: id, // Use the selected document ID
         targetQuestionCount: 5,
         optionJson: JSON.stringify({ difficulty: 'easy' }),
