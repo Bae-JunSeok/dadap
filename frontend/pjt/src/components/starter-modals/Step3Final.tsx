@@ -3,21 +3,19 @@ import { Rocket, CheckCircle2, ChevronLeft, Sparkles, Swords } from 'lucide-reac
 import { useNavigate } from 'react-router-dom';
 
 interface StepFinalProps {
-  resume: string | null;
-  portfolio: string | null;
-  onStart: () => void; // 부모 컴포넌트의 알림 로직은 무시합니다.
+  docName: string | null; // The name of the selected document (resume or portfolio)
+  docId: number | null;   // The ID of the selected document
+  docType: 'RESUME' | 'PORTFOLIO'; // The type of the selected document
+  onStartInterview: (mode: 'practice' | 'real', docType: 'RESUME' | 'PORTFOLIO', id: number | null) => void;
   onBack: () => void;
 }
 
-const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBack }) => {
+const Step3Final: React.FC<StepFinalProps> = ({ docName, docId, docType, onStartInterview, onBack }) => {
   const navigate = useNavigate();
 
   // 모드 선택 핸들러
   const handleSelectMode = (mode: 'practice' | 'real') => {
-    // 1. 알림창(alert) 제거됨
-    
-    // 2. 선택한 모드 정보를 state에 담아 환경 체크 페이지로 이동
-    navigate('/interview/check', { state: { mode } });
+    onStartInterview(mode, docType, docId);
   };
 
   return (
@@ -34,18 +32,10 @@ const Step3Final: React.FC<StepFinalProps> = ({ resume, portfolio, onStart, onBa
       {/* 서류 상태 확인창 */}
       <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-5 mb-8 text-left flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <span className="text-gray-500 font-bold text-xs uppercase tracking-wider">자기소개서</span>
+          <span className="text-gray-500 font-bold text-xs uppercase tracking-wider">{docType === 'RESUME' ? '자기소개서' : '포트폴리오'}</span>
           <span className="font-bold flex items-center gap-2 text-sm max-w-[180px]">
-            <span className="truncate">{resume || "미등록"}</span> 
-            {resume && <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />}
-          </span>
-        </div>
-        <div className="h-[1px] bg-white/5 w-full" />
-        <div className="flex items-center justify-between">
-          <span className="text-gray-500 font-bold text-xs uppercase tracking-wider">포트폴리오</span>
-          <span className="font-bold flex items-center gap-2 text-sm max-w-[180px]">
-            <span className="truncate">{portfolio || "미등록"}</span> 
-            {portfolio && <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />}
+            <span className="truncate">{docName || "미등록"}</span> 
+            {docName && <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />}
           </span>
         </div>
       </div>

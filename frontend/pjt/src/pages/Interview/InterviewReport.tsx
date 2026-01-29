@@ -41,7 +41,6 @@ const InterviewReport: React.FC = () => {
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [analysisRange, setAnalysisRange] = useState(0);
 
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
@@ -70,7 +69,7 @@ const InterviewReport: React.FC = () => {
     };
 
     const loadReportData = async () => {
-      if (!interviewId || runMode === 'PRACTICE') {
+      if (!interviewId) {
         setDataSource('local');
         return;
       }
@@ -132,6 +131,50 @@ const InterviewReport: React.FC = () => {
   const questionCount = displayQuestions.length > 0 ? displayQuestions.length : 1;
   const questionList = Array.from({ length: questionCount }, (_, i) => i + 1);
 
+  const aggregatedScores = useMemo(() => {
+    const turns = displayTurns ?? [];
+    if (!turns.length) return null;
+
+    const videoAnalyses = turns.flatMap((turn: any) => turn?.videoAnalyses ?? []);
+    const sttValues = turns
+      .map((turn: any) => (typeof turn?.sttScore === 'number' ? turn.sttScore : null))
+      .filter((score): score is number => score !== null);
+
+    const average = (numbers: number[]) =>
+      numbers.length ? Math.round(numbers.reduce((sum, value) => sum + value, 0) / numbers.length) : undefined;
+
+    const averageFromVideo = (picker: (entry: any) => number | undefined) => {
+      const values = videoAnalyses
+        .map(picker)
+        .filter((value): value is number => typeof value === 'number');
+      return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : undefined;
+    };
+
+    const eyeContactScore = averageFromVideo(entry => entry?.inputSummary?.eyeContactScore ?? entry?.inputSummary?.eyeContact ?? entry?.score);
+    const poseStabilityScore = averageFromVideo(entry => entry?.inputSummary?.poseStabilityScore);
+    const movementScore = averageFromVideo(entry => entry?.inputSummary?.movementScore);
+    const videoScore = averageFromVideo(entry => entry?.score);
+    const voiceStabilityScore = average(sttValues);
+
+    const availableScores = [eyeContactScore, poseStabilityScore, movementScore, videoScore, voiceStabilityScore].filter(
+      (value): value is number => typeof value === 'number'
+    );
+
+    const overallScore = voiceStabilityScore ?? videoScore;
+
+    return {
+      overallScore,
+      eyeContactScore,
+      poseStabilityScore,
+      movementScore,
+      logicScore: videoScore,
+      expressionScore: movementScore ?? videoScore,
+      voiceStabilityScore,
+      videoAnalysisCount: videoAnalyses.length,
+      voiceAnalysisCount: sttValues.length,
+    };
+  }, [displayTurns]);
+
   // ★ [핵심 수정] 현재 보여줄 데이터 추출
   const currentQuestionItem = displayQuestions[currentQuestion - 1];
   const currentQuestionText = currentQuestionItem 
@@ -145,6 +188,44 @@ const InterviewReport: React.FC = () => {
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
   const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
+
+  const currentTurn = useMemo(() => {
+    if (!displayTurns?.length) return null;
+    return (
+      displayTurns.find((turn: any) => turn.turnIndex === currentQuestion) ||
+      displayTurns[currentQuestion - 1] ||
+      null
+    );
+  }, [displayTurns, currentQuestion]);
+
+  const questionScore = useMemo(() => {
+    if (!currentTurn) return null;
+    const videoAnalysis = currentTurn.videoAnalyses?.[0];
+    const summary = videoAnalysis?.inputSummary;
+    const sttScore = typeof currentTurn?.sttScore === 'number' ? currentTurn.sttScore : undefined;
+    const computeAverage = (values: Array<number | undefined>) => {
+      const filtered = values.filter((value): value is number => typeof value === 'number');
+      return filtered.length ? Math.round(filtered.reduce((sum, value) => sum + value, 0) / filtered.length) : undefined;
+    };
+    const eyeContactScore = summary?.eyeContactScore;
+    const poseStabilityScore = summary?.poseStabilityScore;
+    const movementScore = summary?.movementScore;
+    const logicScore = videoAnalysis?.score ?? computeAverage([eyeContactScore, poseStabilityScore, movementScore]);
+    const expressionScore = movementScore ?? logicScore;
+    const overallScore = sttScore ?? videoAnalysis?.score ?? logicScore;
+    return {
+      overallScore,
+      eyeContactScore,
+      poseStabilityScore,
+      movementScore,
+      logicScore,
+      expressionScore,
+      voiceStabilityScore: sttScore,
+      mainEmotion: summary?.mainEmotion,
+      strengths: currentTurn.feedbackText || videoAnalysis?.feedbackTitle,
+      improvements: videoAnalysis?.coachingMessage,
+    };
+  }, [currentTurn]);
 
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -164,16 +245,56 @@ const InterviewReport: React.FC = () => {
   // Redux의 analysisResult는 초기 Mock 데이터일 가능성이 크므로, 
   // 답변을 하지 않았을 때 점수가 나오는 현상을 방지하기 위해 API 데이터만 사용합니다.
   // 만약 서버 분석이 완료되지 않았다면 0점(defaultResult)이 표시됩니다.
-  const finalAnalysis = apiReport; 
-  const result = finalAnalysis ? {
-    overallScore: finalAnalysis.totalScore ?? finalAnalysis.overallScore ?? 0,
-    eyeContactScore: finalAnalysis.eyeContactScore ?? 0,
-    voiceStabilityScore: finalAnalysis.voiceStabilityScore ?? 0,
-    logicScore: finalAnalysis.logicScore ?? 0,
-    expressionScore: finalAnalysis.expressionScore ?? 0,
-    strengths: finalAnalysis.totalFeedback ?? finalAnalysis.strengths ?? "분석 결과가 없습니다.",
-    improvements: finalAnalysis.improvements ?? "분석 결과가 없습니다."
-  } : defaultResult;
+  const finalAnalysis = apiReport?.data ?? apiReport;
+  const result = {
+    overallScore:
+      questionScore?.overallScore ??
+      finalAnalysis?.totalScore ??
+      finalAnalysis?.overallScore ??
+      aggregatedScores?.overallScore ??
+      defaultResult.overallScore,
+    eyeContactScore:
+      questionScore?.eyeContactScore ??
+      finalAnalysis?.eyeContactScore ??
+      aggregatedScores?.eyeContactScore ??
+      defaultResult.eyeContactScore,
+    voiceStabilityScore:
+      questionScore?.voiceStabilityScore ??
+      finalAnalysis?.voiceStabilityScore ??
+      aggregatedScores?.voiceStabilityScore ??
+      defaultResult.voiceStabilityScore,
+    logicScore:
+      questionScore?.logicScore ??
+      finalAnalysis?.logicScore ??
+      aggregatedScores?.logicScore ??
+      defaultResult.logicScore,
+    expressionScore:
+      questionScore?.expressionScore ??
+      finalAnalysis?.expressionScore ??
+      aggregatedScores?.expressionScore ??
+      aggregatedScores?.movementScore ??
+      defaultResult.expressionScore,
+    strengths:
+      questionScore?.strengths ??
+      finalAnalysis?.totalFeedback ??
+      finalAnalysis?.strengths ??
+      defaultResult.strengths,
+    improvements:
+      questionScore?.improvements ??
+      finalAnalysis?.improvements ??
+      defaultResult.improvements,
+  };
+
+  const detailedScoreItems = useMemo(() => {
+    const mainEmotion = questionScore?.mainEmotion ?? (currentTurn?.videoAnalyses?.[0]?.inputSummary?.mainEmotion);
+    const getNumericValue = (value?: number | null) => (typeof value === 'number' ? value : undefined);
+    return [
+      { label: 'EYE CONTACT', value: getNumericValue(questionScore?.eyeContactScore ?? aggregatedScores?.eyeContactScore ?? result.eyeContactScore ?? 0) },
+      { label: 'POSE STABILITY', value: getNumericValue(questionScore?.poseStabilityScore ?? aggregatedScores?.poseStabilityScore) },
+      { label: 'MOVEMENT', value: getNumericValue(questionScore?.movementScore ?? aggregatedScores?.movementScore) },
+      { label: 'EXPRESSION', meta: mainEmotion ?? 'neutral' },
+    ];
+  }, [aggregatedScores, currentTurn, questionScore, result]);
 
   const handleDownloadPDF = useReactToPrint({
     contentRef: reportRef,
@@ -181,7 +302,6 @@ const InterviewReport: React.FC = () => {
   });
 
   const handleFinalSave = async (title: string) => {
-    // AI 분석 데이터가 없으면 저장 불가
     if (!apiReport) {
       alert("AI 분석이 완료되지 않아 리포트를 저장할 수 없습니다.");
       setIsSaveModalOpen(false);
@@ -194,19 +314,33 @@ const InterviewReport: React.FC = () => {
     }
 
     setIsSaving(true);
-    console.log("Saving report with title:", title, "for interviewId:", interviewId);
-
     try {
-      // Spec 5.1: No request body defined for report generation
-      await interviewService.generateReport(Number(interviewId)); 
-      alert('리포트가 성공적으로 저장되었습니다. 마이페이지로 이동합니다.');
-      setIsSaveModalOpen(false);
-      navigate('/mypage/ai-interview-log'); // 저장 후 AI 면접 기록 페이지로 이동
-    } catch (error) {
-      console.error('리포트 저장에 실패했습니다:', error);
-      alert('리포트 저장 중 오류가 발생했습니다.');
+      // 1. Title과 함께 저장 시도
+      await interviewService.generateReport(Number(interviewId), title);
+      alert('리포트가 성공적으로 저장되었습니다.');
+      navigate('/mypage/ai-interview-log');
+    } catch (error: any) {
+      // 2. 400 에러 발생 시 Fallback 처리
+      if (error.response && error.response.status === 400) {
+        console.warn('Backend might not support saving with a title. Retrying without title...', error);
+        try {
+          // 2.1. Title 없이 재시도
+          await interviewService.generateReport(Number(interviewId));
+          alert('리포트가 저장되었습니다. (서버 버전 문제로 제목은 제외됨)');
+          navigate('/mypage/ai-interview-log');
+        } catch (retryError) {
+          console.error('리포트 저장 재시도에 실패했습니다:', retryError);
+          alert('리포트 저장 중 오류가 발생했습니다.');
+        }
+      } else {
+        // 3. 그 외 에러 처리
+        console.error('리포트 저장에 실패했습니다:', error);
+        alert('리포트 저장 중 오류가 발생했습니다.');
+      }
     } finally {
+      // 4. 로딩 상태 해제
       setIsSaving(false);
+      setIsSaveModalOpen(false);
     }
   };
 
@@ -233,17 +367,27 @@ const InterviewReport: React.FC = () => {
             </button>
           </div>
           <div className="flex gap-4">
-            <button 
+            <button
               onClick={() => setIsSaveModalOpen(true)}
-              disabled
-              title="AI 분석 서버가 동작하지 않아 리포트를 저장할 수 없습니다."
-              className="group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black text-zinc-300 overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none opacity-50 cursor-not-allowed"
+              disabled={!apiReport || isSaving}
+              title={!apiReport ? "AI 분석이 완료되지 않아 저장할 수 없습니다." : "리포트 저장"}
+              className={`group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none ${
+                !apiReport || isSaving
+                  ? 'text-zinc-500 bg-zinc-800 cursor-not-allowed'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
-              <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
-              <div className="relative z-10 flex items-center gap-2 group-hover:text-white transition-colors">
-                <Save className="w-5 h-5" /> 
-                <span>저장 비활성화</span>
+              {!(!apiReport || isSaving) && (
+                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
+              )}
+              <div className="relative z-10 flex items-center gap-2 transition-colors">
+                {isSaving ? (
+                  <Loader className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Save className="w-5 h-5" />
+                )}
+                <span>{isSaving ? '저장 중...' : '리포트 저장'}</span>
               </div>
             </button>
             <button 
@@ -290,179 +434,179 @@ const InterviewReport: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-16">
-            <div className="col-span-1">
-              <div className="flex flex-col items-center">
-                {/* 비디오 영역 */}
-                <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
-                  {videoSource ? (
-                    <video className="w-full h-full object-cover" controls src={videoSource} key={videoSource} />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-500">
-                      <PlayCircle className="w-16 h-16 mb-2 opacity-50" />
-                      <p className="text-[10px] font-black uppercase tracking-widest">No Video Recorded</p>
-                    </div>
-                  )}
-                </div>
+          <div className="flex flex-col gap-12">
+            {/* --- Row 1: Summary --- */}
+            <div className="grid grid-cols-3 gap-16">
+              {/* Col 1.1: Video & User */}
+              <div className="col-span-1">
+                <div className="flex flex-col items-center">
+                  {/* 비디오 영역 */}
+                  <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
+                    {videoSource ? (
+                      <video className="w-full h-full object-cover" controls src={videoSource} key={videoSource} />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-500">
+                        <PlayCircle className="w-16 h-16 mb-2 opacity-50" />
+                        <p className="text-[10px] font-black uppercase tracking-widest">No Video Recorded</p>
+                      </div>
+                    )}
+                  </div>
 
-                <div className="relative w-full print:hidden">
-                  <button 
-                    onMouseEnter={() => setShowTooltip(true)}
-                    onMouseLeave={() => setShowTooltip(false)}
-                    onClick={() => {
-                      if (videoSource) {
-                        const link = document.createElement('a');
-                        link.href = videoSource;
-                        link.download = `Interview_Q${currentQuestion}_${user?.nickname || 'User'}.webm`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                      }
-                    }}
-                    disabled={!videoSource}
-                    className="w-full py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[11px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Video className="w-4 h-4 group-hover/btn:animate-bounce" /> 인터뷰 영상 PC 저장
-                  </button>
-                  {showTooltip && (
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-4 bg-slate-800/95 backdrop-blur-md text-white text-[10px] leading-relaxed rounded-xl shadow-2xl z-20 animate-in fade-in zoom-in-95 origin-bottom border border-white/10 text-center">
-                      보안을 위해 영상은 서버에 저장되지 않습니다.
-                    </div>
-                  )}
-                </div>
+                  <div className="relative w-full print:hidden">
+                    <button 
+                      onMouseEnter={() => setShowTooltip(true)}
+                      onMouseLeave={() => setShowTooltip(false)}
+                      onClick={() => {
+                        if (videoSource) {
+                          const link = document.createElement('a');
+                          link.href = videoSource;
+                          link.download = `Interview_Q${currentQuestion}_${user?.nickname || 'User'}.webm`;
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                        }
+                      }}
+                      disabled={!videoSource}
+                      className="w-full py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[11px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Video className="w-4 h-4 group-hover/btn:animate-bounce" /> 인터뷰 영상 PC 저장
+                    </button>
+                    {showTooltip && (
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-4 bg-slate-800/95 backdrop-blur-md text-white text-[10px] leading-relaxed rounded-xl shadow-2xl z-20 animate-in fade-in zoom-in-95 origin-bottom border border-white/10 text-center">
+                        보안을 위해 영상은 서버에 저장되지 않습니다.
+                      </div>
+                    )}
+                  </div>
 
-                <div className="mt-8 text-center">
-                  <h2 className="text-3xl font-black italic text-slate-900">
-                    {user?.nickname || user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
-                  </h2>
-                  <div className="flex items-center justify-center gap-2 mt-2">
-                    <p className="text-[10px] font-black text-slate-300 tracking-widest uppercase font-mono italic">
-                      {today}
-                    </p>
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                      dataSource === 'server' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {dataSource === 'server' ? '서버 데이터' : '로컬 미리보기'}
-                    </span>
+                  <div className="mt-8 text-center">
+                    <h2 className="text-3xl font-black italic text-slate-900">
+                      {user?.nickname || user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
+                    </h2>
+                    <div className="flex items-center justify-center gap-2 mt-2">
+                      <p className="text-[10px] font-black text-slate-300 tracking-widest uppercase font-mono italic">
+                        {today}
+                      </p>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                        dataSource === 'server' 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {dataSource === 'server' ? '서버 데이터' : '로컬 미리보기'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-10 p-3 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-mono">Overall Score</p>
-                <p className="text-6xl font-black text-indigo-600 tracking-tighter">
-                  {isLoadingData ? (
-                    <Loader className="w-10 h-10 animate-spin mx-auto text-indigo-300" />
-                  ) : (
-                    finalAnalysis ? result.overallScore : 0
-                  )}
-                  <span className="text-xl text-indigo-300 ml-1 italic font-light">/100</span>
-                </p>
-              </div>
-
-              <div className="space-y-4 mt-10">
-                <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Competency Settings</p>
-                <div className="p-6 bg-slate-50 rounded-[1.5rem] border border-slate-100 shadow-inner space-y-6">
-                  <div className="w-full space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-mono">Sensitivity Analysis</span>
-                      <span className="text-xs font-black text-indigo-600 font-mono">{analysisRange}%</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="0" max="100" 
-                      value={analysisRange} 
-                      onChange={(e) => setAnalysisRange(Number(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
-                    />
-                  </div>
-                  <div className="w-full h-32 border-2 border-dashed border-slate-200 rounded-[1.5rem] flex flex-col items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest text-center gap-2">
-                    <div className="relative w-12 h-12">
-                      <div className="absolute inset-0 border-2 border-indigo-500/20 rounded-full animate-ping" />
-                      <div className="relative flex items-center justify-center w-full h-full bg-slate-100 rounded-full text-indigo-500">?</div>
-                    </div>
-                    Analysis Pending
-                  </div>
+              {/* Col 1.2: Scores */}
+              <div className="col-span-2">
+                <div className="p-3 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-mono">Overall Score</p>
+                  <p className="text-8xl font-black text-indigo-600 tracking-tighter">
+                    {isLoadingData ? (
+                      <Loader className="w-16 h-16 animate-spin mx-auto text-indigo-300" />
+                    ) : (
+                      finalAnalysis ? result.overallScore : 0
+                    )}
+                    <span className="text-3xl text-indigo-300 ml-1 italic font-light">/100</span>
+                  </p>
                 </div>
+                <section className="space-y-6 mt-10">
+                  <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Detailed Scores</p>
+                  <div className="grid grid-cols-2 gap-x-12 gap-y-8 py-4">
+                    {detailedScoreItems.map((item, idx) => (
+                      <div key={idx} className={item.label === 'EXPRESSION' ? 'space-y-1' : 'space-y-3'}>
+                        <div className="flex justify-between items-center px-1">
+                          <p className="text-[11px] font-black text-slate-800 tracking-wider uppercase font-mono">
+                            {item.label}
+                          </p>
+                          <span className="text-[11px] font-black text-indigo-600 italic font-mono tracking-tighter">
+                            {item.label === 'EXPRESSION'
+                              ? ''
+                              : typeof item.value === 'number'
+                                ? `${item.value}/100`
+                                : '대기중'
+                            }
+                          </span>
+                        </div>
+                        {item.label !== 'EXPRESSION' ? (
+                          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                            <div 
+                              className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-1000 ease-out" 
+                              style={{ width: `${item.value ?? 0}%` }} 
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-base font-black text-indigo-600 italic font-mono tracking-tighter">
+                            {item.meta ?? 'neutral'}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {aggregatedScores && (
+                    <div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400">
+                      <span>
+                        Video 분석 {aggregatedScores.videoAnalysisCount}건 / 평균 {aggregatedScores.logicScore ?? 0}점
+                      </span>
+                      <span>
+                        STT {aggregatedScores.voiceAnalysisCount}건 / 평균 {aggregatedScores.voiceStabilityScore ?? 0}점
+                      </span>
+                      <span className="text-slate-500 italic tracking-normal lowercase">
+                        (합산 Overall 약 {aggregatedScores.overallScore ?? 0}점)
+                      </span>
+                    </div>
+                  )}
+                </section>
               </div>
             </div>
 
-            <div className="col-span-2 space-y-12">
-              <section className="space-y-6">
-                <div className="flex gap-4">
-                  <div className="flex-1 p-5 bg-slate-50 rounded-2xl border border-slate-100">
-                    <p className="text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest font-mono">Question Intent</p>
-                    <p className="text-sm font-bold leading-relaxed text-slate-600 italic">
-                      문항 {currentQuestion}번: {currentQuestionText}
-                    </p>
-                  </div>
-                  <div className="flex-1 p-5 bg-indigo-50 rounded-2xl border border-indigo-100">
-                    <p className="text-[10px] font-black text-indigo-400 mb-2 uppercase tracking-widest font-mono">Status</p>
-                    <p className="text-sm font-black text-indigo-900 tracking-tight italic font-mono uppercase">
+            <div className="border-b-2 border-slate-100 my-4" />
+
+            {/* --- Row 2: Question Details --- */}
+            <section className="space-y-6">
+              <div>
+                <div className="flex justify-between items-center mb-3 px-2">
+                  <p className="text-lg font-black text-slate-600 uppercase tracking-widest font-mono">
+                    Question #{currentQuestion}
+                  </p>
+                  <div className="text-right">
+                    <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest font-mono">Status</p>
+                    <p className="text-xs font-black text-indigo-900 tracking-tight font-mono uppercase">
                       {currentAnswerData && (currentAnswerData.content || currentAnswerData.answerText) ? "ANSWERED" : "SKIPPED"}
                     </p>
                   </div>
                 </div>
-
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest font-mono text-center">Interview Question</p>
-                  <div className="p-8 bg-slate-900 text-white rounded-[2rem] font-bold leading-snug italic shadow-2xl text-xl min-h-[100px] flex items-center justify-center text-center">
-                    {/* ★ 수정된 부분: 객체 대신 텍스트 출력 */}
-                    "{currentQuestionText}"
-                  </div>
+                <div className="p-8 bg-slate-900 text-white rounded-[2rem] font-bold leading-snug italic shadow-2xl text-xl min-h-[100px] flex items-center justify-center text-center">
+                  "{currentQuestionText}"
                 </div>
+              </div>
 
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest font-mono text-center">Answer Transcript</p>
-                  <div className="p-8 bg-white border border-slate-200 rounded-[2rem] text-sm font-medium leading-relaxed text-slate-500 italic min-h-[100px] flex items-center justify-center text-center">
-                    {currentAnswerText}
-                  </div>
+              <div>
+                <p className="text-center text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest font-mono">Your Answer</p>
+                <div className="p-8 bg-white border border-slate-200 rounded-[2rem] text-sm font-medium leading-relaxed text-slate-500 italic min-h-[150px] flex items-center justify-center text-center">
+                  {currentAnswerText}
                 </div>
-              </section>
+              </div>
+            </section>
+            
+            <div className="border-b-2 border-slate-100 my-4" />
 
-              <section className="space-y-8 pt-8 border-t border-slate-100">
-                <div className="grid grid-cols-2 gap-x-12 gap-y-8 px-2">
-                  {[
-                    { label: 'EYE CONTACT', val: result.eyeContactScore },
-                    { label: 'VOICE STABILITY', val: result.voiceStabilityScore },
-                    { label: 'SENTENCE LOGIC', val: result.logicScore },
-                    { label: 'EXPRESSION', val: result.expressionScore },
-                  ].map((item, idx) => (
-                    <div key={idx} className="space-y-3">
-                      <div className="flex justify-between items-center px-1">
-                        <p className="text-[11px] font-black text-slate-800 tracking-wider uppercase font-mono">{item.label}</p>
-                        <span className="text-[11px] font-black text-indigo-600 italic font-mono tracking-tighter">
-                          {item.val >= 80 ? 'Excellent' : item.val >= 60 ? 'Good' : 'Needs Work'}
-                        </span>
-                      </div>
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                        <div 
-                          className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-1000 ease-out" 
-                          style={{ width: `${item.val}%` }} 
-                        />
-                      </div>
-                    </div>
-                  ))}
+            {/* --- Row 3: AI Feedback Summary --- */}
+            <section className="p-10 bg-indigo-900 text-white rounded-[3rem] shadow-2xl relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full" />
+              <h4 className="text-xl font-black mb-8 italic underline decoration-indigo-400 underline-offset-8 uppercase">AI Feedback Summary</h4>
+              <div className="grid grid-cols-2 gap-10 text-xs leading-relaxed font-medium">
+                <div className="space-y-2">
+                  <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Strengths</p>
+                  <p className="opacity-90 font-bold leading-relaxed">{result.strengths}</p>
                 </div>
-              </section>
-
-              <section className="p-10 bg-indigo-900 text-white rounded-[3rem] shadow-2xl relative overflow-hidden">
-                <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full" />
-                <h4 className="text-xl font-black mb-8 italic underline decoration-indigo-400 underline-offset-8 uppercase">AI Feedback Summary</h4>
-                <div className="grid grid-cols-2 gap-10 text-xs leading-relaxed font-medium">
-                  <div className="space-y-2">
-                    <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Strengths</p>
-                    <p className="opacity-90 font-bold leading-relaxed">{result.strengths}</p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Improvement</p>
-                    <p className="opacity-90 font-bold leading-relaxed">{result.improvements}</p>
-                  </div>
+                <div className="space-y-2">
+                  <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Improvement</p>
+                  <p className="opacity-90 font-bold leading-relaxed">{result.improvements}</p>
                 </div>
-              </section>
-            </div>
+              </div>
+            </section>
           </div>
         </div>
       </div>

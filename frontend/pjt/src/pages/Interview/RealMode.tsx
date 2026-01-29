@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as faceapi from 'face-api.js';
 import { 
-  Menu, Timer, Mic, MicOff, Play, Square, Loader
+  Menu, Timer, Mic, MicOff, Play, Square, Loader, Settings
 } from 'lucide-react';
 
 import { interviewService } from '../../api/interviewService';
@@ -29,6 +29,20 @@ interface ExpressionData {
   questionId?: number;
 }
 
+interface VoiceOption {
+  name: string;
+  lang: string;
+  type: 'native' | 'google';
+  voice?: SpeechSynthesisVoice;
+}
+
+const VOICE_PRESETS = [
+  { label: '표준', rate: 1.0, pitch: 1.0 },
+  { label: '차분', rate: 0.8, pitch: 0.9 },
+  { label: '신속', rate: 1.4, pitch: 1.0 },
+  { label: '무게', rate: 0.9, pitch: 0.7 },
+];
+
 const RealMode: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -46,6 +60,7 @@ const RealMode: React.FC = () => {
   const expressionHistoryRef = useRef<ExpressionData[]>([]);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioThrottleRef = useRef(0);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   
   // 녹화 관련 Ref
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -59,12 +74,25 @@ const RealMode: React.FC = () => {
   const [audioLevel, setAudioLevel] = useState(0); 
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
   const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
+  const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<VoiceOption | null>(null);
+  const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false);
+  const [rate, setRate] = useState(() => {
+    const saved = localStorage.getItem('interview_voice_settings');
+    return saved ? (JSON.parse(saved).rate ?? 1.0) : 1.0;
+  });
+  const [pitch, setPitch] = useState(() => {
+    const saved = localStorage.getItem('interview_voice_settings');
+    return saved ? (JSON.parse(saved).pitch ?? 1.0) : 1.0;
+  });
+  const [isPanelMode, setIsPanelMode] = useState(false);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -162,7 +190,7 @@ const RealMode: React.FC = () => {
           .withFaceLandmarks().withFaceExpressions();
         if (detections.length > 0) {
           const expressions = detections[0].expressions;
-          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 30) - (expressions.sad * 20) - (expressions.angry * 20);
+          let score = 50 + (expressions.happy * 50) + (expressions.neutral * 10) - (expressions.sad * 25) - (expressions.angry * 25);
           expressionHistoryRef.current.push({
               timestamp: Date.now(),
               expressions: expressions,
@@ -182,6 +210,59 @@ const RealMode: React.FC = () => {
   }, [isRecording]);
 
   useEffect(() => { answerTimeRef.current = answerTime; }, [answerTime]);
+
+  useEffect(() => {
+    const updateVoices = () => {
+      const allVoices = window.speechSynthesis.getVoices();
+      const krVoices = allVoices.filter(v => v.lang.includes('ko') || v.lang.includes('KR'));
+      
+      const options: VoiceOption[] = krVoices.map(v => ({
+        name: v.name,
+        lang: v.lang,
+        type: 'native',
+        voice: v
+      }));
+
+      // Google Translate (Online) 옵션 추가
+      options.unshift({
+        name: 'Google Translate (Online)',
+        lang: 'ko-KR',
+        type: 'google'
+      });
+
+      setVoiceOptions(options);
+    };
+
+    updateVoices();
+    window.speechSynthesis.onvoiceschanged = updateVoices;
+  }, []);
+
+  useEffect(() => {
+    if (voiceOptions.length > 0 && !selectedVoice) {
+      const saved = localStorage.getItem('interview_voice_settings');
+      let savedVoiceName = null;
+      if (saved) {
+        try { savedVoiceName = JSON.parse(saved).voiceName; } catch {}
+      }
+
+      let targetVoice = voiceOptions.find(v => v.name === savedVoiceName);
+      if (!targetVoice) {
+        // 저장된 설정이 없으면 Google Online 우선, 없으면 첫 번째 옵션
+        targetVoice = voiceOptions.find(v => v.type === 'google') || voiceOptions[0];
+      }
+      if (targetVoice) setSelectedVoice(targetVoice);
+    }
+  }, [voiceOptions, selectedVoice]);
+
+  useEffect(() => {
+    if (selectedVoice) {
+      localStorage.setItem('interview_voice_settings', JSON.stringify({
+        voiceName: selectedVoice.name,
+        rate,
+        pitch
+      }));
+    }
+  }, [selectedVoice, rate, pitch]);
 
   useEffect(() => {
     const fetchInitialQuestion = async () => {
@@ -212,12 +293,98 @@ const RealMode: React.FC = () => {
 
   useEffect(() => {
     if (currentQuestion?.text && window.speechSynthesis) {
-      const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
-      utterance.lang = 'ko-KR';
-      window.speechSynthesis.speak(utterance);
-      return () => window.speechSynthesis.cancel();
+      window.speechSynthesis.cancel();
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+        audioPlayerRef.current = null;
+      }
+
+      // 다대일 면접 모드일 경우 랜덤 설정 적용
+      let targetVoice = selectedVoice;
+      let targetRate = rate;
+      let targetPitch = pitch;
+
+      if (isPanelMode && voiceOptions.length > 0) {
+        const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
+        const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
+        targetVoice = voiceOptions[randomVoiceIdx];
+        targetRate = VOICE_PRESETS[randomPresetIdx].rate;
+        targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
+      }
+
+      if (targetVoice?.type === 'google') {
+        // Google TTS (Unofficial)
+        // 긴 문장 처리를 위해 문장 단위로 분리 (200자 제한 대응)
+        const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
+        let index = 0;
+
+        const playNext = () => {
+          if (index >= sentences.length) return;
+
+          const sentence = sentences[index].trim();
+          if (!sentence) {
+            index++;
+            playNext();
+            return;
+          }
+
+          // 여전히 200자가 넘는 문장이 있다면 자름 (안전장치)
+          const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
+          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
+          
+          const audio = new Audio(url);
+          audio.playbackRate = targetRate;
+          
+          audio.onended = () => { index++; playNext(); };
+          audio.onerror = () => { index++; playNext(); };
+
+          audio.play().catch(e => console.error("Google TTS Error:", e));
+          audioPlayerRef.current = audio;
+        };
+
+        playNext();
+      } else {
+        // Native Browser TTS
+        const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+        utterance.lang = 'ko-KR';
+        if (targetVoice?.voice) {
+          utterance.voice = targetVoice.voice;
+        }
+        utterance.rate = targetRate;
+        utterance.pitch = targetPitch;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      return () => {
+        window.speechSynthesis.cancel();
+        if (audioPlayerRef.current) {
+          audioPlayerRef.current.pause();
+        }
+      };
     }
-  }, [currentQuestion?.text]);
+  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions]);
+
+  const handleTestVoice = () => {
+    if (!selectedVoice) return;
+    window.speechSynthesis.cancel();
+    if (audioPlayerRef.current) audioPlayerRef.current.pause();
+
+    const text = "현재 설정된 목소리입니다. 면접을 시작해볼까요?";
+
+    if (selectedVoice.type === 'google') {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(text)}`;
+      const audio = new Audio(url);
+      audio.playbackRate = rate;
+      audio.play().catch(e => console.error("Google TTS Error:", e));
+      audioPlayerRef.current = audio;
+    } else {
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (selectedVoice.voice) utterance.voice = selectedVoice.voice;
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
 
   const toggleMic = () => {
     if (streamRef.current) {
@@ -228,8 +395,7 @@ const RealMode: React.FC = () => {
       }
     }
   };
-  
-  // ★ 향후 영상 분석 결과를 redux에 저장하기 위한 작업
+
   const pollVideoAnalysis = (turnId: number, jobId: number) => {
     const interval = setInterval(async () => {
       try {
@@ -237,7 +403,6 @@ const RealMode: React.FC = () => {
         if (jobResult.status === 'DONE') {
           clearInterval(interval);
           console.log(`[Turn ${turnId}] 영상 분석 완료:`, jobResult);
-          // TODO: 분석 결과를 Redux에 저장하거나 UI에 표시하는 로직 추가
         } else if (jobResult.status === 'FAILED') {
           clearInterval(interval);
           console.error(`[Turn ${turnId}] 영상 분석 실패:`, jobResult.errorMessage);
@@ -246,7 +411,7 @@ const RealMode: React.FC = () => {
         clearInterval(interval);
         console.error(`[Turn ${turnId}] 영상 분석 폴링 오류:`, error);
       }
-    }, 3000); // 3초마다 폴링
+    }, 3000);
   };
 
   const ensureTopThreeEmotions = (items: { emotion: string; percent: number }[]) => {
@@ -257,47 +422,74 @@ const RealMode: React.FC = () => {
     return result;
   };
 
-  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number) => {
+  const summarizeEmotions = (entries: ExpressionData[]) => {
+    if (entries.length === 0) {
+      return {
+        mainEmotion: 'neutral',
+        emotionTop3: ensureTopThreeEmotions([]),
+      };
+    }
+
+    const totalEntries = Math.max(1, entries.length);
+    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
+      const sorted = Object.entries(entry.expressions).sort((a, b) => b[1] - a[1]);
+      const [topEmotion, topScore] = sorted[0];
+      const neutralScore = entry.expressions.neutral || 0;
+      const dominant = topEmotion === 'neutral' || topScore - neutralScore < 0.1
+        ? 'neutral'
+        : topEmotion;
+      acc[dominant] = (acc[dominant] || 0) + 1;
+      return acc;
+    }, {});
+
+    const sortedEmotions = Object.entries(emotionCounts)
+      .map(([emotion, count]) => ({
+        emotion,
+        count,
+        percent: Math.round((count / totalEntries) * 100),
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    const prioritized = [
+      ...sortedEmotions.filter(item => item.emotion !== 'neutral'),
+      ...sortedEmotions.filter(item => item.emotion === 'neutral'),
+    ];
+
+    const strongEmotion = prioritized.find(item => item.percent >= 15);
+    const mainEmotion = strongEmotion?.emotion || prioritized[0]?.emotion || 'neutral';
+    const emotionTop3 = ensureTopThreeEmotions(prioritized.slice(0, 3));
+
+    return { mainEmotion, emotionTop3 };
+  };
+
+  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number, duration: number) => {
     const entries = [...expressionHistoryRef.current];
     const totalEntries = entries.length;
-    const duration = Math.max(1, Math.round(answerTimeRef.current));
+    const safeDuration = Math.max(1, Math.round(duration));
     const avgScore = totalEntries > 0
       ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
       : 0;
     const normalizedScore = Math.min(100, Math.max(0, Math.round(avgScore)));
-    const emotionCounts = entries.reduce<Record<string, number>>((acc, entry) => {
-      const dominantEmotion = Object.entries(entry.expressions).reduce(
-        (prev, curr) => (curr[1] > prev[1] ? curr : prev),
-        ['neutral', 0]
-      )[0];
-      acc[dominantEmotion] = (acc[dominantEmotion] || 0) + 1;
-      return acc;
-    }, {});
-    const sortedEmotions = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1]);
-    const emotionTop3 = ensureTopThreeEmotions(sortedEmotions.slice(0, 3).map(([emotion, count]) => ({
-      emotion,
-      percent: Math.round((count / Math.max(1, totalEntries)) * 100)
-    })));
-    const mainEmotion = sortedEmotions[0]?.[0] || 'neutral';
+    const { mainEmotion, emotionTop3 } = summarizeEmotions(entries);
 
     return {
       interview_id: interviewIdValue,
       turn_id: turnId,
       summary: {
-        duration,
+        duration: safeDuration,
         eyeContactScore: normalizedScore,
         poseStabilityScore: normalizedScore,
-        movementScore: Math.max(0, 100 - normalizedScore),
+        movementScore: normalizedScore,
         mainEmotion,
         emotionTop3,
       }
     };
   };
 
-  const sendVideoAnalysisSummary = async (turnId: number) => {
+  const sendVideoAnalysisSummary = async (turnId: number, duration: number) => {
     if (!interviewId) return;
     const numericInterviewId = Number(interviewId);
-    const payload = buildVideoSummaryPayload(turnId, numericInterviewId);
+    const payload = buildVideoSummaryPayload(turnId, numericInterviewId, duration);
     try {
       const videoAnalysisResponse = await interviewService.analyzeVideo(numericInterviewId, turnId, payload);
       if (videoAnalysisResponse?.jobId) {
@@ -308,14 +500,14 @@ const RealMode: React.FC = () => {
     }
   };
 
-  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
+  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number, duration: number) => {
     try {
       const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
       const audioFile = new File([audioBlob], `a_${turnId}.webm`, { type: 'audio/webm' });
 
       // 1. 순차 업로드 (video -> audio)
       await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
-      await sendVideoAnalysisSummary(turnId);
+      await sendVideoAnalysisSummary(turnId, duration);
       await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
       
       // 2. 서버 파일 처리 딜레이
@@ -401,11 +593,10 @@ const RealMode: React.FC = () => {
   };
 
   // ★ 답변 처리 로직 (Blob 크기 체크 추가)
-  const processAndAdvance = async (videoBlob: Blob, audioBlob: Blob) => {
+  const processAndAdvance = useCallback(async (videoBlob: Blob, audioBlob: Blob, duration: number) => {
     if (audioBlob.size === 0) {
       console.error("[RealMode] 오디오 데이터가 비어있습니다.");
       alert("음성 녹음 데이터가 정상적으로 생성되지 않았습니다. 다시 시도해주세요.");
-      setIsRecording(false);
       setIsProcessing(false);
       return;
     }
@@ -422,15 +613,14 @@ const RealMode: React.FC = () => {
     dispatch(saveAnswer({
       questionId: currentIndex,
       content: `[녹화 완료]`,
-      duration: answerTimeRef.current,
+      duration: duration,
       videoUrl: videoUrl,
       turnId: turnId
     }));
     
-    uploadAndAnalyze(videoBlob, audioBlob, turnId);
-  };
+    uploadAndAnalyze(videoBlob, audioBlob, turnId, duration);
+  }, [currentQuestion, interviewId, currentIndex, dispatch]);
 
-  // ★ 녹화 시작 (두 녹화기 동기화 수정)
   const handleStartRecording = () => {
     if (!streamRef.current || !audioStreamRef.current) {
       alert("장비 권한을 확인해주세요.");
@@ -439,6 +629,8 @@ const RealMode: React.FC = () => {
 
     recordedChunksRef.current = [];
     audioChunksRef.current = [];
+    setAnswerTime(0);
+    expressionHistoryRef.current = [];
 
     const videoMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     const audioMime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
@@ -449,24 +641,6 @@ const RealMode: React.FC = () => {
     vRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunksRef.current.push(e.data); };
     aRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
 
-    // 종료 시점 동기화를 위한 Promise 처리
-    const waitForStop = () => {
-      let stoppedCount = 0;
-      const checkAndProcess = () => {
-        stoppedCount++;
-        if (stoppedCount === 2) {
-          processAndAdvance(
-            new Blob(recordedChunksRef.current, { type: videoMime }),
-            new Blob(audioChunksRef.current, { type: audioMime })
-          );
-        }
-      };
-      vRecorder.onstop = checkAndProcess;
-      aRecorder.onstop = checkAndProcess;
-    };
-
-    waitForStop();
-
     mediaRecorderRef.current = vRecorder;
     audioRecorderRef.current = aRecorder;
 
@@ -476,10 +650,33 @@ const RealMode: React.FC = () => {
   };
 
   const handleStopRecording = () => {
+    setIsProcessing(true);
     if (isRecording) {
-      setIsProcessing(true);
+      // 종료 시점 동기화를 위한 Promise 처리
+      // 여기서는 간단히 stop 호출 후 onstop 이벤트에서 처리하도록 위임 (processAndAdvance 호출은 onstop에서 처리해야 함)
+      // 하지만 기존 로직 복원을 위해 onstop 핸들러를 여기서 연결
+      const waitForStop = () => {
+        let stoppedCount = 0;
+        const checkAndProcess = () => {
+          stoppedCount++;
+          if (stoppedCount === 2) {
+             const videoMime = mediaRecorderRef.current?.mimeType || 'video/webm';
+             const audioMime = audioRecorderRef.current?.mimeType || 'audio/webm';
+             processAndAdvance(
+              new Blob(recordedChunksRef.current, { type: videoMime }),
+              new Blob(audioChunksRef.current, { type: audioMime }),
+              answerTimeRef.current
+            );
+          }
+        };
+        if (mediaRecorderRef.current) mediaRecorderRef.current.onstop = checkAndProcess;
+        if (audioRecorderRef.current) audioRecorderRef.current.onstop = checkAndProcess;
+      };
+
+      waitForStop();
       mediaRecorderRef.current?.stop();
       audioRecorderRef.current?.stop();
+      setIsRecording(false);
     }
   };
 
@@ -510,12 +707,113 @@ const RealMode: React.FC = () => {
               <Menu className="w-6 h-6 text-zinc-400" />
               <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
-                  Question {currentIndex + 1} / {questions.length}
+                  Question {currentIndex + 1} / 5
               </div>
           </div>
-          <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
-              나가기
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+                <button 
+                  onClick={() => setIsVoiceDropdownOpen(!isVoiceDropdownOpen)}
+                  className="p-2 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 rounded-lg transition-all text-zinc-400 hover:text-white"
+                  title="면접관 목소리 설정"
+                >
+                  <Settings className="w-5 h-5" />
+                </button>
+                
+                {isVoiceDropdownOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-72 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl p-5 z-50 flex flex-col gap-5">
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">면접관 목소리</span>
+                      <select 
+                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                        value={selectedVoice?.name || ''}
+                        onChange={(e) => {
+                          const voice = voiceOptions.find(v => v.name === e.target.value);
+                          if (voice) setSelectedVoice(voice);
+                        }}
+                      >
+                        {voiceOptions.map(v => <option key={v.name} value={v.name}>{v.name} {v.type === 'google' ? '(Online)' : ''}</option>)}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-2 pb-2 border-b border-zinc-800">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">다대일 면접 모드</span>
+                        <button 
+                            onClick={() => setIsPanelMode(!isPanelMode)}
+                            className={`w-10 h-5 rounded-full transition-colors relative ${isPanelMode ? 'bg-red-500' : 'bg-zinc-700'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-transform ${isPanelMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-zinc-500 leading-tight">매 질문마다 목소리와 톤이 무작위로 변경되어 여러 면접관이 있는 듯한 효과를 줍니다.</p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">스타일 프리셋</span>
+                      <div className="grid grid-cols-4 gap-2">
+                        {VOICE_PRESETS.map((preset) => (
+                          <button
+                            key={preset.label}
+                            onClick={() => {
+                              setRate(preset.rate);
+                              setPitch(preset.pitch);
+                            }}
+                            className={`px-1 py-2 rounded-lg text-[10px] font-bold border transition-all ${
+                              rate === preset.rate && pitch === preset.pitch
+                                ? 'bg-red-500/20 border-red-500 text-red-400'
+                                : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                        <span>말하기 속도</span>
+                        <span className="text-red-400">{rate.toFixed(1)}x</span>
+                      </div>
+                      <input 
+                        type="range" min="0.5" max="2.0" step="0.1" 
+                        value={rate} 
+                        onChange={(e) => setRate(parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                        <span>목소리 톤</span>
+                        <span className="text-red-400">{pitch.toFixed(1)}</span>
+                      </div>
+                      <input 
+                        type="range" min="0.5" max="2.0" step="0.1" 
+                        value={pitch} 
+                        onChange={(e) => setPitch(parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                      />
+                    </div>
+
+                    <button 
+                        onClick={handleTestVoice}
+                        className="w-full py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg text-xs font-bold text-red-400 transition-colors flex items-center justify-center gap-2"
+                    >
+                        <Play className="w-3 h-3 fill-current" /> 테스트 듣기
+                    </button>
+
+                    <div className="text-[10px] text-zinc-500 mt-1 p-2 bg-zinc-800 rounded-lg leading-relaxed">
+                      * 원하는 목소리가 없다면 PC 설정의 <strong>[언어 및 음성]</strong>에서 음성 패키지를 추가 설치해주세요.
+                    </div>
+                  </div>
+                )}
+            </div>
+            <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
+                나가기
+            </button>
+          </div>
       </header>
 
       <div className="flex-1 flex min-h-0">
@@ -572,7 +870,6 @@ const RealMode: React.FC = () => {
                   </div>
                   
                   <div className="space-y-4">
-                      <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest border-b border-zinc-800 pb-2">Key Keywords</h3>
                       <div className="flex flex-wrap gap-2">
                           {currentQuestion?.keywords.map((k, i) => (
                               <span key={i} className="px-3 py-1.5 bg-zinc-800 text-zinc-300 text-sm rounded-lg border border-zinc-700"># {k}</span>

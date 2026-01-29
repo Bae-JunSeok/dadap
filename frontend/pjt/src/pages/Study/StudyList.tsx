@@ -1,5 +1,6 @@
+// filepath: src/pages/Study/StudyList.tsx
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import PostItem from './PostItem';
 import CategoryBar from './CategoryBar'; 
@@ -17,31 +18,53 @@ import { interviewService } from '../../api/interviewService';
 
 const StudyList: React.FC = () => {
   const { category } = useParams<{ category: string }>();
-  // filteredPosts는 Redux의 currentCategory에 의존하므로, 
-  // Redux 상태 업데이트와 데이터 페칭을 URL 기준으로 맞춰야 합니다.
+  
+  // URL 쿼리 파라미터(?page=...) 처리를 위한 Hook
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const filteredPosts = useSelector(selectFilteredPosts);
   const currentCategory = useSelector(selectCurrentCategory);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+
+  // [중요] 초기 로드 시 URL에 있는 page 값을 state로 가져옵니다.
+  const [page, setPage] = useState(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const pageParam = searchParams.get('page');
+    // pageParam이 있으면 숫자로 변환, 없으면 0 (첫 페이지)
+    return pageParam ? Number(pageParam) : 0;
+  });
 
   // 1. URL 파라미터가 변경되면 Redux currentCategory 동기화
   useEffect(() => {
     if (category) {
       let cat = category.toUpperCase();
-      // URL 단축어 -> 실제 카테고리명 매핑
-      if (cat === 'DSA') cat = 'DATA STR';
-      if (cat === 'NW') cat = 'NETWORK';
-      
+      // URL -> 내부 카테고리명 매핑
+      if (cat === 'NETWORK') cat = 'NETWORK';
+      else if (cat === 'FE') cat = 'FE';
+      else if (cat === 'BE') cat = 'BE';
+      else if (cat === 'OS') cat = 'OS';
+      else if (cat === 'DSA') cat = 'DSA';
+      else if (cat === 'DB') cat = 'DB';
+      else if (cat === 'ALL') cat = 'ALL';
       dispatch(setCategory(cat));
     } else {
-        // category 파라미터가 없으면 기본값 ALL로 설정 (혹은 리다이렉트되겠지만)
-        dispatch(setCategory('ALL'));
+      dispatch(setCategory('ALL'));
     }
   }, [category, dispatch]);
 
-  // 제목 기반 카테고리 추론 함수 (백엔드 미지원 대응)
+  // 2. page 상태가 변경될 때마다 URL 쿼리 스트링 업데이트
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    searchParams.set('page', page.toString());
+    
+    // 페이지 이동 없이 URL만 업데이트 (replace: true로 뒤로가기 히스토리 꼬임 방지)
+    navigate({ search: searchParams.toString() }, { replace: true });
+  }, [page, navigate]);
+
+  // 제목 기반 카테고리 추론 함수
   const inferCategory = (title: string, defaultCat: string): string => {
     const t = title.toUpperCase();
     if (t.includes('DB') || t.includes('SQL') || t.includes('트랜잭션') || t.includes('TRANSACTION') || t.includes('INDEX') || t.includes('정규화')) return 'DB';
@@ -51,74 +74,61 @@ const StudyList: React.FC = () => {
     if (t.includes('운영체제') || t.includes('OS') || t.includes('프로세스') || t.includes('스레드') || t.includes('메모리') || t.includes('스케줄링') || t.includes('CS')) return 'CS';
     if (t.includes('알고리즘') || t.includes('자료구조') || t.includes('STACK') || t.includes('QUEUE') || t.includes('TREE') || t.includes('GRAPH') || t.includes('정렬')) return 'DATA STR';
     
-    // 추론 실패 시
     return defaultCat === 'ALL' ? 'CS' : defaultCat; 
   };
 
   useEffect(() => {
-    // 백엔드에서 질문 목록을 받아와 Redux에 저장
     const fetchPosts = async () => {
       try {
         setLoading(true);
-        // URL의 category 파라미터를 기준으로 API 요청
         const rawCat = category ? category.toUpperCase() : 'ALL';
         let catKey = rawCat;
-        if (catKey === 'DSA') catKey = 'DATA STR';
-        if (catKey === 'NW') catKey = 'NETWORK';
-
+        // 카테고리명 <-> ID 매핑 (백엔드 순서: OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6)
         const categoryMap: Record<string, number> = {
-          DB: 1,
-          CS: 2,
-          FE: 3,
-          BE: 4,
-          NETWORK: 5,
-          'DATA STR': 6,
+          OS: 1, NETWORK: 2, DSA: 3, DB: 4, FE: 5, BE: 6
         };
-
         const categoryIdToName: Record<number, string> = {
-          1: 'DB',
-          2: 'CS',
-          3: 'FE',
-          4: 'BE',
-          5: 'NETWORK',
-          6: 'DATA STR',
+          1: 'OS', 2: 'NETWORK', 3: 'DSA', 4: 'DB', 5: 'FE', 6: 'BE'
         };
 
         const categoryId = categoryMap[catKey];
-
         const params: { categoryId?: number; page?: number; size?: number } = { page, size: 10 };
         if (categoryId) params.categoryId = categoryId;
 
         const res = await interviewService.getQuestions(params);
         console.log('getQuestions response:', res);
-        
+
         const items = (res as any).items || [];
         setTotalPages((res as any).totalPages ?? 1);
-        const mapped: StudyPost[] = items.map((it: any) => {
-          // 1. API가 categoryId를 준 경우 (이상적)
+        // 카테고리 우선순위: OS(1), NETWORK(2), DSA(3), DB(4), FE(5), BE(6)
+        const categoryOrder = { OS: 1, NETWORK: 2, DSA: 3, DB: 4, FE: 5, BE: 6 };
+        let mapped: StudyPost[] = items.map((it: any) => {
           let finalCategory = it.categoryId ? categoryIdToName[it.categoryId] : undefined;
-          
-          // 2. API가 안 줬고, 현재 ALL 탭인 경우 -> 제목 기반 추론
+          let catId = it.categoryId;
           if (!finalCategory && catKey === 'ALL') {
-              finalCategory = inferCategory(it.title, 'CS');
+            finalCategory = inferCategory(it.title, 'NETWORK');
           }
-
-          // 3. API가 안 줬고, 특정 탭인 경우 -> 해당 탭 이름 사용
-          if (!finalCategory) {
-              finalCategory = catKey;
-          }
-          
           return {
             id: it.questionId,
             title: it.title,
-            category: finalCategory || 'CS',
+            category: finalCategory || '',
             author: 'DADAP_Archive',
             date: '',
             views: 0,
             comments: 0,
             content: '',
+            _catId: catId // 내부 정렬용
           };
         });
+        // 카테고리 우선순위로 정렬
+        mapped = mapped.sort((a, b) => {
+          const aOrder = categoryOrder[a.category] || 99;
+          const bOrder = categoryOrder[b.category] || 99;
+          if (aOrder !== bOrder) return aOrder - bOrder;
+          return Number(a.id) - Number(b.id);
+        });
+        // _catId 제거
+        mapped = mapped.map(({ _catId, ...rest }) => rest);
         console.log('mapped study posts:', mapped);
         dispatch(setPosts(mapped));
       } catch (e) {
@@ -130,24 +140,18 @@ const StudyList: React.FC = () => {
     };
 
     fetchPosts();
-  }, [dispatch, category, page]); // 의존성: currentCategory 대신 URL category 사용
+  }, [dispatch, category, page]); 
 
-  // 로그 전용: 사용자가 카테고리 버튼을 클릭할 때마다 categoryId를 콘솔에 찍습니다.
+  // 3. 카테고리 변경 시 페이지 리셋 로직
   useEffect(() => {
-    const categoryMap: Record<string, number> = {
-      DB: 1,
-      CS: 2,
-      FE: 3,
-      BE: 4,
-      NETWORK: 5,
-      'DATA STR': 6,
-    };
+    // 카테고리 변경 시 페이지 리셋
     const key = currentCategory?.toUpperCase?.() || 'ALL';
-    const categoryId = categoryMap[key];
-    console.log('category changed:', currentCategory, 'categoryId:', categoryId);
-    // reset to first page when category changes
-    setPage(0);
-  }, [currentCategory]);
+    // URL에 'page' 파라미터가 "없을 때만" 0페이지로 리셋합니다.
+    const searchParams = new URLSearchParams(location.search);
+    if (!searchParams.has('page')) {
+      setPage(0);
+    }
+  }, [currentCategory, location.search]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
@@ -157,7 +161,6 @@ const StudyList: React.FC = () => {
         </div>
 
       <div className="relative z-10 max-w-5xl mx-auto pt-32 px-6">
-        {/* 헤더: 카테고리 선택에 따라 제목 변경 */}
         <div className="text-center mb-16">
           <h1 className="text-7xl md:text-8xl font-black text-white tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
             {currentCategory === 'ALL' ? 'CS STUDY' : currentCategory}
@@ -167,12 +170,10 @@ const StudyList: React.FC = () => {
           </p>
         </div>
 
-        {/* 카테고리 버튼들 */}
         <div className="mb-12">
             <CategoryBar />
         </div>
 
-        {/* 게시글 목록 */}
         <main className="border-t border-zinc-800/50">
           {loading ? (
             <div className="text-center py-20">
@@ -191,6 +192,14 @@ const StudyList: React.FC = () => {
                 views={post.views}
                 likes={post.likes}
                 isLiked={post.isLiked}
+                
+                // [수정] 
+                // 1. 현재 페이지 정보를 넘겨줍니다.
+                currentPage={page} 
+                
+                // 2. ★ [추가됨] 현재 보고 있는 리스트의 카테고리(URL slug)를 넘겨줍니다.
+                // 이 값이 있어야 상세 페이지에서 '뒤로가기' 할 때 원래 있던 탭(ALL 등)으로 돌아옵니다.
+                returnCategory={category || 'all'}
               />
             ))
           ) : (
@@ -200,7 +209,6 @@ const StudyList: React.FC = () => {
           )}
         </main>
 
-        {/* 페이지네이션 UI */}
         <footer className="flex justify-center items-center gap-3 mt-16 pb-16">
           <button
             onClick={() => setPage(0)}

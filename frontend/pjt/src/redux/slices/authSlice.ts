@@ -49,7 +49,7 @@ if (savedUserInfo) {
 
 // 초기 state
 const initialState: AuthState = {
-  isLoggedIn: false, // 실제 서비스 보안을 위해 false로 설정
+  isLoggedIn: !!savedAccessToken, // 토큰이 있으면 로그인 상태로 시작
   accessToken: savedAccessToken || null,
   refreshToken: null,
   ...initialUserInfo, // 고양이 프사 등 통합된 유저 정보 포함

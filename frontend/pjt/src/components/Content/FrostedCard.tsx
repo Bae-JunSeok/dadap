@@ -2,25 +2,25 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { interviewService } from '../../api/interviewService';
 
-// 카테고리별 스타일 매핑
+// Study API와 동일하게: DB(1), OS(2), FE(3), BE(4), NETWORK(5), DSA(6)만 사용
 const CATEGORY_COLOR_MAP: Record<string, { name: string; mainHex: string; darkHex: string; lightHex: string; colorClass: string; bgClass: string; borderClass: string }> = {
-  os: { name: 'OS', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE', colorClass: 'text-white', bgClass: 'bg-blue-400/10', borderClass: 'border-blue-400/30' },
-  network: { name: 'NETWORK', mainHex: '#C084FC', darkHex: '#6B21A8', lightHex: '#DDD6FE', colorClass: 'text-white', bgClass: 'bg-purple-400/10', borderClass: 'border-purple-400/30' },
-  ds: { name: 'DSA', mainHex: '#F472B6', darkHex: '#9D174D', lightHex: '#FBCFE8', colorClass: 'text-white', bgClass: 'bg-pink-400/10', borderClass: 'border-pink-400/30' },
-  db: { name: 'DB', mainHex: '#FACC15', darkHex: '#A16207', lightHex: '#FEF08A', colorClass: 'text-white', bgClass: 'bg-yellow-400/10', borderClass: 'border-yellow-400/30' },
-  backend: { name: 'BE', mainHex: '#4ADE80', darkHex: '#166534', lightHex: '#DCFCE7', colorClass: 'text-white', bgClass: 'bg-green-400/10', borderClass: 'border-green-400/30' },
-  frontend: { name: 'FE', mainHex: '#22D3EE', darkHex: '#0E7490', lightHex: '#CFFAFE', colorClass: 'text-white', bgClass: 'bg-cyan-400/10', borderClass: 'border-cyan-400/30' },
-  cs: { name: 'CS', mainHex: '#94A3B8', darkHex: '#475569', lightHex: '#CBD5E1', colorClass: 'text-white', bgClass: 'bg-slate-400/10', borderClass: 'border-slate-400/30' },
+  DB: { name: 'DB', mainHex: '#FACC15', darkHex: '#A16207', lightHex: '#FEF08A', colorClass: 'text-white', bgClass: 'bg-yellow-400/10', borderClass: 'border-yellow-400/30' },
+  OS: { name: 'OS', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE', colorClass: 'text-white', bgClass: 'bg-blue-400/10', borderClass: 'border-blue-400/30' },
+  FE: { name: 'FE', mainHex: '#22D3EE', darkHex: '#0E7490', lightHex: '#CFFAFE', colorClass: 'text-white', bgClass: 'bg-cyan-400/10', borderClass: 'border-cyan-400/30' },
+  BE: { name: 'BE', mainHex: '#4ADE80', darkHex: '#166534', lightHex: '#DCFCE7', colorClass: 'text-white', bgClass: 'bg-green-400/10', borderClass: 'border-green-400/30' },
+  NETWORK: { name: 'NETWORK', mainHex: '#C084FC', darkHex: '#6B21A8', lightHex: '#DDD6FE', colorClass: 'text-white', bgClass: 'bg-purple-400/10', borderClass: 'border-purple-400/30' },
+  DSA: { name: 'DSA', mainHex: '#F472B6', darkHex: '#9D174D', lightHex: '#FBCFE8', colorClass: 'text-white', bgClass: 'bg-pink-400/10', borderClass: 'border-pink-400/30' },
 };
 
-// 기본 데이터 풀 (API 로딩 실패 시 사용)
+// 기본 데이터 풀 (API 로딩 실패 시 사용, 카테고리 대문자)
 const FALLBACK_POOL = [
-  { id: 'processes-threads', category: "os", title: "프로세스와 스레드", desc: "운영체제에서 실행되는 프로그램의 단위와 그 안의 실행 흐름을 이해합니다." },
-  { id: 'tcp-ip', category: "network", title: "TCP/IP 4계층 모델", desc: "인터넷 통신의 핵심 프로토콜 스택과 각 계층의 역할을 심층 분석합니다." },
-  { id: 'sql-joins', category: "db", title: "SQL JOIN의 종류와 활용법", desc: "관계형 데이터베이스에서 여러 테이블을 연결하는 다양한 JOIN 연산자를 학습합니다." },
-  { id: 'javascript', category: "ds", title: "JavaScript 비동기 처리", desc: "싱글 스레드 JavaScript에서 비동기 작업을 처리하는 이벤트 루프와 Promise를 다룹니다." },
-  { id: 'css', category: "ds", title: "CSS 핵심 원리", desc: "웹 페이지 스타일링의 기본이 되는 선택자, 계단식 상속, 박스 모델을 심도 있게 탐구합니다." },
-  { id: 'html', category: "os", title: "HTML의 구조와 원칙", desc: "웹 문서의 뼈대를 이루는 HTML의 기본 구조와 접근성, SEO 원칙을 이해합니다." },
+  { id: 'all-archive', category: "ALL", title: "전체 아카이브", desc: "모든 카테고리의 학습 자료를 한눈에 볼 수 있습니다." },
+  { id: 'processes-threads', category: "OS", title: "프로세스와 스레드", desc: "운영체제에서 실행되는 프로그램의 단위와 그 안의 실행 흐름을 이해합니다." },
+  { id: 'tcp-ip', category: "NETWORK", title: "TCP/IP 4계층 모델", desc: "인터넷 통신의 핵심 프로토콜 스택과 각 계층의 역할을 심층 분석합니다." },
+  { id: 'javascript', category: "DSA", title: "JavaScript 비동기 처리", desc: "싱글 스레드 JavaScript에서 비동기 작업을 처리하는 이벤트 루프와 Promise를 다룹니다." },
+  { id: 'sql-joins', category: "DB", title: "SQL JOIN의 종류와 활용법", desc: "관계형 데이터베이스에서 여러 테이블을 연결하는 다양한 JOIN 연산자를 학습합니다." },
+  { id: 'css', category: "FE", title: "CSS 핵심 원리", desc: "웹 페이지 스타일링의 기본이 되는 선택자, 계단식 상속, 박스 모델을 심도 있게 탐구합니다." },
+  { id: 'html', category: "BE", title: "HTML의 구조와 원칙", desc: "웹 문서의 뼈대를 이루는 HTML의 기본 구조와 접근성, SEO 원칙을 이해합니다." },
 ];
 
 interface CardItem {
@@ -41,13 +41,15 @@ const Premium3DArchive: React.FC = () => {
   useEffect(() => {
     const fetchStudyData = async () => {
       try {
+
+        // 순서: OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6 (ALL은 프론트에서만)
         const categories = [
-          { id: 1, key: 'db' },       // DB
-          { id: 2, key: 'cs' },       // CS
-          { id: 3, key: 'frontend' }, // FE
-          { id: 4, key: 'backend' },  // BE
-          { id: 5, key: 'network' },  // NETWORK
-          { id: 6, key: 'ds' }        // DATA STR
+          { id: 1, key: 'OS' },
+          { id: 2, key: 'NETWORK' },
+          { id: 3, key: 'DSA' },
+          { id: 4, key: 'DB' },
+          { id: 5, key: 'FE' },
+          { id: 6, key: 'BE' },
         ];
 
         const requests = categories.map(cat => 
@@ -58,33 +60,23 @@ const Premium3DArchive: React.FC = () => {
 
         const results = await Promise.all(requests);
         
+        // 백엔드에서 주는 순서대로 카테고리별 데이터 연결
         let combinedItems: CardItem[] = [];
-
         results.forEach(({ key, items }) => {
-          if (items.length > 0) {
+          if (items.length > 0 && CATEGORY_COLOR_MAP[key]) {
             const shuffled = [...items].sort(() => Math.random() - 0.5).slice(0, 3);
-            const mapped = shuffled.map((it: any) => {
-                let finalCat = key;
-                if (key === 'cs') {
-                     const t = it.title.toUpperCase();
-                     if (t.includes('OS') || t.includes('운영체제') || t.includes('프로세스') || t.includes('스레드') || t.includes('메모리')) {
-                         finalCat = 'os';
-                     }
-                }
-                return {
-                    id: it.questionId,
-                    questionId: it.questionId,
-                    category: finalCat,
-                    title: it.title,
-                    desc: "학습 아카이브에서 상세 내용을 확인하세요."
-                };
-            });
+            const mapped = shuffled.map((it: any) => ({
+              id: it.questionId,
+              questionId: it.questionId,
+              category: key, // 대문자
+              title: it.title,
+              desc: "학습 아카이브에서 상세 내용을 확인하세요."
+            }));
             combinedItems = [...combinedItems, ...mapped];
           }
         });
-
         if (combinedItems.length > 0) {
-          setDataPool(combinedItems.sort(() => Math.random() - 0.5));
+          setDataPool(combinedItems);
         }
       } catch (e) {
         console.error("Failed to load slider data:", e);
@@ -104,10 +96,10 @@ const Premium3DArchive: React.FC = () => {
   const lastTimeRef = React.useRef<number | null>(null);
 
   const displayItems = useMemo(() => {
-    // 10 sets to ensure seamless infinite loop buffer
+    // 5 sets to ensure seamless infinite loop buffer while maintaining performance
     // 데이터 풀이 바뀌면 다시 섞어서 배치
     const shuffled = [...dataPool].sort(() => Math.random() - 0.5);
-    return Array(20).fill(shuffled).flat();
+    return Array(5).fill(shuffled).flat();
   }, [dataPool]);
 
   // Card layout constants
@@ -210,8 +202,10 @@ const Premium3DArchive: React.FC = () => {
           className="flex w-max"
           style={{ transform: `translateX(${position}px)` }}
         >
+
           {displayItems.map((item, index) => {
-            const currentCategory = CATEGORY_COLOR_MAP[item.category] || CATEGORY_COLOR_MAP.os;
+            if (!CATEGORY_COLOR_MAP[item.category]) return null;
+            const currentCategory = CATEGORY_COLOR_MAP[item.category];
 
             return (
               <div
@@ -336,7 +330,7 @@ const Premium3DArchive: React.FC = () => {
                     }}
                     className="px-8 py-4 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2"
                   >
-                    문서 전체 보기 
+                    학습 하러 가기
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                   </button>
                 </div>

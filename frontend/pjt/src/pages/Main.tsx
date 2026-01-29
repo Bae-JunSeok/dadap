@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { motion, useScroll } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import Dashboard from '../components/Content/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
 
@@ -13,11 +13,11 @@ const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) 
   </button>
 );
 
-const Main: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
+const Main: React.FC = React.memo(() => {
+  const { scrollRef } = useOutletContext<{ scrollRef: React.RefObject<HTMLDivElement> }>();
   const navigate = useNavigate();
   const { scrollYProgress } = useScroll({ 
-    container: containerRef,
+    container: scrollRef,
     offset: ["start start", "end end"]
   });
 
@@ -27,19 +27,19 @@ const Main: React.FC = () => {
       opacity: 1,
       transition: { 
         staggerChildren: 0.1,
-        ease: [0.16, 1, 0.3, 1] as any,
-        duration: 0.8
+        ease: "easeOut",
+        duration: 0.4
       }
     }
-  };
+  } as const;
   
   const itemVariants = {
-    hidden: { opacity: 0, y: 40 },
+    hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0 },
-  };
+  } as const;
 
   return (
-    <div ref={containerRef} className="bg-black w-full text-white selection:bg-white/20 overflow-y-scroll snap-y snap-mandatory scroll-smooth relative font-sans scrollbar-hide h-[100dvh]">
+    <div className="bg-black w-full text-white selection:bg-white/20 relative font-sans">
       
       {/* Scroll Progress Bar */}
       <motion.div 
@@ -94,7 +94,7 @@ const Main: React.FC = () => {
                   { text: 'Tech Archive', route: '/study/category/all' },
                   { text: 'My AI Log', route: '/mypage/ai-log' },
                 ];
-                const repeated = Array(20).fill(items).flat();
+                const repeated = Array(4).fill(items).flat();
                 return repeated.map((it, i) => (
                   <MarqueeItem
                     key={`${it.text}-${i}`}
@@ -196,6 +196,6 @@ const Main: React.FC = () => {
       `}</style>
     </div>
   );
-};
+});
 
 export default Main;

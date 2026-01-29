@@ -8,20 +8,26 @@ import ScrollToTop from '../Common/ScrollToTop';
 const MainLayout: React.FC = () => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isChatVisible, setIsChatVisible] = useState<boolean>(true);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
   const location = useLocation();
   const isMainPage = location.pathname === '/';
   const isInterviewPage = location.pathname.startsWith('/interview');
 
+  // Context memoization to prevent unnecessary re-renders of children when location changes
+  const contextValue = React.useMemo(() => ({ 
+    isOpen, 
+    setIsOpen, 
+    isChatVisible, 
+    setIsChatVisible, 
+    scrollRef 
+  }), [isOpen, isChatVisible]);
+
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
       
-      {/* Layer 2: ChatBot & ScrollToTop - fixed position */}
+      {/* Layer 2: ChatBot - fixed position */}
       <div className="fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-4">
         <ChatBot isVisible={isChatVisible} setIsVisible={setIsChatVisible} />
-      </div>
-      
-      <div className="fixed bottom-6 right-24 z-[70]">
-        <ScrollToTop />
       </div>
 
       <Header 
@@ -31,9 +37,11 @@ const MainLayout: React.FC = () => {
         setIsVisible={setIsChatVisible} 
         isInterviewPage={isInterviewPage} 
       />
-      {/* Layer 3: Main Content - flex-1과 overflow-y-auto로 해당 영역 내부에서만 스크롤 발생 */}
-      <main className={`relative z-0 flex-1 overflow-y-auto scrollbar-hide ${isMainPage ? 'snap-y snap-mandatory scroll-smooth' : ''}`}>
-        <Outlet context={{ isOpen, setIsOpen, isChatVisible, setIsChatVisible }} />
+      <main 
+        ref={scrollRef}
+        className={`relative z-0 flex-1 overflow-y-auto scrollbar-hide ${isMainPage ? 'snap-y snap-mandatory' : ''}`}
+      >
+        <Outlet context={contextValue} />
         <Footer />
       </main>
 
