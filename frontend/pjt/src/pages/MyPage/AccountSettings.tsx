@@ -1,100 +1,193 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { 
-  ChevronLeft, Camera, User, Mail, Lock, 
+  Camera, User, Mail, Lock, 
   Briefcase, Save, AlertCircle, CheckCircle2, ChevronDown 
 } from 'lucide-react';
 import type { RootState } from '../../redux/store';
-
-// 직무 선택 옵션 리스트
-const JOB_TITLES = [
-  "Frontend Developer",
-  "Backend Developer",
-  "Full Stack Developer",
-  "Mobile App Developer",
-  "DevOps Engineer",
-  "AI/ML Engineer",
-  "Data Scientist",
-  "UI/UX Designer",
-  "Product Manager",
-  "Student / Job Seeker",
-  "Other"
-];
+import { updateUserInfo } from '../../redux/slices/authSlice';
+import { mypageService } from '../../api/services/mypageService';
+import MyPageHeader from '../../components/MyPage/MyPageHeader';
+import { motion } from 'framer-motion';
 
 const AccountSettings: React.FC = () => {
   const navigate = useNavigate();
-  const { nickname, email, profileImage } = useSelector((state: RootState) => state.auth);
+  const dispatch = useDispatch();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { nickname, email, profileImage, socialType } = useSelector((state: RootState) => state.auth);
   const [isLoading, setIsLoading] = useState(false);
+  const [isImageLoading, setIsImageLoading] = useState(false);
+  const isSocialUser = !!socialType;
 
   // 폼 상태 관리
   const [formData, setFormData] = useState({
     nickname: '',
     email: '',
-    jobTitle: 'Student / Job Seeker',
     bio: '한줄로 나를 소개해주세요.',
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
 
-  // 초기 정보 세팅
+  // 초기 정보 세팅 (서버에서 상세 정보 가져오기)
   useEffect(() => {
-    if (nickname || email) {
-      setFormData(prev => ({
-        ...prev,
-        nickname: nickname || '',
-        email: email || '',
-      }));
-    }
-  }, [nickname, email]);
+    const fetchUserData = async () => {
+      try {
+        const response = await mypageService.getUserMe();
+        if (response.status === 200) {
+          const { nickname, email, bio, socialType: serverSocialType } = response.data;
+          setFormData(prev => ({
+            ...prev,
+            nickname: nickname || '',
+            email: email || '',
+            bio: bio || '',
+          }));
+          // 전역 상태도 한 번 더 업데이트 (동기화)
+          dispatch(updateUserInfo({ 
+            nickname, 
+            profileImage: response.data.profileImageUrl,
+            socialType: serverSocialType 
+          }));
+        }
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+        // 에러 시 Redux에 있는 기본 정보라도 사용
+        if (nickname || email) {
+          setFormData(prev => ({
+            ...prev,
+            nickname: nickname || '',
+            email: email || '',
+          }));
+        }
+      }
+    };
+
+    fetchUserData();
+  }, [dispatch]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 용량 제한 체크 (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      alert("이미지 크기는 2MB를 초과할 수 없습니다.");
+      return;
+    }
+
+    setIsImageLoading(true);
+    try {
+      const response = await mypageService.uploadProfileImage(file);
+      if (response.status === 200) {
+        // 캐시 방지를 위해 타임스탬프 추가
+        const newImageUrl = `${response.data.profileImageUrl}?t=${new Date().getTime()}`;
+        dispatch(updateUserInfo({ profileImage: newImageUrl }));
+        alert("프로필 이미지가 변경되었습니다.");
+      }
+    } catch (error) {
+      console.error("Failed to upload image:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setIsImageLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleImageRemove = async () => {
+    if (!profileImage) return;
+    if (!confirm("프로필 이미지를 삭제하시겠습니까?")) return;
+
+    setIsImageLoading(true);
+    try {
+      const response = await mypageService.deleteProfileImage();
+      if (response.status === 200) {
+        dispatch(updateUserInfo({ profileImage: null }));
+        alert("프로필 이미지가 삭제되었습니다.");
+      }
+    } catch (error) {
+      console.error("Failed to delete image:", error);
+      alert("이미지 삭제에 실패했습니다.");
+    } finally {
+      setIsImageLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // API 호출 시뮬레이션
-    setTimeout(() => {
+
+    try {
+      // 1. 프로필 정보 업데이트 (닉네임, 소개)
+      const profileResponse = await mypageService.updateProfile({
+        nickname: formData.nickname,
+        bio: formData.bio
+      });
+
+      if (profileResponse.status === 200) {
+        dispatch(updateUserInfo({ 
+          nickname: formData.nickname,
+          bio: formData.bio
+        }));
+      }
+
+      // 2. 비밀번호 변경 (입력된 경우에만)
+      if (formData.currentPassword && formData.newPassword) {
+        if (formData.newPassword !== formData.confirmPassword) {
+          alert("새 비밀번호가 일치하지 않습니다.");
+          setIsLoading(false);
+          return;
+        }
+
+        const passwordResponse = await mypageService.changePassword({
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword,
+          confirmPassword: formData.confirmPassword
+        });
+
+        if (passwordResponse.status !== 200) {
+          throw new Error("비밀번호 변경에 실패했습니다.");
+        }
+      }
+
+      alert("정보가 성공적으로 수정되었습니다.");
+      
+      // 비밀번호 필드 초기화
+      setFormData(prev => ({
+        ...prev,
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      }));
+
+    } catch (error: any) {
+      console.error("Update failed:", error);
+      alert(error.response?.data?.message || "정보 수정 중 오류가 발생했습니다.");
+    } finally {
       setIsLoading(false);
-      alert("정보가 수정되었습니다.");
-    }, 1500);
+    }
   };
 
   return (
-    <div className="relative flex flex-col w-full min-h-screen bg-[#050505] text-white font-sans overflow-hidden pt-24 pb-12">
-      {/* Background Effects */}
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none translate-x-1/2 -translate-y-1/2" />
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
-      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
-
-      {/* ✅ 수정됨: max-w-3xl -> max-w-6xl로 변경하여 전체 박스 너비를 대폭 늘림 */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="w-full"
+    >
+      <div className="relative z-10 w-full max-w-6xl mx-auto">
         
         {/* Header Section */}
-        <div className="flex flex-col gap-6 mb-10">
-          <button 
-            onClick={() => navigate('/mypage')}
-            className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors w-fit group"
-          >
-            <div className="p-2 rounded-full border border-white/5 bg-white/[0.02] group-hover:border-indigo-500/50 transition-colors">
-               <ChevronLeft size={16} />
-            </div>
-            <span className="text-xs font-bold tracking-[0.2em] uppercase">Back to Dashboard</span>
-          </button>
-
-          <div>
-            <h1 className="text-4xl md:text-5xl font-black italic text-white tracking-tighter uppercase mb-2">
-              Account Settings
-            </h1>
-            <p className="text-zinc-400 font-medium">
-              개인정보 및 계정 보안 설정을 관리하세요.
-            </p>
-          </div>
-        </div>
+        <MyPageHeader
+          title="Account Settings"
+          description="개인정보 및 계정 보안 설정을 관리하세요."
+          backLabel="Back to Dashboard"
+          showDot={false}
+        />
 
         {/* Settings Form Container */}
         <div className="p-8 md:p-10 border border-white/10 rounded-3xl bg-white/[0.02] backdrop-blur-md">
@@ -103,16 +196,24 @@ const AccountSettings: React.FC = () => {
             
             {/* 1. Profile Image Section */}
             <div className="flex flex-col items-center sm:flex-row gap-8 pb-10 border-b border-white/5">
-              <div className="relative group cursor-pointer">
-                <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900">
+              <div 
+                className="relative group cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <div className="w-28 h-28 rounded-full border-2 border-white/10 overflow-hidden bg-zinc-900 relative">
                   <img 
                     src={profileImage || "/images/cat_mascot.png"} 
                     alt="Profile" 
-                    className="w-full h-full object-cover" 
+                    className={`w-full h-full object-cover transition-opacity ${isImageLoading ? 'opacity-30' : 'opacity-100'}`} 
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/images/cat_mascot.png";
                     }}
                   />
+                  {isImageLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                  )}
                 </div>
                 {/* Hover Overlay */}
                 <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -126,10 +227,30 @@ const AccountSettings: React.FC = () => {
                   .png, .jpg 파일을 업로드해주세요. (최대 2MB)
                 </p>
                 <div className="flex gap-3 justify-center sm:justify-start">
-                  <button type="button" className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-white transition-colors">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                  />
+                  <button 
+                    type="button" 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    disabled={isImageLoading}
+                    className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-50"
+                  >
                     Upload New
                   </button>
-                  <button type="button" className="px-4 py-2 rounded-lg border border-white/10 hover:border-rose-500/50 hover:text-rose-400 text-xs font-bold uppercase tracking-wider text-zinc-500 transition-colors">
+                  <button 
+                    type="button" 
+                    onClick={handleImageRemove}
+                    disabled={isImageLoading || !profileImage}
+                    className="px-4 py-2 rounded-lg border border-white/10 hover:border-rose-500/50 hover:text-rose-400 text-xs font-bold uppercase tracking-wider text-zinc-500 transition-colors disabled:opacity-50"
+                  >
                     Remove
                   </button>
                 </div>
@@ -140,23 +261,13 @@ const AccountSettings: React.FC = () => {
             <div className="space-y-6">
               <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Basic Information</h3>
               
-              {/* ✅ 내용은 원래대로 2열 배치 유지 (grid-cols-2) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6">
                 <InputField 
                   label="Nickname" 
                   name="nickname" 
                   icon={<User size={16} />} 
                   value={formData.nickname} 
                   onChange={handleChange} 
-                />
-                
-                <SelectField
-                  label="Job Title"
-                  name="jobTitle"
-                  icon={<Briefcase size={16} />}
-                  value={formData.jobTitle}
-                  onChange={handleChange}
-                  options={JOB_TITLES}
                 />
               </div>
 
@@ -186,37 +297,50 @@ const AccountSettings: React.FC = () => {
             <div className="space-y-6 pt-6 border-t border-white/5">
               <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-4">Security</h3>
               
-              <div className="space-y-4">
-                <InputField 
-                  label="Current Password" 
-                  name="currentPassword" 
-                  type="password"
-                  icon={<Lock size={16} />} 
-                  value={formData.currentPassword} 
-                  onChange={handleChange} 
-                  placeholder="현재 비밀번호를 입력하세요"
-                />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {isSocialUser ? (
+                <div className="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 flex items-start gap-3">
+                  <AlertCircle size={18} className="text-indigo-400 mt-0.5" />
+                  <div>
+                    <p className="text-sm text-zinc-300 font-medium">소셜 계정 로그인</p>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      {socialType} 계정으로 로그인되었습니다. 
+                      비밀번호 관리 및 보안 설정은 해당 소셜 서비스에서 관리하실 수 있습니다.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
                   <InputField 
-                    label="New Password" 
-                    name="newPassword" 
+                    label="Current Password" 
+                    name="currentPassword" 
                     type="password"
                     icon={<Lock size={16} />} 
-                    value={formData.newPassword} 
+                    value={formData.currentPassword} 
                     onChange={handleChange} 
-                    placeholder="새 비밀번호"
+                    placeholder="현재 비밀번호를 입력하세요"
                   />
-                  <InputField 
-                    label="Confirm Password" 
-                    name="confirmPassword" 
-                    type="password"
-                    icon={<CheckCircle2 size={16} />} 
-                    value={formData.confirmPassword} 
-                    onChange={handleChange} 
-                    placeholder="새 비밀번호 확인"
-                  />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <InputField 
+                      label="New Password" 
+                      name="newPassword" 
+                      type="password"
+                      icon={<Lock size={16} />} 
+                      value={formData.newPassword} 
+                      onChange={handleChange} 
+                      placeholder="새 비밀번호"
+                    />
+                    <InputField 
+                      label="Confirm Password" 
+                      name="confirmPassword" 
+                      type="password"
+                      icon={<CheckCircle2 size={16} />} 
+                      value={formData.confirmPassword} 
+                      onChange={handleChange} 
+                      placeholder="새 비밀번호 확인"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Action Buttons */}
@@ -245,7 +369,7 @@ const AccountSettings: React.FC = () => {
         </div>
 
       </div>
-    </div>
+    </motion.div>
   );
 };
 

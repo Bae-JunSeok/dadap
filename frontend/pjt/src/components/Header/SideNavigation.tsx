@@ -37,7 +37,7 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
     { index: '02', title: 'ABOUT', path: '/about', icon: <Info size={18} />, items: ['Service Intro'] },
     { index: '03', title: 'STUDY', path: '/study', icon: <BookOpen size={18} />, items: ['DB', 'OS', 'DSA', 'FE', 'BE', 'NW'] },
     { index: '04', title: 'INTERVIEW', path: '/interview', icon: <Mic size={18} />, items: ['AI Mock Interview', 'CS Technical Interview'] },
-    { index: '05', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Portfolio', 'History'] },
+    { index: '05', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Docs', 'History'] },
   ];
 
   return (
@@ -122,12 +122,9 @@ const SideNavigation: React.FC<Props> = ({ isOpen, setIsOpen }) => {
                     }}
                   />
                 </div>
-                <div>
+                <div className="flex flex-col justify-center">
                   <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
                     {nickname || 'User'}
-                  </p>
-                  <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase">
-                    MEMBER
                   </p>
                 </div>
               </div>

@@ -62,11 +62,13 @@ public class InterviewAudioAnalysisService {
         AiAnalyzeRequest req;
         if (interview.getInterviewType() == InterviewType.CS) {
             Question question = turn.getQuestion();
+            // [수정됨] 오른쪽 코드 메서드 사용
+            List<String> keyTerms = collectQuestionKeyTerms(question);
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
                 question != null ? question.getModelAnswer() : null,
-                List.of(), nextQuestionCandidates
+                keyTerms, nextQuestionCandidates
             );
         } else { // PORTFOLIO
             PortfolioQuestion question = turn.getPortfolioQuestion();
@@ -91,10 +93,15 @@ public class InterviewAudioAnalysisService {
         turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
         turn.markAnalysisDone();
 
-        NextQuestionResponse nextTurn = createNextTurnFromAiResponse(userId, interview, aiRes);
-
+        interview.increaseAskedCount();
+        boolean reachedTarget = interview.isFinishedByCount();
+        NextQuestionResponse nextTurn = null;
+        if (!reachedTarget) {
+            nextTurn = createNextTurnFromAiResponse(userId, interview, aiRes);
+        }
+        boolean lastTurn = reachedTarget || nextTurn == null;
         boolean finished = false;
-        if (interview.isFinishedByCount()) {
+        if (lastTurn) {
             interview.finish();
             finished = true;
         }
@@ -111,7 +118,8 @@ public class InterviewAudioAnalysisService {
         String selectedQuestionText = aiRes.getSelectedQuestionText();
 
         if (selectedQuestionId != null && selectedQuestionId == -1L) {
-            return interviewService.nextQuestion(userId, interview.getId());
+            NextQuestionResponse fallback = interviewService.nextQuestion(userId, interview.getId());
+            return fallback;
         }
 
         if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
@@ -143,6 +151,7 @@ public class InterviewAudioAnalysisService {
                 if (nextText == null || nextText.isBlank()) {
                     nextText = nextQuestion.getContent();
                 }
+                // [수정됨] 왼쪽 코드 메서드 사용
                 keywords = getQuestionKeywords(selectedQuestionId);
             }
             turnBuilder.question(nextQuestion);
@@ -164,7 +173,6 @@ public class InterviewAudioAnalysisService {
         turnBuilder.questionText(nextText);
 
         InterviewTurn saved = turnRepository.save(turnBuilder.build());
-        interview.increaseAskedCount();
 
         return new NextQuestionResponse(
                 interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
@@ -216,5 +224,15 @@ public class InterviewAudioAnalysisService {
             return List.of();
         }
         return questionKeywordRepository.findKeywordsByQuestionId(questionId);
+    }
+
+    private List<String> collectQuestionKeyTerms(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findByQuestion_Id(question.getId()).stream()
+                .map(kw -> kw.getKeyword())
+                .filter(k -> k != null && !k.isBlank())
+                .toList();
     }
 }
