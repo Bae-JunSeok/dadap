@@ -35,27 +35,27 @@ public class InterviewAnalysisService {
     public AnalyzeTurnResponse analyzeTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
-        // 분석 조건 검�?
+        // 遺꾩꽍 議곌굔 寃利?
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석???�해 audioKey가 ?�요?�니?? 먼�? ?�디???�로?��? ?�료?�주?�요.");
+            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?댁＜?몄슂.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("?��? 분석???�료?�었?�니??");
+            throw new IllegalArgumentException("?대? 遺꾩꽍???꾨즺?섏뿀?듬땲??");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("?�재 분석??진행 중입?�다.");
+            throw new IllegalArgumentException("?꾩옱 遺꾩꽍??吏꾪뻾 以묒엯?덈떎.");
         }
 
-        // 분석 ?�작 ?�에 ?�태 변�?
+        // 遺꾩꽍 ?쒖옉 ?꾩뿉 ?곹깭 蹂寃?
         turn.markAnalysisRunning();
 
         Question question = turn.getQuestion();
@@ -83,10 +83,10 @@ public class InterviewAnalysisService {
         } catch (Exception e) {
             log.error("AI analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("AI 분석 ?�패: " + e.getMessage(), e);
+            throw new IllegalStateException("AI 遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
         }
 
-        // ?�재 ?�에 분석 결과 ?�용
+        // ?꾩옱 ?댁뿉 遺꾩꽍 寃곌낵 ?곸슜
         turn.applyAnalysisResult(
                 aiRes.getAnswerText(),
                 aiRes.getFeedbackText(),
@@ -146,7 +146,7 @@ public class InterviewAnalysisService {
             }
         }
 
-        // 면접 종료 ?��? ?�인 (질문 ??기�?)
+        // 硫댁젒 醫낅즺 ?щ? ?뺤씤 (吏덈Ц ??湲곗?)
         boolean finished = false;
         boolean lastTurn = reachedTarget || nextTurn == null;
         if (lastTurn) {
