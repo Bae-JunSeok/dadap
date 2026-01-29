@@ -1,4 +1,4 @@
-package com.example.dapdap.interview.service;
+﻿package com.example.dapdap.interview.service;
 
 import com.example.dapdap.interview.dto.request.InterviewCreateRequest;
 import com.example.dapdap.interview.dto.response.InterviewCreateResponse;
@@ -31,13 +31,13 @@ public class InterviewService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final QuestionRepository questionRepository;
-    private final PortfolioQuestionRepository portfolioQuestionRepository; // ?섏〈??異붽?
+    private final PortfolioQuestionRepository portfolioQuestionRepository; // 포트폴리오 질문 레포지토리
     private final QuestionKeywordRepository questionKeywordRepository;
 
     @Transactional
     public InterviewCreateResponse createInterview(Long userId, InterviewCreateRequest req) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("?좎?瑜?李얠쓣 ???놁뒿?덈떎. userId=" + userId));
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다. userId=" + userId));
 
         int targetCount = (req.getTargetQuestionCount() == null || req.getTargetQuestionCount() <= 0)
                 ? 5
@@ -46,13 +46,13 @@ public class InterviewService {
         Category category = null;
         if (req.getInterviewType() == InterviewType.CS) {
             if (req.getCategoryId() == null) {
-                throw new IllegalArgumentException("CS 硫댁젒? categoryId媛 ?꾩슂?⑸땲??");
+                throw new IllegalArgumentException("CS 면접은 categoryId가 필요합니다.");
             }
             category = categoryRepository.findById(req.getCategoryId())
-                    .orElseThrow(() -> new IllegalArgumentException("移댄뀒怨좊━瑜?李얠쓣 ???놁뒿?덈떎. categoryId=" + req.getCategoryId()));
+                    .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다. categoryId=" + req.getCategoryId()));
         } else {
             if (req.getPortfolioId() == null) {
-                throw new IllegalArgumentException("PORTFOLIO 硫댁젒? portfolioId媛 ?꾩슂?⑸땲??");
+                throw new IllegalArgumentException("PORTFOLIO 면접은 portfolioId가 필요합니다.");
             }
         }
 
@@ -76,10 +76,10 @@ public class InterviewService {
     @Transactional
     public NextQuestionResponse nextQuestion(Long userId, Long interviewId) {
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
         }
 
         interview.startIfNeeded();
@@ -93,15 +93,15 @@ public class InterviewService {
         List<String> keywords = List.of();
 
         if (interview.getInterviewType() == InterviewType.CS) {
-            // CS 硫댁젒 濡쒖쭅
+            // CS 면접 로직
             long categoryId = interview.getCategory().getId();
             List<Long> usedIds = turnRepository.findUsedQuestionIds(interviewId);
 
             Question picked = usedIds.isEmpty()
                     ? questionRepository.findRandomMainByCategory(categoryId)
-                    .orElseThrow(() -> new IllegalArgumentException("?대떦 移댄뀒怨좊━??吏덈Ц???놁뒿?덈떎. categoryId=" + categoryId))
+                    .orElseThrow(() -> new IllegalArgumentException("해당 카테고리에 질문이 없습니다. categoryId=" + categoryId))
                     : questionRepository.findRandomMainByCategoryExclude(categoryId, usedIds)
-                    .orElseThrow(() -> new IllegalArgumentException("?ъ슜 媛?ν븳 吏덈Ц?????댁긽 ?놁뒿?덈떎. categoryId=" + categoryId));
+                    .orElseThrow(() -> new IllegalArgumentException("사용 가능한 질문이 더 이상 없습니다. categoryId=" + categoryId));
 
             keywords = getQuestionKeywords(picked.getId());
 
@@ -110,25 +110,25 @@ public class InterviewService {
                     .turnIndex(nextIndex)
                     .followUp(false)
                     .parentTurn(null)
-                    .question(picked) // CS 吏덈Ц ?ㅼ젙
+                    .question(picked) // CS 질문 설정
                     .portfolioQuestion(null)
                     .questionText(picked.getContent())
                     .analysisStatus(AnalysisStatus.PENDING)
                     .build();
 
         } else {
-            // ?쒕쪟(?ы듃?대━?? 硫댁젒 濡쒖쭅
+            // 포트폴리오 면접 로직
             Long portfolioId = interview.getPortfolioId();
             if (portfolioId == null) {
-                throw new IllegalStateException("?ы듃?대━??硫댁젒??portfolioId媛 ?ㅼ젙?섏? ?딆븯?듬땲??");
+                throw new IllegalStateException("포트폴리오 면접에 portfolioId가 설정되지 않았습니다.");
             }
             List<Long> usedIds = turnRepository.findUsedPortfolioQuestionIds(interviewId);
 
             PortfolioQuestion picked = usedIds.isEmpty()
                     ? portfolioQuestionRepository.findRandomMainByPortfolio(portfolioId)
-                    .orElseThrow(() -> new IllegalArgumentException("?대떦 ?ы듃?대━?ㅼ뿉 ?앹꽦??吏덈Ц???놁뒿?덈떎. portfolioId=" + portfolioId))
+                    .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오에 질문이 없습니다. portfolioId=" + portfolioId))
                     : portfolioQuestionRepository.findRandomMainByPortfolioExclude(portfolioId, usedIds)
-                    .orElseThrow(() -> new IllegalArgumentException("?ъ슜 媛?ν븳 吏덈Ц?????댁긽 ?놁뒿?덈떎. portfolioId=" + portfolioId));
+                    .orElseThrow(() -> new IllegalArgumentException("사용 가능한 질문이 더 이상 없습니다. portfolioId=" + portfolioId));
 
             turn = InterviewTurn.builder()
                     .interview(interview)
@@ -136,7 +136,7 @@ public class InterviewService {
                     .followUp(false)
                     .parentTurn(null)
                     .question(null)
-                    .portfolioQuestion(picked) // ?쒕쪟 吏덈Ц ?ㅼ젙
+                    .portfolioQuestion(picked) // 포트폴리오 질문 설정
                     .questionText(picked.getContent())
                     .analysisStatus(AnalysisStatus.PENDING)
                     .build();
@@ -159,10 +159,10 @@ public class InterviewService {
     @Transactional
     public InterviewTitleResponse updateTitle(Long userId, Long interviewId, String title) {
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("筌롫똻???筌≪뼚??????곷뮸??덈뼄. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.FINISHED) {
-            throw new IllegalArgumentException("筌롫똻????ル굝利??뤿선??title??? ?諭???? ??녿릭??щ빍??");
+            throw new IllegalArgumentException("면접이 종료된 후에만 title을 수정할 수 있습니다.");
         }
 
         interview.updateTitle(title);
