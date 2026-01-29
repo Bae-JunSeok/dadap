@@ -11,14 +11,25 @@ interface PostItemProps {
   category: string;
   comments: number;
   views: number;
-  likes: number; // 추가
-  isLiked?: boolean; // 추가
+  likes: number;
+  isLiked?: boolean;
+  currentPage?: number; // [수정] 현재 페이지 번호를 받기 위해 추가
 }
 
-const PostItem: React.FC<PostItemProps> = ({ id, title, author, date, category, comments, views, likes, isLiked }) => {
+const PostItem: React.FC<PostItemProps> = ({ 
+  id, title, author, date, category, comments, views, likes, isLiked, 
+  currentPage // [수정] props로 받은 currentPage 구조 분해 할당
+}) => {
   return (
     <Link 
       to={`/study/post/${id}`} 
+      // [수정] state prop을 통해 상세 페이지로 데이터 전달
+      // 여기서 page 정보를 넘겨줘야 StudyDetail에서 받아서 뒤로가기 처리를 할 수 있습니다.
+      state={{ 
+        title: title, 
+        category: category, 
+        page: currentPage 
+      }}
       className="block bg-zinc-900/50 border-b border-zinc-800/50 p-6 transition-all duration-300 hover:bg-zinc-900 group"
     >
       <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
