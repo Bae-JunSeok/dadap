@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as faceapi from 'face-api.js';
 import { 
-  Menu, Timer, Mic, MicOff, Play, Square, Loader, Lightbulb
+  Menu, Timer, Mic, MicOff, Play, Square, Loader, Lightbulb, Settings
 } from 'lucide-react';
 
 import { interviewService } from '../../api/interviewService';
@@ -67,6 +67,11 @@ const PracticeMode: React.FC = () => {
   const [isFetchingQuestion, setIsFetchingQuestion] = useState(false);
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const [isVoiceDropdownOpen, setIsVoiceDropdownOpen] = useState(false);
+  const [rate, setRate] = useState(1.0);
+  const [pitch, setPitch] = useState(1.0);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -186,6 +191,29 @@ const PracticeMode: React.FC = () => {
   useEffect(() => { answerTimeRef.current = answerTime; }, [answerTime]);
 
   useEffect(() => {
+    const updateVoices = () => {
+      const allVoices = window.speechSynthesis.getVoices();
+      // 한국어 우선 정렬
+      const sortedVoices = [...allVoices].sort((a, b) => {
+        const aKo = a.lang.includes('ko') || a.lang.includes('KR');
+        const bKo = b.lang.includes('ko') || b.lang.includes('KR');
+        if (aKo && !bKo) return -1;
+        if (!aKo && bKo) return 1;
+        return 0;
+      });
+      setVoices(sortedVoices);
+      
+      if (sortedVoices.length > 0 && !selectedVoice) {
+        const defaultVoice = sortedVoices.find(v => v.lang.includes('ko') || v.lang.includes('KR')) || sortedVoices[0];
+        setSelectedVoice(defaultVoice);
+      }
+    };
+
+    updateVoices();
+    window.speechSynthesis.onvoiceschanged = updateVoices;
+  }, [selectedVoice]);
+
+  useEffect(() => {
     const fetchInitialQuestion = async () => {
       if (questions.length === 0 && interviewId && modelsLoaded) {
         setIsFetchingQuestion(true);
@@ -214,12 +242,28 @@ const PracticeMode: React.FC = () => {
 
   useEffect(() => {
     if (currentQuestion?.text && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
       utterance.lang = 'ko-KR';
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+      }
+      utterance.rate = rate;
+      utterance.pitch = pitch;
       window.speechSynthesis.speak(utterance);
       return () => window.speechSynthesis.cancel();
     }
-  }, [currentQuestion?.text]);
+  }, [currentQuestion?.text, selectedVoice, rate, pitch]);
+
+  const handleTestVoice = () => {
+    if (!selectedVoice) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance("현재 설정된 목소리입니다. 면접을 시작해볼까요?");
+    utterance.voice = selectedVoice;
+    utterance.rate = rate;
+    utterance.pitch = pitch;
+    window.speechSynthesis.speak(utterance);
+  };
 
   const toggleMic = () => {
     if (streamRef.current) {
@@ -519,9 +563,75 @@ const PracticeMode: React.FC = () => {
                   Question {currentIndex + 1} / 5
               </div>
           </div>
-          <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
-              나가기
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+                <button 
+                  onClick={() => setIsVoiceDropdownOpen(!isVoiceDropdownOpen)}
+                  className="p-2 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 rounded-lg transition-all text-zinc-400 hover:text-white"
+                  title="면접관 목소리 설정"
+                >
+                  <Settings className="w-5 h-5" />
+                </button>
+                
+                {isVoiceDropdownOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-72 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl p-5 z-50 flex flex-col gap-4">
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">면접관 목소리</span>
+                      <select 
+                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+                        value={selectedVoice?.name || ''}
+                        onChange={(e) => {
+                          const voice = voices.find(v => v.name === e.target.value);
+                          if (voice) setSelectedVoice(voice);
+                        }}
+                      >
+                        {voices.map(v => <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>)}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                        <span>말하기 속도</span>
+                        <span className="text-blue-400">{rate.toFixed(1)}x</span>
+                      </div>
+                      <input 
+                        type="range" min="0.5" max="2.0" step="0.1" 
+                        value={rate} 
+                        onChange={(e) => setRate(parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                        <span>목소리 톤</span>
+                        <span className="text-blue-400">{pitch.toFixed(1)}</span>
+                      </div>
+                      <input 
+                        type="range" min="0.5" max="2.0" step="0.1" 
+                        value={pitch} 
+                        onChange={(e) => setPitch(parseFloat(e.target.value))}
+                        className="w-full h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                      />
+                    </div>
+
+                    <button 
+                        onClick={handleTestVoice}
+                        className="w-full py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg text-xs font-bold text-blue-400 transition-colors flex items-center justify-center gap-2"
+                    >
+                        <Play className="w-3 h-3 fill-current" /> 테스트 듣기
+                    </button>
+
+                    <div className="text-[10px] text-zinc-500 mt-1 p-2 bg-zinc-800 rounded-lg leading-relaxed">
+                      * 원하는 목소리가 없다면 PC 설정의 <strong>[언어 및 음성]</strong>에서 음성 패키지를 추가 설치해주세요.
+                    </div>
+                  </div>
+                )}
+            </div>
+            <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
+                나가기
+            </button>
+          </div>
       </header>
 
       <div className="flex-1 flex min-h-0">
