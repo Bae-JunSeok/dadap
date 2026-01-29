@@ -5,12 +5,13 @@ import type { RootState } from '../../redux/store';
 import { portfolioService } from '../../api/services/portfolioService';
 
 interface UploadFormProps {
-  type: string;
+  type: string; // Display label (e.g., '자기소개서', '포트폴리오')
+  uploadType: 'RESUME' | 'PORTFOLIO'; // API type
   onBack: () => void;
   onConfirm: (name: string, id: number) => void;
 }
 
-const Step2UploadForm: React.FC<UploadFormProps> = ({ type, onBack, onConfirm }) => {
+const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, onConfirm }) => {
   const [file, setFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false); // 분석 중 상태
   const [isDone, setIsDone] = useState(false); // 분석 완료 상태
@@ -26,7 +27,7 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, onBack, onConfirm })
     
     try {
       // 실제 API 호출
-      const response = await portfolioService.uploadPortfolio(file, userId, file.name);
+      const response = await portfolioService.uploadPortfolio(file, userId, uploadType, file.name);
       
       setIsAnalyzing(false);
       setIsDone(true);
@@ -38,7 +39,20 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, onBack, onConfirm })
     } catch (err: any) {
       console.error('Portfolio upload failed:', err);
       setIsAnalyzing(false);
-      setError(err.response?.data?.message || '분석 중 오류가 발생했습니다. 다시 시도해주세요.');
+      
+      const errorMessage = err.response?.data?.message || '분석 중 오류가 발생했습니다. 다시 시도해주세요.';
+      
+      if (err.response?.status === 400) {
+        if (errorMessage.includes('텍스트를 추출할 수 없습니다')) {
+          setError('파일에서 텍스트를 추출할 수 없습니다. 스캔 이미지가 아닌 텍스트 기반 PDF를 사용해주세요.');
+        } else if (errorMessage.includes('지원하지 않는 파일 형식')) {
+          setError('지원하지 않는 파일 형식입니다. PDF, DOCX, TXT 파일만 업로드 가능합니다.');
+        } else {
+          setError(errorMessage);
+        }
+      } else {
+        setError(errorMessage);
+      }
     }
   };
 
