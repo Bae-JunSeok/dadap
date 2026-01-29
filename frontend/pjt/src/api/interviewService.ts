@@ -27,7 +27,7 @@ export const interviewService = {
 
   // 2.2 Next Question
   getNextQuestion: async (interviewId: number): Promise<NextQuestionResponse> => {
-    const response = await axiosInstance.post<GlobalApiResponse<NextQuestionResponse>>(`/api/interviews/${interviewId}/next-question`);
+    const response = await axiosInstance.post<GlobalApiResponse<NextQuestionResponse>>(`/api/interviews/${interviewId}/next-question`, {});
     return response.data;
   },
 
