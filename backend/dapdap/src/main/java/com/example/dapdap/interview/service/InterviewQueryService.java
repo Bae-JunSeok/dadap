@@ -1,4 +1,4 @@
-package com.example.dapdap.interview.service;
+﻿package com.example.dapdap.interview.service;
 
 import com.example.dapdap.interview.dto.response.AnalysisJobResultResponse;
 import com.example.dapdap.interview.dto.response.InterviewListItemResponse;
@@ -87,7 +87,7 @@ public class InterviewQueryService {
     @Transactional(readOnly = true)
     public InterviewResultResponse getInterviewResult(Long userId, Long interviewId) {
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
         Map<Long, List<AnalysisJob>> jobsByTurn = jobsByTurn(interviewId);

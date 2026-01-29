@@ -1,4 +1,4 @@
-package com.example.dapdap.interview.service;
+﻿package com.example.dapdap.interview.service;
 
 import com.example.dapdap.ai.dto.AiAnalyzeRequest;
 import com.example.dapdap.ai.dto.AiAnalyzeResponse;
@@ -38,20 +38,20 @@ public class InterviewAudioAnalysisService {
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("?명꽣酉곕? 李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("吏꾪뻾 以묒씤 ?명꽣酉곌? ?꾨떃?덈떎. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?대떦 ?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?댁＜?몄슂.");
+            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE || turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("?대? 遺꾩꽍???꾨즺?섏뿀嫄곕굹 吏꾪뻾 以묒엯?덈떎.");
+            throw new IllegalArgumentException("이미 분석이 완료되었거나 진행 중입니다.");
         }
 
         turn.markAnalysisRunning();
@@ -73,8 +73,8 @@ public class InterviewAudioAnalysisService {
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
-                question != null ? question.getIntent() : null, // modelAnswer ???intent ?꾨떖
-                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms ???topic ?꾨떖
+                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 사용
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 사용
                 nextQuestionCandidates
             );
         }
@@ -85,7 +85,7 @@ public class InterviewAudioAnalysisService {
         } catch (Exception e) {
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("?ㅻ뵒??遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
+            throw new IllegalStateException("오디오 분석 실패: " + e.getMessage(), e);
         }
 
         turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
@@ -115,11 +115,11 @@ public class InterviewAudioAnalysisService {
         }
 
         if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
-            return null; // AI媛 ?ㅼ쓬 吏덈Ц??二쇱? ?딆쓬
+            return null; // AI가 다음 질문을 주지 않음
         }
 
         if (interview.isFinishedByCount()) {
-            return null; // 紐⑺몴 吏덈Ц 媛쒖닔瑜?梨꾩썱?쇰㈃ ?ㅼ쓬 吏덈Ц ?앹꽦 ????
+            return null; // 목표 질문 수를 채우면 다음 질문 생성 안 함
         }
 
         int nextIndex = interview.getAskedCount() + 1;
@@ -129,7 +129,7 @@ public class InterviewAudioAnalysisService {
         InterviewTurn.InterviewTurnBuilder turnBuilder = InterviewTurn.builder()
                 .interview(interview)
                 .turnIndex(nextIndex)
-                .followUp(true) // AI媛 ?앹꽦??吏덈Ц? ??긽 瑗щ━吏덈Ц?쇰줈 媛꾩＜
+                .followUp(true) // AI가 생성한 질문은 후속 질문으로 간주
                 .parentTurn(parentTurn)
                 .analysisStatus(AnalysisStatus.PENDING);
 
