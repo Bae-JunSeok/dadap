@@ -27,14 +27,14 @@ public class InterviewTurnService {
     @Transactional
     public TurnMediaUploadResponse uploadAudio(Long userId, Long interviewId, Long turnId, MultipartFile audioFile) {
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
+            .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
+            .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
         String key = keyFactory.interviewAudioKey(interviewId, turn.getTurnIndex());
         S3UploadResponse uploaded = s3UploadService.upload(audioFile, key);
