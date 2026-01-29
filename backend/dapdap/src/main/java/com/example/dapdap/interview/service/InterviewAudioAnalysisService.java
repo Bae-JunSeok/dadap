@@ -38,20 +38,20 @@ public class InterviewAudioAnalysisService {
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("硫댁젒??李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 硫댁젒???꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석???�해 audioKey가 ?�요?�니?? 먼�? ?�디???�로?��? ?�료?�주?�요.");
+            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?댁＜?몄슂.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE || turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("?��? 분석???�료?�었거나 진행 중입?�다.");
+            throw new IllegalArgumentException("?대? 遺꾩꽍???꾨즺?섏뿀嫄곕굹 吏꾪뻾 以묒엯?덈떎.");
         }
 
         turn.markAnalysisRunning();
@@ -62,7 +62,7 @@ public class InterviewAudioAnalysisService {
         AiAnalyzeRequest req;
         if (interview.getInterviewType() == InterviewType.CS) {
             Question question = turn.getQuestion();
-            // [?�정?? ?�른�?코드 메서???�용
+            // [?섏젙?? ?ㅻⅨ履?肄붾뱶 硫붿꽌???ъ슜
             List<String> keyTerms = collectQuestionKeyTerms(question);
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
@@ -75,8 +75,8 @@ public class InterviewAudioAnalysisService {
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
-                question != null ? question.getIntent() : null, // modelAnswer ?�??intent ?�용
-                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms ?�??topic ?�용
+                question != null ? question.getIntent() : null, // modelAnswer ???intent ?ъ슜
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms ???topic ?ъ슜
                 nextQuestionCandidates
             );
         }
@@ -87,7 +87,7 @@ public class InterviewAudioAnalysisService {
         } catch (Exception e) {
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("?�디??분석 ?�패: " + e.getMessage(), e);
+            throw new IllegalStateException("?ㅻ뵒??遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
         }
 
         turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
@@ -123,11 +123,11 @@ public class InterviewAudioAnalysisService {
         }
 
         if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
-            return null; // AI가 ?�음 질문??주�? ?�음
+            return null; // AI媛 ?ㅼ쓬 吏덈Ц??二쇱? ?딆쓬
         }
 
         if (interview.isFinishedByCount()) {
-            return null; // 목표 질문 ?��? 채우�??�음 질문 ?�성 ????
+            return null; // 紐⑺몴 吏덈Ц ?섎? 梨꾩슦硫??ㅼ쓬 吏덈Ц ?앹꽦 ????
         }
 
         int nextIndex = interview.getAskedCount() + 1;
@@ -137,7 +137,7 @@ public class InterviewAudioAnalysisService {
         InterviewTurn.InterviewTurnBuilder turnBuilder = InterviewTurn.builder()
                 .interview(interview)
                 .turnIndex(nextIndex)
-                .followUp(true) // AI가 ?�성??질문?� ?�속 질문?�로 간주
+                .followUp(true) // AI媛 ?앹꽦??吏덈Ц? ?꾩냽 吏덈Ц?쇰줈 媛꾩＜
                 .parentTurn(parentTurn)
                 .analysisStatus(AnalysisStatus.PENDING);
 
@@ -151,7 +151,7 @@ public class InterviewAudioAnalysisService {
                 if (nextText == null || nextText.isBlank()) {
                     nextText = nextQuestion.getContent();
                 }
-                // [?�정?? ?�쪽 코드 메서???�용
+                // [?섏젙?? ?쇱そ 肄붾뱶 硫붿꽌???ъ슜
                 keywords = getQuestionKeywords(selectedQuestionId);
             }
             turnBuilder.question(nextQuestion);
