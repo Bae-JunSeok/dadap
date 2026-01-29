@@ -45,7 +45,7 @@ class PortfolioService:
 
                 # 2. GPT 호출
                 response = self.client.chat.completions.create(
-                    model="gpt-4o", 
+                    model="gpt-4o-mini", 
                     messages=[
                         {"role": "system", "content": PORTFOLIO_SYSTEM_PROMPT},
                         {"role": "user", "content": user_prompt}
