@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FilePlus, Loader2 } from 'lucide-react';
-import { mypageService, type PortfolioFile } from '../../api/services/mypageService';
+import { portfolioService, type PortfolioFile } from '../../api/services/portfolioService';
+import { type RootState } from '../../redux/store';
 import FileItem from '../../components/MyPage/FileItem';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import ModalFrame from '../../components/starter-modals/ModalFrame';
 import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
 
 const MyPortfolio: React.FC = () => {
+  const { userId } = useSelector((state: RootState) => state.auth);
   const [files, setFiles] = useState<PortfolioFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'RESUME' | 'PORTFOLIO'>('RESUME');
@@ -15,14 +18,20 @@ const MyPortfolio: React.FC = () => {
   const [uploadType, setUploadType] = useState<'RESUME' | 'PORTFOLIO'>('RESUME');
 
   const fetchFiles = async () => {
+    if (!userId) return;
+    
     try {
       setIsLoading(true);
-      const response = await mypageService.getPortfolioFiles();
-      if (response.status === 200 && response.data) {
-        setFiles(response.data);
+      const response = await portfolioService.getPortfolios(userId, activeTab);
+      
+      if (response && Array.isArray(response.portfolios)) {
+        setFiles(response.portfolios);
+      } else {
+        setFiles([]);
       }
     } catch (error) {
       console.error("Failed to fetch portfolio files:", error);
+      setFiles([]);
     } finally {
       setIsLoading(false);
     }
@@ -30,7 +39,7 @@ const MyPortfolio: React.FC = () => {
 
   useEffect(() => {
     fetchFiles();
-  }, []);
+  }, [userId, activeTab]);
 
   const handleUploadClick = (type: 'RESUME' | 'PORTFOLIO') => {
     setUploadType(type);
@@ -44,11 +53,9 @@ const MyPortfolio: React.FC = () => {
 
   const handleDelete = (id: number) => {
     if (window.confirm("Are you sure you want to delete this file?")) {
-      setFiles(prev => prev.filter(f => f.fileId !== id));
+      setFiles(prev => prev.filter(f => f.id !== id));
     }
   };
-
-  const filteredFiles = files.filter(file => file.fileType === activeTab);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -72,14 +79,14 @@ const MyPortfolio: React.FC = () => {
         <div className="flex gap-3">
           <button 
             onClick={() => handleUploadClick('RESUME')}
-            className="group flex items-center gap-2 bg-white/5 text-white border border-white/10 px-5 py-3 rounded-2xl font-bold hover:bg-blue-500 hover:border-blue-500 transition-all"
+            className="group flex items-center gap-2 bg-transparent text-blue-400 border border-blue-500/50 px-5 py-3 rounded-2xl font-bold hover:bg-blue-500 hover:text-white transition-all shadow-[0_0_20px_rgba(59,130,246,0.1)] hover:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
           >
             <FilePlus size={18} />
             <span className="text-sm text-nowrap">Add Resume</span>
           </button>
           <button 
             onClick={() => handleUploadClick('PORTFOLIO')}
-            className="group flex items-center gap-2 bg-white text-black px-5 py-3 rounded-2xl font-bold hover:bg-purple-500 hover:text-white transition-all"
+            className="group flex items-center gap-2 bg-transparent text-purple-400 border border-purple-500/50 px-5 py-3 rounded-2xl font-bold hover:bg-purple-500 hover:text-white transition-all shadow-[0_0_20px_rgba(168,85,247,0.1)] hover:shadow-[0_0_20px_rgba(168,85,247,0.3)]"
           >
             <Upload size={18} />
             <span className="text-sm text-nowrap">Add Portfolio</span>
@@ -97,7 +104,7 @@ const MyPortfolio: React.FC = () => {
                   activeTab === tab ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                {tab === 'RESUME' ? 'Resumes' : 'Portfolios'}
+                {tab === 'RESUME' ? '자기소개서' : '포트폴리오'}
                 {activeTab === tab && (
                   <motion.div 
                     layoutId="activeTab"
@@ -120,12 +127,12 @@ const MyPortfolio: React.FC = () => {
                   <Loader2 className="animate-spin text-indigo-500" size={40} />
                   <p className="text-zinc-500 animate-pulse">Loading documents...</p>
                 </div>
-              ) : filteredFiles.length > 0 ? (
+              ) : files.length > 0 ? (
                 <div className="grid grid-cols-1 gap-4">
                   <AnimatePresence mode="popLayout">
-                    {filteredFiles.map((file) => (
+                    {files.map((file) => (
                       <FileItem 
-                        key={file.fileId} 
+                        key={file.id} 
                         file={file} 
                         onDelete={handleDelete}
                       />

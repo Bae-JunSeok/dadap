@@ -1,8 +1,23 @@
 import axiosInstance from '../axiosInstance';
+import type { GlobalApiResponse } from '../../types/api/common';
 
 export interface PortfolioUploadResponse {
   message: string;
   portfolioId: number;
+}
+
+export interface PortfolioFile {
+  id: number;
+  title: string;
+  fileUrl: string;
+  createdAt: string;
+  type: 'RESUME' | 'PORTFOLIO';
+  originalFilename?: string;
+}
+
+export interface PortfoliosResponse {
+  count: number;
+  portfolios: PortfolioFile[];
 }
 
 export interface PortfolioQuestion {
@@ -39,5 +54,13 @@ export const portfolioService = {
 
   getPortfolioQuestions: async (portfolioId: number): Promise<PortfolioQuestionsResponse> => {
     return axiosInstance.get(`/api/v1/portfolios/${portfolioId}/questions`);
+  },
+
+  getPortfolios: async (userId: string, type?: 'RESUME' | 'PORTFOLIO'): Promise<PortfoliosResponse> => {
+    const params: Record<string, string> = { userId };
+    if (type) {
+      params.type = type;
+    }
+    return axiosInstance.get('/api/v1/portfolios', { params });
   },
 };

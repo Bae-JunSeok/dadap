@@ -290,3 +290,16 @@ Auth: Bearer {AccessToken} (Header)
 | `404` | `NOT_FOUND` | `해당 유저가 없습니다.` | `userId`가 올바른지 확인 |
 | `404` | `NOT_FOUND` | `해당 포트폴리오가 없습니다.` | `portfolioId`가 올바른지 확인 |
 | `500` | `INTERNAL_SERVER_ERROR` | `AI 분석 실패 또는 빈 응답` | AI 서버 상태 확인 (타임아웃 등) |
+
+---
+
+# 10. 마이페이지 실데이터 연동 및 안정화 - 2026-01-29
+
+### 10.1 자소서/포트폴리오 목록 실데이터 연동
+- **Mock 데이터 제거:** `MyPortfolio.tsx`에 존재하던 가상의 문서 목록을 제거하고 실제 서버 API(`getPortfolios`) 연동으로 전환.
+- **Redux 연동:** `authSlice`의 `userId`를 참조하여 현재 로그인한 사용자의 데이터를 조회하도록 구현.
+- **탭별 실시간 필터링:** 'RESUME' / 'PORTFOLIO' 탭 전환 시 서버에 `type` 파라미터를 전송하여 최신 목록을 실시간으로 갱신.
+
+### 10.2 시스템 안정화 및 에러 수정
+- **필드 매핑 최적화:** 백엔드 응답 구조(`{ count, portfolios: [] }`) 및 필드명(`id`, `title`)에 맞춰 인터페이스와 UI 바인딩 수정.
+- **빌드/런타임 에러 해결:** Vite 환경에서의 `SyntaxError` 해결을 위한 `import type` 적용 및 `portfolioId` 참조 오류 수정.
