@@ -179,7 +179,14 @@ const Starter = () => {
                   }}
                 />
               )}
-              {subMode === 'NEW' && <Step2UploadForm type={docType} onBack={() => setSubMode('MAIN')} onConfirm={handleSave} />}
+              {subMode === 'NEW' && (
+                <Step2UploadForm 
+                  type={docType} 
+                  uploadType={currentStep === 1 ? 'RESUME' : 'PORTFOLIO'}
+                  onBack={() => setSubMode('MAIN')} 
+                  onConfirm={handleSave} 
+                />
+              )}
               {subMode === 'HISTORY' && <Step2HistoryList type={docType} onBack={() => setSubMode('MAIN')} onConfirm={handleSave} />}
               {currentStep === 3 && (
                 <Step3Final 
