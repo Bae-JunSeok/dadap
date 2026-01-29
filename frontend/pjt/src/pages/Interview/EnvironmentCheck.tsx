@@ -33,7 +33,12 @@ type InterviewLaunchState = {
   mode?: 'practice' | 'real';
   category?: CategoryKey;
   categoryId?: number;
+  portfolioId?: number;
+  interviewType?: 'CS' | 'PORTFOLIO';
   targetQuestionCount?: number;
+  interviewId?: number; // Starter.tsx에서 전달될 수 있는 값
+  docName?: string;     // Starter.tsx에서 전달될 수 있는 값
+  docType?: 'RESUME' | 'PORTFOLIO'; // Starter.tsx에서 전달될 수 있는 값
 };
 
 const CATEGORY_TO_ID: Record<CategoryKey, number> = {
@@ -385,13 +390,21 @@ const EnvironmentCheck: React.FC = () => {
     setIsCreatingSession(true);
 
     try {
-      const response = await interviewService.createInterview({
-        interviewType: 'CS', // 현재는 CS로 고정
-        runMode: mode.toUpperCase(),
-        categoryId: categoryId,
-        targetQuestionCount: targetQuestionCount,
-        optionJson: "{}", // Spec 3.1: Mandatory field
-      });
+      const interviewType = (locationState.interviewType as 'CS' | 'PORTFOLIO') || 'CS';
+      const payload: Parameters<typeof interviewService.createInterview>[0] = {
+        interviewType,
+        runMode: mode.toUpperCase() as 'PRACTICE' | 'REAL',
+        targetQuestionCount,
+        optionJson: "{}",
+      };
+
+      if (interviewType === 'CS') {
+        payload.categoryId = categoryId;
+      } else if (locationState.portfolioId) {
+        payload.portfolioId = locationState.portfolioId;
+      }
+
+      const response = await interviewService.createInterview(payload);
 
       const newInterviewId = response.interviewId; // API 응답 구조에 맞춰 수정
       if (!newInterviewId) {
