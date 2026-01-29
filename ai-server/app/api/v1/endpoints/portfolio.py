@@ -1,11 +1,19 @@
-import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+import httpx
+import asyncio
 from app.utils.file_parser import extract_text_from_bytes
 from app.services.portfolio_service import PortfolioService
 
 router = APIRouter()
 portfolio_service = PortfolioService()
+
+
+async def _download_bytes(url: str) -> bytes:
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        response = await client.get(url)
+    response.raise_for_status()
+    return response.content
 
 # 요청 Body 스키마 정의
 class PortfolioUrlRequest(BaseModel):
@@ -29,21 +37,15 @@ async def generate_portfolio_questions(request: PortfolioUrlRequest):
 
     # 1. URL에서 파일 다운로드
     try:
-        response = requests.get(url, timeout=10) # 10초 타임아웃
-        response.raise_for_status() # 200 OK 아니면 에러 발생
-        file_content = response.content
-        
-        # URL에서 파일명 추출 (확장자 확인용)
-        # 예: https://s3.aws.../my_resume.pdf -> my_resume.pdf
-        filename = url.split("?")[0].split("/")[-1] 
-        
+        file_content = await _download_bytes(url)
+        filename = url.split("?")[0].split("/")[-1]
     except Exception as e:
         print(f"❌ [Portfolio ID: {portfolio_id}] 파일 다운로드 실패: {e}")
         raise HTTPException(status_code=400, detail="S3에서 파일을 다운로드할 수 없습니다.")
 
     # 2. 텍스트 추출 (수정된 Utils 사용)
     try:
-        text_content = extract_text_from_bytes(file_content, filename)
+        text_content = await asyncio.to_thread(extract_text_from_bytes, file_content, filename)
     except HTTPException as he:
         raise he
     except Exception as e:
@@ -51,7 +53,7 @@ async def generate_portfolio_questions(request: PortfolioUrlRequest):
         raise HTTPException(status_code=500, detail="파일 처리 중 오류가 발생했습니다.")
     
     # 3. GPT 질문 생성 (Service 활용 - 기존 로직 유지)
-    result = portfolio_service.generate_questions(text_content)
+    result = await portfolio_service.generate_questions(text_content)
     
     print(f"✅ [Portfolio ID: {portfolio_id}] 분석 완료: 질문 {len(result.get('questions', []))}세트 생성됨")
     return result
