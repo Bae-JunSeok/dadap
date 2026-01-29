@@ -42,6 +42,35 @@ const InterviewReport: React.FC = () => {
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // 제목 PATCH 및 저장 완료 처리 (컴포넌트 함수 상단에서 정의)
+  const handleSaveTitleAndReport = async (title: string) => {
+    if (!interviewId) {
+      alert('면접 세션 ID를 찾을 수 없습니다.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const url = `/api/interviews/${interviewId}/title`;
+      console.log('[PATCH 인터뷰 제목] URL:', url);
+      console.log('[PATCH 인터뷰 제목] interviewId:', interviewId);
+      console.log('[PATCH 인터뷰 제목] title:', title);
+      const response = await axiosInstance.patch(url, { title });
+      console.log('[PATCH 인터뷰 제목] 응답:', response);
+      alert('제목이 성공적으로 저장되었습니다.');
+      setIsSaveModalOpen(false);
+    } catch (e: any) {
+      console.error('제목 저장 실패:', e, e?.response);
+      if (e?.response) {
+        console.error('서버 응답 data:', e.response.data);
+        alert('제목 저장 실패: ' + (e.response.data?.message || ''));
+      } else {
+        alert('제목 저장 실패');
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // 3. 백엔드 API로부터 실제 리포트 및 턴 데이터 로드
   useEffect(() => {
     const hydrateServerTurns = async (turns: any[]) => {
@@ -613,7 +642,7 @@ const InterviewReport: React.FC = () => {
       <SaveReportModal 
         isOpen={isSaveModalOpen} 
         onClose={() => setIsSaveModalOpen(false)} 
-        onSave={handleFinalSave}
+        onSave={handleSaveTitleAndReport}
         isSaving={isSaving}
       />
     </div>
