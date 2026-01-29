@@ -16,7 +16,7 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 @RequestMapping("/api/interviews/")
 public class InterviewStudyLogController {
-    private StudyLogService studyLogService;
+    private final StudyLogService studyLogService;
     @GetMapping("/me/daily-category-averages")
     public DailyCategoryAverageSummaryResponse getDailyCategoryAverages(
             @AuthenticationPrincipal CustomUserDetails userDetails,
