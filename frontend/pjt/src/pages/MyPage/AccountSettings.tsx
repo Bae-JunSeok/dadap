@@ -85,9 +85,7 @@ const AccountSettings: React.FC = () => {
     if (!file) return;
     setIsImageLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('profileImage', file);
-      const response = await mypageService.uploadProfileImage(formData);
+      const response = await mypageService.uploadProfileImage(file);
       if (response.status === 200) {
         // 캐시 방지를 위해 타임스탬프 추가
         const newImageUrl = `${response.data.profileImageUrl}?t=${new Date().getTime()}`;
