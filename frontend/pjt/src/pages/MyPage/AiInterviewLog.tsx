@@ -190,7 +190,7 @@ const AiInterviewLog: React.FC = () => {
       try {
         const response = await interviewService.getInterviews();
         const mappedLogs: AiLog[] = response.interviews
-          .filter(item => item.interviewType === 'PORTFOLIO')
+          .filter(item => item.interviewType === 'PORTFOLIO' && item.title)
           .map(item => {
             const start = new Date(item.startedAt);
             const end = item.finishedAt ? new Date(item.finishedAt) : null;
@@ -198,7 +198,7 @@ const AiInterviewLog: React.FC = () => {
 
             return {
               id: item.interviewId,
-              title: `포트폴리오 기반 AI 면접`,
+              title: item.title || `AI 면접`,
               date: start.toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, ''),
               time: start.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }),
               duration: durationMin > 0 ? `${durationMin}분` : '-',

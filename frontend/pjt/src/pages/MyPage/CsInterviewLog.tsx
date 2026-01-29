@@ -25,7 +25,7 @@ const CsInterviewLog: React.FC = () => {
       try {
         const response = await interviewService.getInterviews();
         const mappedLogs: CsLog[] = response.interviews
-          .filter(item => item.interviewType === 'CS')
+          .filter(item => item.interviewType === 'CS' && item.title)
           .map(item => {
             const start = new Date(item.startedAt);
             const end = item.finishedAt ? new Date(item.finishedAt) : null;
@@ -33,7 +33,7 @@ const CsInterviewLog: React.FC = () => {
 
             return {
               id: item.interviewId,
-              title: "CS 기술 면접",
+              title: item.title || "CS 기술 면접",
               category: "Technical",
               date: start.toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, ''),
               time: start.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }),
