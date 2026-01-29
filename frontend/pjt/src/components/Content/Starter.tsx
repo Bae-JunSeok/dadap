@@ -62,7 +62,9 @@ const Starter = () => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [subMode, setSubMode] = useState<'MAIN' | 'NEW' | 'HISTORY'>('MAIN');
   const [resumeName, setResumeName] = useState<string | null>(null);
+  const [resumeId, setResumeId] = useState<number | null>(null);
   const [portfolioName, setPortfolioName] = useState<string | null>(null);
+  const [portfolioId, setPortfolioId] = useState<number | null>(null);
 
   const docType = currentStep === 1 ? '자기소개서' : '포트폴리오';
 
@@ -74,9 +76,14 @@ const Starter = () => {
     }, 300);
   };
 
-  const handleSave = (fileName: string) => {
-    if (currentStep === 1) setResumeName(fileName);
-    else setPortfolioName(fileName);
+  const handleSave = (fileName: string, id?: number) => {
+    if (currentStep === 1) {
+      setResumeName(fileName);
+      if (id) setResumeId(id);
+    } else {
+      setPortfolioName(fileName);
+      if (id) setPortfolioId(id);
+    }
     setSubMode('MAIN');
     setCurrentStep(currentStep === 1 ? 2 : 3);
   };
@@ -172,10 +179,24 @@ const Starter = () => {
                   }}
                 />
               )}
-              {subMode === 'NEW' && <Step2UploadForm type={docType} onBack={() => setSubMode('MAIN')} onConfirm={handleSave} />}
+              {subMode === 'NEW' && (
+                <Step2UploadForm 
+                  type={docType} 
+                  uploadType={currentStep === 1 ? 'RESUME' : 'PORTFOLIO'}
+                  onBack={() => setSubMode('MAIN')} 
+                  onConfirm={handleSave} 
+                />
+              )}
               {subMode === 'HISTORY' && <Step2HistoryList type={docType} onBack={() => setSubMode('MAIN')} onConfirm={handleSave} />}
               {currentStep === 3 && (
-                <Step3Final resume={resumeName} portfolio={portfolioName} onBack={() => setCurrentStep(2)} onStart={() => { handleClose(); }} />
+                <Step3Final 
+                  resume={resumeName} 
+                  resumeId={resumeId}
+                  portfolio={portfolioName} 
+                  portfolioId={portfolioId}
+                  onBack={() => setCurrentStep(2)} 
+                  onStart={() => { handleClose(); }} 
+                />
               )}
             </div>
           )}
