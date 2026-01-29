@@ -35,20 +35,20 @@ public class InterviewVideoAnalysisService {
 
     @Transactional
     public VideoAnalysisJobStartResponse startVideoAnalysis(Long userId, Long interviewId, Long turnId) {
-        throw new IllegalArgumentException("비디오 분석은 /api/interviews/{interviewId}/turns/{turnId}/video-analysis API로 요청해야 합니다.");
+        throw new IllegalArgumentException("비디??분석?� /api/interviews/{interviewId}/turns/{turnId}/video-analysis API�??�청?�야 ?�니??");
     }
 
     @Transactional
     public VideoAnalysisAcceptedResponse submitVideoAnalysis(Long userId, Long interviewId, Long turnId, JsonNode payload) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
         }
 
         turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
 
         String inputJson = writeJson(payload);
         VideoAnalysisSummary summary = parseSummary(payload);
@@ -73,11 +73,11 @@ public class InterviewVideoAnalysisService {
 
     @Transactional(readOnly = true)
     public VideoAnalysisResultResponse getVideoAnalysis(Long userId, Long interviewId, Long turnId) {
-        interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
 
         AnalysisJob job = jobRepository.findTopByInterview_IdAndTurnIdOrderByIdDesc(interviewId, turnId)
                 .orElseThrow(() -> new IllegalArgumentException("video analysis job not found."));
