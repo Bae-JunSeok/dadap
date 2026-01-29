@@ -85,7 +85,6 @@ export default function Step2HistoryList({ type, onBack, onConfirm }: HistoryLis
       </div>
 
       <div className="flex gap-4 mt-auto">
-        <button onClick={onBack} className="flex-1 py-4 bg-white/5 rounded-2xl font-bold hover:bg-white/10 transition-all">취소</button>
         <button 
           disabled={!selectedFile}
           onClick={() => selectedFile && onConfirm(selectedFile.title, selectedFile.id)}

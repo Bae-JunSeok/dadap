@@ -83,7 +83,6 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, 
           )}
 
           <div className="flex gap-4">
-            <button onClick={onBack} className="flex-1 py-4 bg-white/5 border border-white/5 rounded-2xl font-bold hover:bg-white/10 transition-all">취소</button>
             <button 
               disabled={!file}
               onClick={handleStartAnalysis}
