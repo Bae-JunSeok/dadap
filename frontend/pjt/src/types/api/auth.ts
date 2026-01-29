@@ -8,6 +8,7 @@ export interface LoginResponse {
   role: string;
   accessToken: string;
   profileImageUrl: string | null;
+  socialType: string | null;
 }
 
 /**

@@ -142,8 +142,7 @@ public class InterviewService {
                     .build();
         }
 
-        InterviewTurn savedTurn = turnRepository.save(turn);
-        interview.increaseAskedCount();
+                InterviewTurn savedTurn = turnRepository.save(turn);
 
         return new NextQuestionResponse(
                 interviewId,

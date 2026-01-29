@@ -63,6 +63,7 @@ public class InterviewAnalysisService {
         String modelAnswer = question != null ? question.getModelAnswer() : null;
 
         List<AiAnalyzeRequest.NextQuestionCandidate> nextQuestionCandidates = collectQuestionCandidates(question);
+        List<String> keyTerms = collectQuestionKeyTerms(question);
 
         AiAnalyzeRequest req = new AiAnalyzeRequest(
             interviewId,
@@ -72,7 +73,7 @@ public class InterviewAnalysisService {
             turn.getVideoKey(),
             questionId,
             modelAnswer,
-            List.of(),
+            keyTerms,
             nextQuestionCandidates
         );
 
@@ -94,12 +95,14 @@ public class InterviewAnalysisService {
         );
         turn.markAnalysisDone();
 
+        interview.increaseAskedCount();
+        boolean reachedTarget = interview.isFinishedByCount();
         NextQuestionResponse nextTurn = null;
-        Long selectedQuestionId = aiRes.getSelectedQuestionId();
-        String selectedQuestionText = aiRes.getSelectedQuestionText();
+        if (!reachedTarget) {
+            Long selectedQuestionId = aiRes.getSelectedQuestionId();
+            String selectedQuestionText = aiRes.getSelectedQuestionText();
 
-        if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
-            if (!interview.isFinishedByCount()) {
+            if (selectedQuestionId != null || (selectedQuestionText != null && !selectedQuestionText.isBlank())) {
                 int nextIndex = interview.getAskedCount() + 1;
 
                 Question nextQuestion = null;
@@ -130,7 +133,6 @@ public class InterviewAnalysisService {
                         .build();
 
                 InterviewTurn saved = turnRepository.save(next);
-                interview.increaseAskedCount();
 
                 nextTurn = new NextQuestionResponse(
                         interviewId,
@@ -146,7 +148,8 @@ public class InterviewAnalysisService {
 
         // 면접 종료 여부 확인 (질문 수 기준)
         boolean finished = false;
-        if (interview.isFinishedByCount()) {
+        boolean lastTurn = reachedTarget || nextTurn == null;
+        if (lastTurn) {
             interview.finish();
             finished = true;
         }
@@ -185,5 +188,15 @@ public class InterviewAnalysisService {
             return List.of();
         }
         return questionKeywordRepository.findKeywordsByQuestionId(questionId);
+    }
+
+    private List<String> collectQuestionKeyTerms(Question question) {
+        if (question == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findByQuestion_Id(question.getId()).stream()
+                .map(k -> k.getKeyword())
+                .filter(k -> k != null && !k.isBlank())
+                .toList();
     }
 }

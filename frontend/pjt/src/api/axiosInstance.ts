@@ -12,11 +12,19 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
+    // VITE_API_KEY 환경변수에 설정된 경우 모든 요청에 x-api-key 헤더로 추가
+    const apiKey = import.meta.env.VITE_API_KEY;
     const isAuthRoute = config.url?.startsWith('/auth/');
 
     // Only attach the token if it exists and the request is not for a public auth route
-    if (token && config.headers && !isAuthRoute) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (config.headers && !isAuthRoute) {
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      if (apiKey) {
+        // API key 헤더 이름은 서버와 합의된 명칭(x-api-key) 사용
+        config.headers['x-api-key'] = apiKey;
+      }
     }
     return config;
   },

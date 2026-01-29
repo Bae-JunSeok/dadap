@@ -579,7 +579,7 @@ Response
 ```json
 {
   "status": 200,
-  "message": "OK",
+  "message": "총괄 리포트를 생성했습니다.",
   "data": {
     "postId": 10,
     "title": "안녕하세요",

@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface QuestionKeywordRepository extends JpaRepository<QuestionKeyword, Long> {
+
     @Query("""
         select qk.keyword
         from QuestionKeyword qk
@@ -15,4 +16,7 @@ public interface QuestionKeywordRepository extends JpaRepository<QuestionKeyword
         order by qk.keywordId asc
     """)
     List<String> findKeywordsByQuestionId(@Param("questionId") Long questionId);
+
+    List<QuestionKeyword> findByQuestion_Id(Long questionId);
+
 }

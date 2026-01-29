@@ -2,8 +2,10 @@ package com.example.dapdap.portfolio.service;
 
 import com.example.dapdap.portfolio.dto.AiAnalysisResponse;
 import com.example.dapdap.portfolio.dto.PortfolioQuestionResponse;
+import com.example.dapdap.portfolio.dto.PortfolioResponse;
 import com.example.dapdap.portfolio.entity.Portfolio;
 import com.example.dapdap.portfolio.entity.PortfolioQuestion;
+import com.example.dapdap.portfolio.entity.PortfolioType;
 import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
 import com.example.dapdap.portfolio.repository.PortfolioRepository;
 import com.example.dapdap.storage.dto.PresignDownloadResponse;
@@ -36,10 +38,10 @@ public class PortfolioService {
     private final UserRepository userRepository;
     private final RestTemplate restTemplate;
 
-    // [Refactor] 기존 storage 패키지의 서비스 활용
+    // Storage 관련 서비스
     private final S3UploadService s3UploadService;
     private final S3KeyFactory s3KeyFactory;
-    private final PresignService presignService; // [New] 다운로드 URL 생성 담당
+    private final PresignService presignService;
 
     @Value("${app.ai.base-url}")
     private String aiBaseUrl;
@@ -52,31 +54,33 @@ public class PortfolioService {
 
     /**
      * [통합 메서드] 파일 업로드 -> DB 저장 -> AI 분석 요청
+     * 1. S3 업로드 및 접근 URL 생성
+     * 2. DB에 포트폴리오 메타데이터 저장 (문서 타입 포함)
+     * 3. AI 서버에 분석 요청 (동기)
      */
     @Transactional
-    public Long uploadAndAnalyze(MultipartFile file, Long userId) {
+    public Long uploadAndAnalyze(MultipartFile file, Long userId, PortfolioType type) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다. id=" + userId));
 
         // 1. S3 Key 생성
         String s3Key = s3KeyFactory.portfolioKey(userId, file.getOriginalFilename());
 
-        // 2. S3 업로드 (이미 구현된 서비스 사용)
-        S3UploadResponse uploadResponse = s3UploadService.upload(file, s3Key);
+        // 2. S3 업로드
+        s3UploadService.upload(file, s3Key);
 
-        // 3. AI 서버용 Presigned URL 생성 (이미 구현된 서비스 사용)
-        // AI 서버가 Private S3 객체를 다운로드할 수 있도록 임시 접근 권한이 담긴 URL 발급
+        // 3. AI 서버용 Presigned URL 생성 (다운로드용)
         PresignDownloadResponse downloadResponse = presignService.presignDownload(s3Key);
         String presignedUrl = downloadResponse.getUrl();
 
         // 4. Portfolio 엔티티 저장
-        // DB에는 만료되지 않는 '원본 파일 경로'를 저장하는 것이 관리에 유리함
-        // (나중에 조회할 때 다시 PresignService로 URL을 따면 됨)
+        // DB에는 만료되지 않는 '원본 파일 경로'를 저장 (관리 목적)
         String originalFileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", s3Bucket, s3Region, s3Key);
 
         Portfolio portfolio = Portfolio.builder()
                 .user(user)
-                .title(file.getOriginalFilename())
+                .title(file.getOriginalFilename()) // 제목은 파일명으로 설정
+                .type(type)                        // 문서 타입 (PORTFOLIO or RESUME)
                 .fileKey(s3Key)
                 .fileUrl(originalFileUrl)
                 .originalFilename(file.getOriginalFilename())
@@ -93,8 +97,7 @@ public class PortfolioService {
     }
 
     /**
-     * AI 서버에 분석 요청 및 결과 저장
-     * (오버로딩: URL을 직접 받아서 처리)
+     * AI 서버에 분석 요청 및 결과 저장 (내부 로직)
      */
     @Transactional
     public void analyzePortfolio(Long portfolioId, String downloadUrl) {
@@ -104,7 +107,7 @@ public class PortfolioService {
         String requestUrl = aiBaseUrl + "/api/v1/portfolio/generate-questions";
 
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("url", downloadUrl); // [핵심] AI가 접속 가능한 Presigned URL 전송
+        requestBody.put("url", downloadUrl);
         requestBody.put("portfolio_id", portfolioId);
 
         log.info("🤖 AI 분석 요청 시작: {} (Portfolio ID: {})", requestUrl, portfolioId);
@@ -129,6 +132,7 @@ public class PortfolioService {
 
     /**
      * 재귀적으로 질문을 저장하는 메서드
+     * (메인 -> 1차 꼬리 -> 2차 꼬리 순서로 저장)
      */
     private void saveQuestionRecursive(AiAnalysisResponse.AiQuestionDto dto,
                                        PortfolioQuestion parent,
@@ -158,19 +162,45 @@ public class PortfolioService {
     }
 
     /**
-     *  포트폴리오 질문 목록 조회
-     * - 해당 포트폴리오의 메인 질문(Depth 0)을 조회하면 자식 질문들은 DTO 변환 시 재귀적으로 딸려옵니다.
+     * 포트폴리오 질문 상세 조회
+     * (계층 구조로 변환된 DTO 리스트 반환)
      */
     @Transactional(readOnly = true)
     public List<PortfolioQuestionResponse> getPortfolioQuestions(Long portfolioId) {
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오가 없습니다. id=" + portfolioId));
 
-        // 포트폴리오에 연결된 질문 중 최상위(Depth 0 또는 Parent Null) 질문만 가져옴
-        // PortfolioQuestion 엔티티의 children 필드를 통해 하위 질문들이 자동으로 조회됨 (Lazy Loading)
         return portfolio.getQuestions().stream()
-                .filter(q -> q.getParent() == null) // 메인 질문만 필터링
-                .map(PortfolioQuestionResponse::from)
+                .filter(q -> q.getParent() == null) // 메인 질문(Depth 0)만 필터링
+                .map(PortfolioQuestionResponse::from) // DTO 변환 시 자식들도 재귀적으로 변환됨
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * [New] 내 포트폴리오 목록 조회 (타입 필터링 지원)
+     * typeStr이 null이면 전체 조회, 값이 있으면 해당 타입만 조회
+     */
+    @Transactional(readOnly = true)
+    public List<PortfolioResponse> getMyPortfolios(Long userId, String typeStr) {
+        List<Portfolio> portfolios;
+
+        if (typeStr != null && !typeStr.isEmpty()) {
+            // 타입이 지정된 경우 (예: "RESUME", "PORTFOLIO")
+            try {
+                PortfolioType type = PortfolioType.valueOf(typeStr.toUpperCase());
+                portfolios = portfolioRepository.findAllByUserIdAndTypeOrderByCreatedAtDesc(userId, type);
+            } catch (IllegalArgumentException e) {
+                // 잘못된 타입이 들어오면 전체 반환 (혹은 예외 처리 가능)
+                log.warn("잘못된 포트폴리오 타입 요청: {}", typeStr);
+                portfolios = portfolioRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+            }
+        } else {
+            // 타입이 없는 경우 (전체 조회)
+            portfolios = portfolioRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+        }
+
+        return portfolios.stream()
+                .map(PortfolioResponse::from)
                 .collect(Collectors.toList());
     }
 }

@@ -501,4 +501,132 @@ const { displayTurns, displayQuestions } = useMemo(() => {
 +     'Save Report'
 +   )}
 + </button>
+
+---
+
+## 2026-01-26: API Infrastructure & Auth (Reference)
+
+### 1. 인프라 설정 및 인증 구현 (Namju's Log)
+
+-   **Axios & Proxy**:
+    -   `axiosInstance.ts`에 Interceptor를 설정하여 JWT 토큰 자동 주입 및 응답 파싱 로직을 구현했습니다.
+    -   `vite.config.ts`에 Proxy 설정을 추가하여 로컬 개발 시 CORS 문제를 해결했습니다 (`/api`, `/auth` -> `localhost:8080`).
+-   **인증 서비스**:
+    -   `authService.ts`를 통해 로그인, 회원가입, 소셜 로그인(OAuth2), 토큰 재발급 API를 연동했습니다.
+    -   `EmailLogin`, `EmailSignUp` 컴포넌트에서 실제 API를 호출하도록 연결했습니다.
+-   **전역 상태 관리**:
+    -   `authSlice`와 `userSlice`를 연동하여 로그인 상태와 유저 프로필 정보를 관리합니다.
+    -   새로고침 시 `localStorage`에서 상태를 복구하는 Hydration 로직을 구현했습니다.
+
+---
+
+## 2026-01-27: 추가 수정 및 트러블슈팅 (API 정합성 & UX 개선)
+
+### 1. API 명세 정합성 수정 (Spec Alignment V1 & V2)
+
+#### 변경 사항
+-   **EnvironmentCheck.tsx**: 
+    -   인터뷰 생성 API (`POST /api/interviews`) 호출 시 필수 필드인 `optionJson: "{}"`가 누락되어 400 에러가 발생하는 문제를 수정했습니다.
+-   **RealMode.tsx**:
+    -   **청크 업로드 제거**: 명세서에 없는 `uploadInChunks` 로직을 제거하고, 표준 `uploadVideo` API를 사용하도록 통일했습니다.
+    -   **표정 데이터 전송**: 영상 분석 요청 시 `face-api.js`로 수집한 표정 데이터(`expressionHistoryRef`)를 함께 전송하도록 수정했습니다.
+-   **InterviewReport.tsx**:
+    -   리포트 생성 API 호출 시 불필요한 `title` 필드를 제거하여 명세서(5.1항)를 준수하도록 했습니다.
+    -   `interviewId` 조회 로직을 `selectInterviewState`로 단순화하여 중복 코드를 제거했습니다.
+
+### 2. Redux 액션 및 순환 참조 수정
+
+#### 변경 사항
+-   **액션 누락 수정 (`FIX_MISSING_EXPORT`)**:
+    -   `PracticeMode`에서 `startNewAnswer` 액션을 호출하려 했으나 `interviewSlice`에 정의되어 있지 않아 빌드 에러가 발생했습니다.
+    -   `interviewSlice.ts`에 `startNewAnswer` 리듀서를 추가하고 export 하여 에러를 해결했습니다.
+-   **순환 참조 해결 (`FIX_CIRCULAR_DEP`)**:
+    -   `interviewSlice.ts`가 `store.ts`를 임포트하고, `store.ts`가 다시 `interviewSlice`를 임포트하는 순환 참조로 인해 `saveAnswer` 액션이 `undefined`로 인식되는 문제가 있었습니다.
+    -   `interviewSlice.ts`에서 `RootState` 임포트를 제거하고 타입을 `any`로 임시 처리하여 순환 고리를 끊었습니다.
+
+### 3. 실전 모드(RealMode) 및 환경 체크(EnvironmentCheck) UX 개선
+
+#### 3.1. EnvironmentCheck: 준비 상태 동기화 및 버튼 활성화 버그
+-   **현상**:
+    -   장비 점검이 완료되지 않았음에도 '면접 시작' 버튼이 활성화되는 경우가 있었습니다.
+    -   면접을 마치고 다시 환경 체크 페이지로 돌아왔을 때, 장비 상태가 갱신되지 않고 멈춰있는 현상이 발생했습니다.
+-   **원인**:
+    -   `lastStatusRef`가 컴포넌트 마운트 시점의 Redux 상태(이전 면접의 'success' 상태)로 초기화되어, 실제 감지 루프에서 상태 변화를 감지하지 못했습니다 (`prev === current`).
+-   **해결**:
+    -   `useEffect` 초기화 로직에서 `lastStatusRef.current`를 강제로 'loading' 상태로 리셋하여 감지 루프가 정상 동작하도록 수정했습니다.
+    -   버튼의 `disabled` 조건에 `!isAllReady`를 명시적으로 추가하여 유효성 검사를 강화했습니다.
+
+#### 3.2. RealMode: 답변 제출 UX 및 AI 분석 실패 예외 처리
+-   **로딩 상태 시각화**:
+    -   답변 완료 버튼 클릭 시 `isProcessing` 상태를 `true`로 설정하여, "제출 및 분석 중..."이라는 로딩 버튼을 표시하도록 UI를 개선했습니다.
+-   **화면 전환 애니메이션**:
+    -   다음 질문으로 넘어갈 때 `isTransitioning` 상태를 이용하여 질문 텍스트에 페이드 인/아웃 효과(Opacity Transition)를 적용했습니다.
+-   **AI 분석 실패 시 예외 처리 (Fallback)**:
+    -   **현상**: AI 서버 오류(500) 발생 시 `analyzeAudio`에서 에러가 throw되어 인터뷰 흐름이 중단되는 문제가 있었습니다.
+    -   **해결**: `try-catch` 블록을 추가하여 AI 분석 실패 시에도 "음성 분석에 실패했습니다."라는 대체 텍스트를 저장하고, 다음 질문으로 정상적으로 넘어가도록 로직을 수정했습니다.
+-   **데이터 정합성 수정**:
+    -   `saveAnswer` 액션 호출 시 `turnId`가 누락되어 `updateAnswer`가 올바른 답변을 찾지 못하는 문제를 수정했습니다.
+
+### 4. 코드 정리 및 최적화
+
+-   **불필요한 코드 제거**: `RealMode.tsx`에서 사용하지 않는 `uploadInChunks` 함수를 삭제했습니다.
+-   **타입 정의 정리**: `interviewService.ts`의 import 경로를 수정하고, 빈 파일이었던 `types/api/interview.ts`를 삭제했습니다.
+
+---
+
+## 7. 트러블슈팅 로그 (상세)
+
+### 7.1. [Redux] Resetting entire interview state 로그 반복 및 상태 불일치
+
+**증상:**
+콘솔에 `[Redux] Resetting entire interview state.` 로그가 반복적으로 찍히며, 면접 재시작 시 이전 면접의 설정(ID 등)이 남아있거나 초기화가 제대로 되지 않는 현상.
+
+**원인:**
+`EnvironmentCheck` 페이지 진입 시 `useEffect`에서 `resetInterview`를 호출하지만, `lastStatusRef`와 같은 로컬 Ref 값들이 초기화되지 않아 상태 감지 로직이 꼬임. 또한 `RealMode` 종료 시점과 `EnvironmentCheck` 진입 시점의 상태 관리가 명확하지 않았음.
+
+**해결:**
+1.  `interviewSlice.ts`에 `resetInterview` 리듀서를 추가하여 모든 상태(장비 체크 포함)를 초기값으로 되돌리는 로직 구현.
+2.  `EnvironmentCheck.tsx` 진입 시 `lastStatusRef.current`를 수동으로 초기화하여 상태 감지 루프가 처음부터 다시 동작하도록 강제함.
+
+### 7.2. AI 서버 500 에러 시 인터뷰 중단 (Blocker)
+
+**증상:**
+`RealMode`에서 답변 제출 후 `analyze-audio` API가 500 에러를 반환하면, 이후 로직(다음 질문 로드 등)이 실행되지 않고 멈춤.
+
+**원인:**
+`uploadAndAnalyze` 함수 내에서 `await interviewService.analyzeAudio(...)` 호출이 실패하면 예외가 발생하여 함수 실행이 중단됨.
+
+**해결:**
+해당 API 호출부를 `try-catch`로 감싸고, 에러 발생 시에도 `answerText`에 에러 메시지를 담아 리턴하도록 Fallback 로직을 구현함. 이를 통해 AI 서버 장애 시에도 인터뷰 진행이 가능하도록 조치.
+
+```typescript
+try {
+  analyzeResponse = await interviewService.analyzeAudio(...);
+} catch (audioError) {
+  console.error("음성 분석 실패:", audioError);
+  analyzeResponse = { 
+    finished: false, 
+    nextTurn: null, 
+    answerText: "[음성 분석에 실패했습니다. AI 서버 상태를 확인해주세요.]" 
+  };
+}
+```
+
+### 7.3. 답변 저장 시 `turnId` 누락으로 인한 상태 업데이트 실패
+
+**증상:**
+`[Redux] updateAnswer failed: No answer found for turnId: 73` 경고 로그 발생.
+
+**원인:**
+`saveAnswer` 액션을 디스패치할 때 `turnId` 필드를 포함하지 않아, Redux 스토어에 저장된 답변 객체에 `turnId`가 없었음. 이후 `updateAnswer`가 `turnId`로 답변을 찾을 때 실패함.
+
+**해결:**
+`RealMode.tsx`의 `processAndAdvance` 함수에서 `saveAnswer` 호출 시 `turnId`를 명시적으로 포함하도록 수정.
+
+```typescript
+dispatch(saveAnswer({
+  ...,
+  turnId: turnId // 추가됨
+}));
+```
 ```
