@@ -57,39 +57,43 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, 
   };
 
   return (
-    <div className="p-10 text-white animate-in fade-in zoom-in duration-300 min-h-[400px] flex flex-col justify-center">
+    <div className="text-white animate-in fade-in zoom-in duration-300 flex flex-col min-h-[300px]">
       {!isAnalyzing && !isDone ? (
         <>
-          <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors group">
-            <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">이전으로</span>
-          </button>
-
-          <h3 className="text-2xl font-black mb-8 tracking-tight">{type} 신규 등록</h3>
-          
-          <label className="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-white/10 rounded-[2rem] bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 transition-all cursor-pointer mb-6 group">
-            <FolderUp className="w-12 h-12 text-gray-600 group-hover:text-blue-400 mb-4 transition-colors" />
-            <span className="text-sm text-gray-400 font-medium px-6 text-center break-all">
-              {file ? file.name : "클릭하거나 파일을 드래그하여 업로드"}
-            </span>
-            <input type="file" className="hidden" onChange={(e) => e.target.files && setFile(e.target.files[0])} />
-          </label>
-
-          {error && (
-            <div className="flex items-center gap-2 text-red-400 bg-red-400/10 p-4 rounded-xl mb-6">
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              <p className="text-sm font-medium">{error}</p>
-            </div>
-          )}
-
-          <div className="flex gap-4">
-            <button 
-              disabled={!file}
-              onClick={handleStartAnalysis}
-              className={`flex-1 py-4 rounded-2xl font-black text-lg transition-all ${file ? 'bg-white text-black hover:scale-[1.02]' : 'bg-white/10 text-gray-600 cursor-not-allowed'}`}
-            >
-              분석 시작
+          <div className="px-8 pt-7 pb-2">
+            <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group">
+              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+              <span className="font-medium text-sm">이전으로</span>
             </button>
+          </div>
+
+          <div className="p-8 pt-4 pb-12 flex flex-col">
+            <h3 className="text-2xl font-black mb-6 tracking-tight">{type} 신규 등록</h3>
+            
+            <label className="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-white/10 rounded-[1.5rem] bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 transition-all cursor-pointer mb-5 group">
+              <FolderUp className="w-10 h-10 text-gray-600 group-hover:text-blue-400 mb-3 transition-colors" />
+              <span className="text-xs text-gray-400 font-medium px-6 text-center break-all">
+                {file ? file.name : "클릭하거나 파일을 드래그하여 업로드"}
+              </span>
+              <input type="file" className="hidden" onChange={(e) => e.target.files && setFile(e.target.files[0])} />
+            </label>
+
+            {error && (
+              <div className="flex items-center gap-2 text-red-400 bg-red-400/10 p-3.5 rounded-xl mb-5">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <p className="text-[11px] font-medium">{error}</p>
+              </div>
+            )}
+
+            <div className="flex">
+              <button 
+                disabled={!file}
+                onClick={handleStartAnalysis}
+                className={`flex-1 py-3.5 rounded-xl font-black text-base transition-all ${file ? 'bg-white text-black hover:scale-[1.01]' : 'bg-white/10 text-gray-600 cursor-not-allowed'}`}
+              >
+                분석 시작
+              </button>
+            </div>
           </div>
         </>
       ) : isAnalyzing ? (
