@@ -8,11 +8,11 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import com.example.dapdap.portfolio.entity.PortfolioQuestion;
 import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
-import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,14 +38,14 @@ public class InterviewAudioAnalysisService {
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("인터뷰를 찾을 수 없습니다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 인터뷰가 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
             throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
@@ -62,6 +62,7 @@ public class InterviewAudioAnalysisService {
         AiAnalyzeRequest req;
         if (interview.getInterviewType() == InterviewType.CS) {
             Question question = turn.getQuestion();
+            // [수정됨] 오른쪽 코드 메서드 사용
             List<String> keyTerms = collectQuestionKeyTerms(question);
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
@@ -74,8 +75,8 @@ public class InterviewAudioAnalysisService {
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
-                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 전달
-                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 전달
+                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 사용
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 사용
                 nextQuestionCandidates
             );
         }
@@ -126,7 +127,7 @@ public class InterviewAudioAnalysisService {
         }
 
         if (interview.isFinishedByCount()) {
-            return null; // 목표 질문 개수를 채웠으면 다음 질문 생성 안 함
+            return null; // 목표 질문 수를 채우면 다음 질문 생성 안 함
         }
 
         int nextIndex = interview.getAskedCount() + 1;
@@ -136,9 +137,11 @@ public class InterviewAudioAnalysisService {
         InterviewTurn.InterviewTurnBuilder turnBuilder = InterviewTurn.builder()
                 .interview(interview)
                 .turnIndex(nextIndex)
-                .followUp(true) // AI가 생성한 질문은 항상 꼬리질문으로 간주
+                .followUp(true) // AI가 생성한 질문은 후속 질문으로 간주
                 .parentTurn(parentTurn)
                 .analysisStatus(AnalysisStatus.PENDING);
+
+        List<String> keywords = List.of();
 
         if (interview.getInterviewType() == InterviewType.CS) {
             Question nextQuestion = null;
@@ -148,6 +151,8 @@ public class InterviewAudioAnalysisService {
                 if (nextText == null || nextText.isBlank()) {
                     nextText = nextQuestion.getContent();
                 }
+                // [수정됨] 왼쪽 코드 메서드 사용
+                keywords = getQuestionKeywords(selectedQuestionId);
             }
             turnBuilder.question(nextQuestion);
         } else { // PORTFOLIO
@@ -171,7 +176,7 @@ public class InterviewAudioAnalysisService {
 
         return new NextQuestionResponse(
                 interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
-                true, parentTurn != null ? parentTurn.getId() : null
+                true, parentTurn != null ? parentTurn.getId() : null, keywords
         );
     }
 
@@ -192,7 +197,7 @@ public class InterviewAudioAnalysisService {
     }
 
     private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
-        questionRepository.findByParent_Id(parentId).forEach(child -> {
+        questionRepository.findByParent_IdOrderByIdAsc(parentId).forEach(child -> {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendQuestionChildren(child.getId(), accumulator);
         });
@@ -212,6 +217,13 @@ public class InterviewAudioAnalysisService {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendPortfolioChildren(child.getId(), accumulator);
         });
+    }
+
+    private List<String> getQuestionKeywords(Long questionId) {
+        if (questionId == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findKeywordsByQuestionId(questionId);
     }
 
     private List<String> collectQuestionKeyTerms(Question question) {
