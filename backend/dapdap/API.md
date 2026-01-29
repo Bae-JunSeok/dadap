@@ -473,6 +473,12 @@ Request Body (JSON)
 }
 ```
 
+Fields
+
+| 필드명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| title | String | O | 새 인터뷰 제목 |
+
 Response
 ```json
 {
