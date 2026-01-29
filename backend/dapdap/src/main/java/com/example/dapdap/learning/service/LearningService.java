@@ -31,8 +31,8 @@ public class LearningService {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Page<Question> result = (categoryId == null)
-                ? questionRepository.findAll(pageable)
-                : questionRepository.findByCategory_Id(categoryId, pageable);
+                ? questionRepository.findAllByParentIsNull(pageable)
+                : questionRepository.findByCategory_IdAndParentIsNull(categoryId, pageable);
 
         List<QuestionListItemResponse> items = result.getContent()
                 .stream()
