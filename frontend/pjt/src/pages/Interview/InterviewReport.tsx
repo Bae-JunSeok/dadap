@@ -69,7 +69,7 @@ const InterviewReport: React.FC = () => {
     };
 
     const loadReportData = async () => {
-      if (!interviewId || runMode === 'PRACTICE') {
+      if (!interviewId) {
         setDataSource('local');
         return;
       }
