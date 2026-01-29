@@ -42,14 +42,14 @@ const Premium3DArchive: React.FC = () => {
     const fetchStudyData = async () => {
       try {
 
-        // 순서: OS, NETWORK, DSA, DB, FE, BE (ALL은 프론트에서만)
+        // 순서: OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6 (ALL은 프론트에서만)
         const categories = [
-          { id: 2, key: 'OS' },
-          { id: 5, key: 'NETWORK' },
-          { id: 6, key: 'DSA' },
-          { id: 1, key: 'DB' },
-          { id: 3, key: 'FE' },
-          { id: 4, key: 'BE' },
+          { id: 1, key: 'OS' },
+          { id: 2, key: 'NETWORK' },
+          { id: 3, key: 'DSA' },
+          { id: 4, key: 'DB' },
+          { id: 5, key: 'FE' },
+          { id: 6, key: 'BE' },
         ];
 
         const requests = categories.map(cat => 
