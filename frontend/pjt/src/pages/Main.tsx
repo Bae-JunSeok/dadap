@@ -21,6 +21,19 @@ const Main: React.FC = React.memo(() => {
     offset: ["start start", "end end"]
   });
 
+  const handleMarqueeItemClick = (item: { route?: string; modal?: string }) => {
+    if (item.modal) {
+      // 워크스페이스 섹션으로 부드럽게 스크롤
+      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
+      // 스크롤 및 컴포넌트 렌더링 시간을 고려하여 모달 오픈 이벤트 지연 발생
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('openStarterModal', { detail: { modal: item.modal } }));
+      }, 800); // 0.8초 지연
+    } else if (item.route) {
+      navigate(item.route);
+    }
+  };
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { 
@@ -60,7 +73,7 @@ const Main: React.FC = React.memo(() => {
               AI Interview Solution
             </motion.span>
             <motion.h1 variants={itemVariants} className="text-[clamp(2.5rem,5vw+1rem,6rem)] md:text-[clamp(4rem,7vw,9rem)] font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
-              당신의 가치를<br />
+              당신의 역량을<br />
               <span className="text-transparent" style={{ WebkitTextStroke: '1px white' }}>증명하세요</span>
             </motion.h1>
             <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
@@ -90,26 +103,21 @@ const Main: React.FC = React.memo(() => {
               <div className="flex items-center animate-infinite-scroll gap-4">
               {(() => {
                 const items = [
-                  { text: 'Start Mock Interview', modal: 'DOCS' },
-                  { text: 'Interview Reports', route: '/interview/report' },
+                  { text: 'Start AI Interview', modal: 'DOCS' },
+                  { text: 'AI Interview Log', route: '/mypage/ai-log' },
+                  { text: 'CS Knowledge Log', route: '/mypage/cs-log' },
+                  { text: 'My Portfolio', route: '/mypage/portfolio' },
+                  { text: 'Saved Questions', route: '/mypage/saved' },
                   { text: 'Learning Community', route: '/study' },
                   { text: 'Tech Archive', route: '/study/category/all' },
-                  { text: 'My AI Log', route: '/mypage/ai-log' },
+                  { text: 'About DADAP', route: '/about' },
                 ];
                 const repeated = Array(4).fill(items).flat();
                 return repeated.map((it, i) => (
                   <MarqueeItem
                     key={`${it.text}-${i}`}
                     text={it.text}
-                    onClick={() => {
-                      if ((it as any).modal) {
-                        window.dispatchEvent(new CustomEvent('openStarterModal', { detail: { modal: (it as any).modal } }));
-                      } else if ((it as any).route) {
-                        navigate((it as any).route);
-                      } else if ((it as any).target) {
-                        document.getElementById((it as any).target)?.scrollIntoView({ behavior: 'smooth' });
-                      }
-                    }}
+                    onClick={() => handleMarqueeItemClick(it)}
                   />
                 ));
               })()}

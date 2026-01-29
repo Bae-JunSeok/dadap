@@ -33,6 +33,14 @@ const CONTENT_SECTIONS = [
     color: "border-l-sky-500",
     accent: "text-sky-400"
   },
+  { 
+    id: 'portfolio', 
+    title: "My Portfolio", 
+    description: "Manage and analyze your resumes and portfolios.",
+    path: "/mypage/portfolio",
+    color: "border-l-rose-500",
+    accent: "text-rose-400"
+  },
 ];
 
 const MyPage: React.FC = () => {

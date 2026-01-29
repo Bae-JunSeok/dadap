@@ -89,9 +89,6 @@ const Footer: React.FC = () => {
           <p className="text-xs text-zinc-500 font-mono">
             &copy; {new Date().getFullYear()} DADAP. All rights reserved.
           </p>
-          <p className="text-xs text-zinc-600 mt-4 md:mt-0">
-            Powered by AI, designed for you.
-          </p>
         </div>
       </div>
     </footer>
