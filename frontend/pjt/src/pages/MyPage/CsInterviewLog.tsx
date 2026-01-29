@@ -73,10 +73,16 @@ const CsInterviewLog: React.FC = () => {
     return logs.slice(start, start + PAGE_SIZE);
   }, [logs, page]);
 
-  const handleDelete = (id: number, e: React.MouseEvent) => {
+  const handleDelete = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
     if (window.confirm("정말 이 기록을 삭제하시겠습니까?")) {
-      setLogs(prev => prev.filter(log => log.id !== id));
+      try {
+        await interviewService.deleteInterview(id);
+        setLogs(prev => prev.filter(log => log.id !== id));
+        alert("면접이 삭제되었습니다.");
+      } catch (error) {
+        alert("삭제 중 오류가 발생했습니다. 다시 시도해주세요.");
+      }
     }
   };
 
