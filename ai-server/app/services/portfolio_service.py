@@ -1,14 +1,18 @@
 import json
 import asyncio
-from openai import OpenAI
+from openai import AsyncOpenAI
 from app.core.config import settings
 from app.core.prompts import PORTFOLIO_SYSTEM_PROMPT, PORTFOLIO_USER_PROMPT_TEMPLATE
 
+
 class PortfolioService:
     def __init__(self):
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        client_kwargs = {"api_key": settings.OPENAI_API_KEY}
+        if settings.OPENAI_API_BASE:
+            client_kwargs["base_url"] = settings.OPENAI_API_BASE
+        self.client = AsyncOpenAI(**client_kwargs)
 
-    def generate_questions(self, document_text: str):
+    async def generate_questions(self, document_text: str):
         """
         총 9세트의 질문을 확보하기 위해 반복 호출합니다.
         주제(Topic) 중복을 방지하기 위해 생성된 주제를 추적하여 프롬프트에 반영합니다.
@@ -44,7 +48,7 @@ class PortfolioService:
                 )
 
                 # 2. GPT 호출
-                response = self.client.chat.completions.create(
+                response = await self.client.chat.completions.create(
                     model="gpt-4o-mini", 
                     messages=[
                         {"role": "system", "content": PORTFOLIO_SYSTEM_PROMPT},

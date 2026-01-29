@@ -19,7 +19,7 @@ async def analyze_video_data(request: VideoReportRequest):
     
     # 서비스 계층에 데이터 해석 요청 (점수 데이터만 전달)
     # result는 GPT가 생성한 피드백 JSON (total_score, detailed_feedback 등 포함)
-    result = vision_service.generate_feedback(request.summary)
+    result = await vision_service.generate_feedback(request.summary)
     
     # [수정] 결과 JSON에 ID 정보를 추가하여 반환
     # 이렇게 하면 Spring 서버가 응답을 받았을 때 어떤 요청의 결과인지 바로 식별 가능합니다.
