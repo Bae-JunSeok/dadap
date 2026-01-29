@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ModalFrame from '../../components/starter-modals/ModalFrame';
+import Step1SelectDocType from '../../components/starter-modals/Step1SelectDocType';
 import Step1DocumentType from '../../components/starter-modals/Step1DocumentType';
 import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
 import Step2HistoryList from '../../components/starter-modals/Step2HistoryList';
 import Step3Final from '../../components/starter-modals/Step3Final';
 import CSCategorySelect from '../../components/starter-modals/CategorySelect';
+import { interviewService } from '../../api/interviewService';
 
 const STYLES = {
   // 배경색 및 장식 요소 제거, 레이아웃 구조 유지
@@ -59,33 +61,71 @@ const CARD_DATA = [
 const Starter = () => {
   const navigate = useNavigate();
   const [activeModal, setActiveModal] = useState<'NONE' | 'DOCS' | 'CS'>('NONE');
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1); // 1: Type Choice, 2: Method Choice, 3: Upload/History, 4: Final
   const [subMode, setSubMode] = useState<'MAIN' | 'NEW' | 'HISTORY'>('MAIN');
-  const [resumeName, setResumeName] = useState<string | null>(null);
-  const [resumeId, setResumeId] = useState<number | null>(null);
-  const [portfolioName, setPortfolioName] = useState<string | null>(null);
-  const [portfolioId, setPortfolioId] = useState<number | null>(null);
+  
+  const [selectedDocType, setSelectedDocType] = useState<'RESUME' | 'PORTFOLIO'>('RESUME');
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [fileId, setFileId] = useState<number | null>(null);
 
-  const docType = currentStep === 1 ? '자기소개서' : '포트폴리오';
+  const displayDocType = selectedDocType === 'RESUME' ? '자기소개서' : '포트폴리오';
 
   const handleClose = () => {
     setActiveModal('NONE');
     setTimeout(() => {
       setCurrentStep(1);
       setSubMode('MAIN');
+      setFileName(null);
+      setFileId(null);
     }, 300);
   };
 
-  const handleSave = (fileName: string, id?: number) => {
-    if (currentStep === 1) {
-      setResumeName(fileName);
-      if (id) setResumeId(id);
-    } else {
-      setPortfolioName(fileName);
-      if (id) setPortfolioId(id);
-    }
+  const handleDocTypeSelect = (type: 'RESUME' | 'PORTFOLIO') => {
+    setSelectedDocType(type);
+    setCurrentStep(2);
+  };
+
+  const handleSave = (name: string, id?: number) => {
+    setFileName(name);
+    if (id) setFileId(id);
     setSubMode('MAIN');
-    setCurrentStep(currentStep === 1 ? 2 : 3);
+    setCurrentStep(3); // Go to Final Step
+  };
+
+  const handleStartInterviewAPI = async (mode: 'practice' | 'real', docType: 'RESUME' | 'PORTFOLIO', id: number | null) => {
+    if (!id) {
+      alert('서류 ID가 없습니다. 서류를 선택하거나 새로 등록해주세요.');
+      return;
+    }
+
+    try {
+      const requestData = {
+        interviewType: 'PORTFOLIO' as const,
+        runMode: mode.toUpperCase() as 'PRACTICE' | 'REAL', // Convert to uppercase
+        portfolioId: id, // Use the selected document ID
+        targetQuestionCount: 5,
+        optionJson: JSON.stringify({ difficulty: 'easy' }),
+      };
+      
+      const response = await interviewService.createInterview(requestData);
+      const interviewId = response.interviewId;
+
+      handleClose(); // Close the modal
+      navigate('/interview/check', { 
+        state: { 
+          mode,
+          interviewType: 'PORTFOLIO',
+          portfolioId: id,
+          interviewId: interviewId, // Pass the new interviewId
+          docName: fileName, // Pass the selected document name
+          docType: docType, // Pass the selected document type
+        } 
+      });
+
+    } catch (error) {
+      console.error("면접 시작 API 호출 실패:", error);
+      alert("면접 시작에 실패했습니다. 다시 시도해주세요.");
+    }
   };
 
   useEffect(() => {
@@ -167,35 +207,55 @@ const Starter = () => {
         <div className="w-full max-w-5xl mx-auto py-4">
           {activeModal === 'DOCS' && (
             <div className="relative z-20">
-              {(currentStep === 1 || currentStep === 2) && subMode === 'MAIN' && (
-                <Step1DocumentType 
-                  title={docType}
-                  onNext={() => setCurrentStep(currentStep === 1 ? 2 : 3)}
-                  onNew={() => setSubMode('NEW')}
-                  onHistory={() => setSubMode('HISTORY')}
-                  onBack={() => {
-                    if (currentStep === 1) handleClose();
-                    else setCurrentStep(1);
-                  }}
+              {currentStep === 1 && (
+                <Step1SelectDocType 
+                  onSelect={handleDocTypeSelect}
+                  onBack={handleClose}
                 />
               )}
+              
+              {currentStep === 2 && subMode === 'MAIN' && (
+                <Step1DocumentType 
+                  title={displayDocType}
+                  onNext={() => setCurrentStep(3)}
+                  onNew={() => setSubMode('NEW')}
+                  onHistory={() => setSubMode('HISTORY')}
+                  onBack={() => setCurrentStep(1)}
+                />
+              )}
+
               {subMode === 'NEW' && (
                 <Step2UploadForm 
-                  type={docType} 
-                  uploadType={currentStep === 1 ? 'RESUME' : 'PORTFOLIO'}
+                  type={displayDocType} 
+                  uploadType={selectedDocType}
                   onBack={() => setSubMode('MAIN')} 
                   onConfirm={handleSave} 
                 />
               )}
-              {subMode === 'HISTORY' && <Step2HistoryList type={docType} onBack={() => setSubMode('MAIN')} onConfirm={handleSave} />}
+
+              {subMode === 'HISTORY' && (
+                <Step2HistoryList 
+                  type={displayDocType} 
+                  onBack={() => setSubMode('MAIN')} 
+                  onConfirm={handleSave} 
+                />
+              )}
+
               {currentStep === 3 && (
                 <Step3Final 
-                  resume={resumeName} 
-                  resumeId={resumeId}
-                  portfolio={portfolioName} 
-                  portfolioId={portfolioId}
-                  onBack={() => setCurrentStep(2)} 
-                  onStart={() => { handleClose(); }} 
+                  docName={fileName} // Pass the name of the selected document
+                  docId={fileId}     // Pass the ID of the selected document
+                  docType={selectedDocType} // Pass the type of the selected document
+                  onBack={() => {
+                    // If no file is selected (e.g., direct to final after upload), go back to step 2 (document selection)
+                    // If a file was selected from history or uploaded, and then user goes back, it goes to step 2 as well
+                    if (fileId) {
+                      setCurrentStep(2);
+                    } else {
+                      setCurrentStep(2); // If no fileId, go back to document type selection
+                    }
+                  }}
+                  onStartInterview={handleStartInterviewAPI} // New prop for API call
                 />
               )}
             </div>
