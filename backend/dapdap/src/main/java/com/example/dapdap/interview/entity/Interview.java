@@ -74,6 +74,9 @@ public class Interview extends BaseTimeEntity {
     @Column(name = "option_json", columnDefinition = "json")
     private String optionJson;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public void startIfNeeded() {
         if (this.startedAt == null) this.startedAt = LocalDateTime.now();
     }
@@ -93,5 +96,10 @@ public class Interview extends BaseTimeEntity {
 
     public void updateTitle(String title) {
         this.title = title;
+    }
+
+    public void softDelete() {
+        this.deletedAt = LocalDateTime.now();
+        this.status = InterviewStatus.CANCELLED;
     }
 }

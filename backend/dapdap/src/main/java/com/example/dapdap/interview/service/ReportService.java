@@ -33,30 +33,30 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportResponse getReport(Long userId, Long interviewId) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         Report report = reportRepository.findByInterview_Id(interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("리포트가 아직 생성되지 않았습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("리포?��? ?�직 ?�성?��? ?�았?�니??"));
 
         return toResponse(interview.getId(), report);
     }
 
     /**
-     * 총괄 리포트 생성 트리거 (MVP: 동기 호출)
-     * - FINISHED 인터뷰만 가능
-     * - report가 없으면 PENDING으로 생성
-     * - DONE이면 그대로 반환
-     * - RUNNING이면 현재 상태 반환
+     * 총괄 리포???�성 ?�리�?(MVP: ?�기 ?�출)
+     * - FINISHED ?�터뷰만 가??
+     * - report가 ?�으�?PENDING?�로 ?�성
+     * - DONE?�면 그�?�?반환
+     * - RUNNING?�면 ?�재 ?�태 반환
      */
     @Transactional
     public ReportResponse generateReport(Long userId, Long interviewId) {
 
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.FINISHED) {
-            throw new IllegalArgumentException("면접이 종료된 후에만 총괄 리포트를 생성할 수 있습니다.");
+            throw new IllegalArgumentException("면접??종료???�에�?총괄 리포?��? ?�성?????�습?�다.");
         }
 
         Report report = reportRepository.findByInterview_Id(interviewId)
@@ -72,19 +72,19 @@ public class ReportService {
                                 .build()
                 ));
 
-        // 이미 완성된 리포트면 그대로 반환
+        // ?��? ?�성??리포?�면 그�?�?반환
         if (report.getStatus() == ReportStatus.DONE) {
             return toResponse(interviewId, report);
         }
-        // 생성 중이면 그대로 반환 (중복 트리거 방지)
+        // ?�성 중이�?그�?�?반환 (중복 ?�리�?방�?)
         if (report.getStatus() == ReportStatus.RUNNING) {
             return toResponse(interviewId, report);
         }
 
-        // RUNNING으로 전환
+        // RUNNING?�로 ?�환
         report = setStatusRunning(report);
 
-        // 턴 목록 가져오기 (turnIndex 오름차순)
+        // ??목록 가?�오�?(turnIndex ?�름차순)
         List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
 
         List<AiReportTurnItem> items = turns.stream()
@@ -106,7 +106,7 @@ public class ReportService {
         } catch (Exception e) {
             log.error("AI report generation failed: interviewId={}", interviewId, e);
             setStatusFailed(report);
-            throw new IllegalStateException("총괄 리포트 생성 실패: " + e.getMessage(), e);
+            throw new IllegalStateException("총괄 리포???�성 ?�패: " + e.getMessage(), e);
         }
 
         return toResponse(interviewId, report);
@@ -128,11 +128,11 @@ public class ReportService {
     }
 
     private Report setStatusRunning(Report report) {
-        // Report 엔티티에 도메인 메서드가 없으면(현재 코드 기준),
-        // 여기서는 최소 변경을 위해 status 필드를 갱신해야 하는데 @Setter가 없으므로 불가.
-        // => 권장: 엔티티에 markRunning/markDone/markFailed 추가.
-        // 일단 지금은 가장 안전한 방식으로 "새 Report를 만들어 merge" 하지 말고,
-        // 엔티티에 메서드 추가하는 것을 전제로 진행합니다.
+        // Report ?�티?�에 ?�메??메서?��? ?�으�??�재 코드 기�?),
+        // ?�기?�는 최소 변경을 ?�해 status ?�드�?갱신?�야 ?�는??@Setter가 ?�으므�?불�?.
+        // => 권장: ?�티?�에 markRunning/markDone/markFailed 추�?.
+        // ?�단 지금�? 가???�전??방식?�로 "??Report�?만들??merge" ?��? 말고,
+        // ?�티?�에 메서??추�??�는 것을 ?�제�?진행?�니??
         report.markRunning();
         return report;
     }

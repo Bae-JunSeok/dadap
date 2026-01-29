@@ -692,6 +692,22 @@ Response (GlobalApiResponse 래핑 없음)
 
 ---
 
+### 3.11 인터뷰 삭제 (소프트 딜리트)
+- Method: `DELETE`
+- URL: `/api/interviews/{interviewId}`
+- Auth: Required
+- Description: 인터뷰를 소프트 딜리트 처리 (목록/조회에서 제외)
+
+Response
+```json
+{
+  "status": 204,
+  "message": "면접이 삭제되었습니다.",
+  "data": null
+}
+```
+
+---
 ## 4. 인터뷰 조회 (Query)
 
 ### 4.1 내 면접 목록 조회
@@ -1247,3 +1263,4 @@ Endpoints
 - `POST /api/test/validation`
 - `GET /api/test/type-mismatch/{id}`
 - `GET /api/test/server-error`
+

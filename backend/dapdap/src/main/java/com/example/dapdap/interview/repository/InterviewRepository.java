@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
-    Optional<Interview> findByIdAndUser_Id(Long interviewId, Long userId);
+    Optional<Interview> findByIdAndUser_IdAndDeletedAtIsNull(Long interviewId, Long userId);
 
     @Query(value = """
         SELECT DISTINCT DATE(i.finished_at) AS d
@@ -18,6 +18,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
         WHERE i.user_id = :userId
           AND i.status = 'FINISHED'
           AND i.finished_at IS NOT NULL
+          AND i.deleted_at IS NULL
         ORDER BY d DESC
         LIMIT :limitDays
         """, nativeQuery = true)
@@ -26,5 +27,5 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
             @Param("limitDays") int limitDays
     );
 
-    List<Interview> findByUser_IdOrderByCreatedAtDesc(Long userId);
+    List<Interview> findByUser_IdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 }

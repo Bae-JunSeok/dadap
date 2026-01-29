@@ -26,21 +26,21 @@ public class InterviewTurnService {
 
     @Transactional
     public TurnMediaUploadResponse uploadAudio(Long userId, Long interviewId, Long turnId, MultipartFile audioFile) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
 
         String key = keyFactory.interviewAudioKey(interviewId, turn.getTurnIndex());
         S3UploadResponse uploaded = s3UploadService.upload(audioFile, key);
 
-        // DB에 key 저장
-        // (기존에 업로드된 키가 있다면 덮어쓰기 정책: 단순 overwrite)
+        // DB??key ?�??
+        // (기존???�로?�된 ?��? ?�다�???��?�기 ?�책: ?�순 overwrite)
         setAudioKey(turn, uploaded.getKey());
 
         return new TurnMediaUploadResponse(
@@ -56,20 +56,20 @@ public class InterviewTurnService {
 
     @Transactional
     public TurnMediaUploadResponse uploadVideo(Long userId, Long interviewId, Long turnId, MultipartFile videoFile) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
 
         String key = keyFactory.interviewVideoKey(interviewId, turn.getTurnIndex());
         S3UploadResponse uploaded = s3UploadService.upload(videoFile, key);
 
-        // DB에 key 저장
+        // DB??key ?�??
         setVideoKey(turn, uploaded.getKey());
 
         return new TurnMediaUploadResponse(
@@ -84,11 +84,11 @@ public class InterviewTurnService {
     }
 
     private void setAudioKey(InterviewTurn turn, String key) {
-        // setter가 없다면 아래 중 하나로 처리:
-        // 1) 엔티티에 updateAudioKey/updateVideoKey 메서드 추가 (권장)
-        // 2) Reflection/field 접근(비권장)
+        // setter가 ?�다�??�래 �??�나�?처리:
+        // 1) ?�티?�에 updateAudioKey/updateVideoKey 메서??추�? (권장)
+        // 2) Reflection/field ?�근(비권??
         //
-        // 여기서는 엔티티에 메서드를 추가하는 전제를 둡니다.
+        // ?�기?�는 ?�티?�에 메서?��? 추�??�는 ?�제�??�니??
         turn.updateAudioKey(key);
     }
 

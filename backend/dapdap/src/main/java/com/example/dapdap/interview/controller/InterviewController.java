@@ -48,4 +48,14 @@ public class InterviewController {
         Long userId = userDetails.getUser().getId();
         return GlobalApiResponse.ok(interviewService.updateTitle(userId, interviewId, request.getTitle()));
     }
+
+    @DeleteMapping("/{interviewId}")
+    public GlobalApiResponse<Void> deleteInterview(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long interviewId
+    ) {
+        Long userId = userDetails.getUser().getId();
+        interviewService.deleteInterview(userId, interviewId);
+        return GlobalApiResponse.noContent("면접이 삭제되었습니다.");
+    }
 }
