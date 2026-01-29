@@ -16,7 +16,7 @@ import java.util.List;
 @Entity
 @Getter
 @Table(name = "portfolios")
-@EntityListeners(AuditingEntityListener.class) // 생성일자 자동 관리
+@EntityListeners(AuditingEntityListener.class)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Portfolio {
 
@@ -25,7 +25,6 @@ public class Portfolio {
     @Column(name = "portfolio_id")
     private Long id;
 
-    // 어떤 유저의 포트폴리오인지 (N:1)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -33,17 +32,22 @@ public class Portfolio {
     @Column(nullable = false)
     private String title;
 
+    // [New] 문서 종류 구분 (PORTFOLIO vs RESUME)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PortfolioType type;
+
     @Column(name = "file_key", nullable = false, length = 500)
-    private String fileKey; // S3 저장 키
+    private String fileKey;
 
     @Column(name = "file_url", length = 500)
-    private String fileUrl; // S3 접근 URL
+    private String fileUrl;
 
     @Column(name = "original_filename")
     private String originalFilename;
 
     @Column(name = "content_type", length = 100)
-    private String contentType;
+    private String contentType; // 이건 application/pdf 같은 MIME 타입
 
     @Column(name = "file_size")
     private Long fileSize;
@@ -52,16 +56,15 @@ public class Portfolio {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    // [핵심] 이 포트폴리오에 달린 AI 질문들 (1:N)
-    // CascadeType.ALL: 포트폴리오 지우면 질문도 싹 다 지워짐
     @OneToMany(mappedBy = "portfolio", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PortfolioQuestion> questions = new ArrayList<>();
 
     @Builder
-    public Portfolio(User user, String title, String fileKey, String fileUrl,
+    public Portfolio(User user, String title, PortfolioType type, String fileKey, String fileUrl,
                      String originalFilename, String contentType, Long fileSize) {
         this.user = user;
         this.title = title;
+        this.type = type; // 빌더에도 추가
         this.fileKey = fileKey;
         this.fileUrl = fileUrl;
         this.originalFilename = originalFilename;
