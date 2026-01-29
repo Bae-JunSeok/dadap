@@ -51,9 +51,16 @@ const MyPortfolio: React.FC = () => {
     fetchFiles(); // Refresh list after successful upload
   };
 
-  const handleDelete = (id: number) => {
-    if (window.confirm("Are you sure you want to delete this file?")) {
-      setFiles(prev => prev.filter(f => f.id !== id));
+  const handleDelete = async (id: number) => {
+    if (!userId) return;
+    if (window.confirm("정말로 이 파일을 삭제하시겠습니까?")) {
+      try {
+        await portfolioService.deletePortfolio(id, userId);
+        setFiles(prev => prev.filter(f => f.id !== id));
+      } catch (error) {
+        console.error("Failed to delete portfolio:", error);
+        alert("파일 삭제 중 오류가 발생했습니다.");
+      }
     }
   };
 
