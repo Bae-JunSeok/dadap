@@ -63,4 +63,10 @@ export const portfolioService = {
     }
     return axiosInstance.get('/api/v1/portfolios', { params });
   },
+
+  deletePortfolio: async (portfolioId: number, userId: string): Promise<any> => {
+    return axiosInstance.delete(`/api/v1/portfolios/${portfolioId}`, {
+      params: { userId },
+    });
+  },
 };

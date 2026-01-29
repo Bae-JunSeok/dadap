@@ -303,3 +303,4 @@ Auth: Bearer {AccessToken} (Header)
 ### 10.2 시스템 안정화 및 에러 수정
 - **필드 매핑 최적화:** 백엔드 응답 구조(`{ count, portfolios: [] }`) 및 필드명(`id`, `title`)에 맞춰 인터페이스와 UI 바인딩 수정.
 - **빌드/런타임 에러 해결:** Vite 환경에서의 `SyntaxError` 해결을 위한 `import type` 적용 및 `portfolioId` 참조 오류 수정.
+- **포트폴리오 삭제 기능 구현:** `deletePortfolio` API 연동 및 UI 내 삭제 버튼 기능 활성화. (Path Variable: `portfolioId`, Query Param: `userId`)
