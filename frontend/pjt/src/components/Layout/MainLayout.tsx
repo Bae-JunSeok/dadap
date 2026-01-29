@@ -56,6 +56,21 @@ const MainLayout: React.FC = () => {
     );
   }
 
+  // Interview pages have a layout where the footer is inside the scrollable area
+  // to prevent it from overlapping with content.
+  if (isInterviewPage) {
+    return (
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
+        {chatBot}
+        {header}
+        <main className="relative z-0 flex-1 overflow-y-auto">
+          <Outlet context={contextValue} />
+          <Footer />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex min-h-screen w-full flex-col bg-black font-sans text-white">
       {chatBot}
