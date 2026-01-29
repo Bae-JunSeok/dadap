@@ -53,12 +53,22 @@ public class LearningService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Question not found: " + questionId));
 
+        List<QuestionDetailResponse.FollowUpQuestionResponse> followUps = questionRepository
+                .findByParent_IdOrderByIdAsc(questionId)
+                .stream()
+                .map(child -> new QuestionDetailResponse.FollowUpQuestionResponse(
+                        child.getId(),
+                        child.getContent()
+                ))
+                .collect(Collectors.toList());
+
         return new QuestionDetailResponse(
                 q.getId(),
                 q.getDifficulty(),
                 q.getParent() == null ? null : q.getParent().getId(),
                 q.getContent(),
-                q.getModelAnswer()
+                q.getModelAnswer(),
+                followUps
         );
     }
 

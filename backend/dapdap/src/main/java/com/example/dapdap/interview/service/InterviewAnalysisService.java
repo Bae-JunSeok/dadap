@@ -177,7 +177,7 @@ public class InterviewAnalysisService {
     }
 
     private void appendQuestionChildren(Long parentId, List<AiAnalyzeRequest.NextQuestionCandidate> accumulator) {
-        questionRepository.findByParent_Id(parentId).forEach(child -> {
+        questionRepository.findByParent_IdOrderByIdAsc(parentId).forEach(child -> {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendQuestionChildren(child.getId(), accumulator);
         });

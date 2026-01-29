@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -13,4 +15,13 @@ public class QuestionDetailResponse {
     Long parentId;
     String content;
     String modelAnswer;
+    List<FollowUpQuestionResponse> followUpQuestions;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FollowUpQuestionResponse {
+        Long questionId;
+        String content;
+    }
 }
