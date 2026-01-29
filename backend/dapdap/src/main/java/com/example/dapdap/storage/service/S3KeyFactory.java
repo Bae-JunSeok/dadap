@@ -35,7 +35,16 @@ public class S3KeyFactory {
 
     public String portfolioKey(Long userId, String originalFilename) {
         String uuid = UUID.randomUUID().toString();
-        // 파일명에 공백이 있으면 처리하기 힘들 수 있으니 언더스코어로 치환하거나 그대로 사용
-        return String.format("portfolios/%d/%s_%s", userId, uuid, originalFilename);
+
+        // [수정됨] null 방지
+        if (originalFilename == null || originalFilename.isBlank()) {
+            originalFilename = "portfolio";
+        }
+
+        // 공백(\s), 괄호, 더하기(+) 기호를 모두 언더스코어(_)로 치환
+        // 예: "직무기술서(정보화 지원실).pdf" -> "직무기술서_정보화_지원실_.pdf"
+        String safeFilename = originalFilename.replaceAll("[\\s\\(\\)\\+]", "_");
+
+        return String.format("portfolios/%d/%s_%s", userId, uuid, safeFilename);
     }
 }
