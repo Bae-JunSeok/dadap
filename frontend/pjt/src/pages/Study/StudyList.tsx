@@ -57,7 +57,7 @@ const StudyList: React.FC = () => {
     
     // 페이지 이동 없이 URL만 업데이트 (replace: true로 뒤로가기 히스토리 꼬임 방지)
     navigate({ search: searchParams.toString() }, { replace: true });
-  }, [page, navigate]); // location.search는 제외 (무한루프 방지)
+  }, [page, navigate]);
 
   // 제목 기반 카테고리 추론 함수
   const inferCategory = (title: string, defaultCat: string): string => {
@@ -126,7 +126,7 @@ const StudyList: React.FC = () => {
             category: finalCategory || 'CS',
             author: 'DADAP_Archive',
             date: '',
-            views: 0, // 백엔드에 조회수 필드가 있다면 연결 필요
+            views: 0,
             comments: 0,
             content: '',
           };
@@ -144,7 +144,7 @@ const StudyList: React.FC = () => {
     fetchPosts();
   }, [dispatch, category, page]); 
 
-  // 3. 카테고리 변경 시 페이지 리셋 로직 (수정됨)
+  // 3. 카테고리 변경 시 페이지 리셋 로직
   useEffect(() => {
     const categoryMap: Record<string, number> = {
       DB: 1, CS: 2, FE: 3, BE: 4, NETWORK: 5, 'DATA STR': 6,
@@ -153,15 +153,12 @@ const StudyList: React.FC = () => {
     const categoryId = categoryMap[key];
     console.log('category changed:', currentCategory, 'categoryId:', categoryId);
     
-    // ★ [핵심 수정 사항]
     // URL에 'page' 파라미터가 "없을 때만" 0페이지로 리셋합니다.
-    // '뒤로가기'로 왔을 때는 URL에 ?page=2 처럼 값이 있으므로 이 조건문이 false가 되어 리셋되지 않습니다.
-    // 사용자가 탭을 클릭해서 이동했을 때는 URL에 ?page가 없으므로 0으로 리셋됩니다.
     const searchParams = new URLSearchParams(location.search);
     if (!searchParams.has('page')) {
       setPage(0);
     }
-  }, [currentCategory, location.search]); // location.search 의존성 추가
+  }, [currentCategory, location.search]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
@@ -202,8 +199,14 @@ const StudyList: React.FC = () => {
                 views={post.views}
                 likes={post.likes}
                 isLiked={post.isLiked}
-                // PostItem에 현재 페이지 정보를 넘겨줍니다
+                
+                // [수정] 
+                // 1. 현재 페이지 정보를 넘겨줍니다.
                 currentPage={page} 
+                
+                // 2. ★ [추가됨] 현재 보고 있는 리스트의 카테고리(URL slug)를 넘겨줍니다.
+                // 이 값이 있어야 상세 페이지에서 '뒤로가기' 할 때 원래 있던 탭(ALL 등)으로 돌아옵니다.
+                returnCategory={category || 'all'}
               />
             ))
           ) : (
