@@ -5,8 +5,11 @@ from app.core.prompts import VISION_SYSTEM_PROMPT, VISION_USER_PROMPT_TEMPLATE
 
 class VisionService:
     def __init__(self):
-        # OpenAI 클라이언트 초기화
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        # OpenAI 클라이언트 초기화 (GMS/OpenAI 공통)
+        client_kwargs = {"api_key": settings.OPENAI_API_KEY}
+        if settings.OPENAI_API_BASE:
+            client_kwargs["base_url"] = settings.OPENAI_API_BASE
+        self.client = OpenAI(**client_kwargs)
 
     def generate_feedback(self, summary):
         """
@@ -32,7 +35,7 @@ class VisionService:
         try:
             # 3. OpenAI API 호출
             response = self.client.chat.completions.create(
-                model="gpt-4o-mini", 
+                model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": VISION_SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt}
