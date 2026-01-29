@@ -54,9 +54,6 @@ public class PortfolioService {
 
     /**
      * [통합 메서드] 파일 업로드 -> DB 저장 -> AI 분석 요청
-     * 1. S3 업로드 및 접근 URL 생성
-     * 2. DB에 포트폴리오 메타데이터 저장 (문서 타입 포함)
-     * 3. AI 서버에 분석 요청 (동기)
      */
     @Transactional
     public Long uploadAndAnalyze(MultipartFile file, Long userId, PortfolioType type) {
@@ -74,7 +71,6 @@ public class PortfolioService {
         String presignedUrl = downloadResponse.getUrl();
 
         // 4. Portfolio 엔티티 저장
-        // DB에는 만료되지 않는 '원본 파일 경로'를 저장 (관리 목적)
         String originalFileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", s3Bucket, s3Region, s3Key);
 
         Portfolio portfolio = Portfolio.builder()
@@ -132,7 +128,6 @@ public class PortfolioService {
 
     /**
      * 재귀적으로 질문을 저장하는 메서드
-     * (메인 -> 1차 꼬리 -> 2차 꼬리 순서로 저장)
      */
     private void saveQuestionRecursive(AiAnalysisResponse.AiQuestionDto dto,
                                        PortfolioQuestion parent,
@@ -163,7 +158,6 @@ public class PortfolioService {
 
     /**
      * 포트폴리오 질문 상세 조회
-     * (계층 구조로 변환된 DTO 리스트 반환)
      */
     @Transactional(readOnly = true)
     public List<PortfolioQuestionResponse> getPortfolioQuestions(Long portfolioId) {
@@ -171,36 +165,50 @@ public class PortfolioService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오가 없습니다. id=" + portfolioId));
 
         return portfolio.getQuestions().stream()
-                .filter(q -> q.getParent() == null) // 메인 질문(Depth 0)만 필터링
-                .map(PortfolioQuestionResponse::from) // DTO 변환 시 자식들도 재귀적으로 변환됨
+                .filter(q -> q.getParent() == null) // 메인 질문만 필터링
+                .map(PortfolioQuestionResponse::from)
                 .collect(Collectors.toList());
     }
 
     /**
-     * [New] 내 포트폴리오 목록 조회 (타입 필터링 지원)
-     * typeStr이 null이면 전체 조회, 값이 있으면 해당 타입만 조회
+     * 내 포트폴리오 목록 조회 (타입 필터링 지원)
      */
     @Transactional(readOnly = true)
     public List<PortfolioResponse> getMyPortfolios(Long userId, String typeStr) {
         List<Portfolio> portfolios;
 
         if (typeStr != null && !typeStr.isEmpty()) {
-            // 타입이 지정된 경우 (예: "RESUME", "PORTFOLIO")
             try {
                 PortfolioType type = PortfolioType.valueOf(typeStr.toUpperCase());
                 portfolios = portfolioRepository.findAllByUserIdAndTypeOrderByCreatedAtDesc(userId, type);
             } catch (IllegalArgumentException e) {
-                // 잘못된 타입이 들어오면 전체 반환 (혹은 예외 처리 가능)
-                log.warn("잘못된 포트폴리오 타입 요청: {}", typeStr);
                 portfolios = portfolioRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
             }
         } else {
-            // 타입이 없는 경우 (전체 조회)
             portfolios = portfolioRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
         }
 
         return portfolios.stream()
                 .map(PortfolioResponse::from)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     *  포트폴리오 삭제 (Soft Delete)
+     * - Portfolio 엔티티에 @SQLDelete가 적용되어 있어, 실제로는 UPDATE 쿼리가 나갑니다.
+     * - CascadeType.ALL 설정으로 인해 연관된 질문들도 함께 Soft Delete 됩니다.
+     */
+    @Transactional
+    public void deletePortfolio(Long portfolioId, Long userId) {
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오가 없습니다. id=" + portfolioId));
+
+        // 본인 확인
+        if (!portfolio.getUser().getId().equals(userId)) {
+            throw new IllegalArgumentException("본인의 포트폴리오만 삭제할 수 있습니다.");
+        }
+
+        // 삭제 수행 (실제로는 Soft Delete Update 쿼리 실행)
+        portfolioRepository.delete(portfolio);
     }
 }
