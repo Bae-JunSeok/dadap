@@ -59,6 +59,7 @@ const RealMode: React.FC = () => {
   const [audioLevel, setAudioLevel] = useState(0); 
   const [answerTime, setAnswerTime] = useState(0); 
   const [isRecording, setIsRecording] = useState(false);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -228,8 +229,7 @@ const RealMode: React.FC = () => {
       }
     }
   };
-  
-  // ★ 향후 영상 분석 결과를 redux에 저장하기 위한 작업
+
   const pollVideoAnalysis = (turnId: number, jobId: number) => {
     const interval = setInterval(async () => {
       try {
@@ -237,7 +237,6 @@ const RealMode: React.FC = () => {
         if (jobResult.status === 'DONE') {
           clearInterval(interval);
           console.log(`[Turn ${turnId}] 영상 분석 완료:`, jobResult);
-          // TODO: 분석 결과를 Redux에 저장하거나 UI에 표시하는 로직 추가
         } else if (jobResult.status === 'FAILED') {
           clearInterval(interval);
           console.error(`[Turn ${turnId}] 영상 분석 실패:`, jobResult.errorMessage);
@@ -246,7 +245,7 @@ const RealMode: React.FC = () => {
         clearInterval(interval);
         console.error(`[Turn ${turnId}] 영상 분석 폴링 오류:`, error);
       }
-    }, 3000); // 3초마다 폴링
+    }, 3000);
   };
 
   const ensureTopThreeEmotions = (items: { emotion: string; percent: number }[]) => {
@@ -257,10 +256,10 @@ const RealMode: React.FC = () => {
     return result;
   };
 
-  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number) => {
+  const buildVideoSummaryPayload = (turnId: number, interviewIdValue: number, duration: number) => {
     const entries = [...expressionHistoryRef.current];
     const totalEntries = entries.length;
-    const duration = Math.max(1, Math.round(answerTimeRef.current));
+    const safeDuration = Math.max(1, Math.round(duration));
     const avgScore = totalEntries > 0
       ? entries.reduce((sum, entry) => sum + entry.score, 0) / totalEntries
       : 0;
@@ -284,7 +283,7 @@ const RealMode: React.FC = () => {
       interview_id: interviewIdValue,
       turn_id: turnId,
       summary: {
-        duration,
+        duration: safeDuration,
         eyeContactScore: normalizedScore,
         poseStabilityScore: normalizedScore,
         movementScore: Math.max(0, 100 - normalizedScore),
@@ -294,10 +293,10 @@ const RealMode: React.FC = () => {
     };
   };
 
-  const sendVideoAnalysisSummary = async (turnId: number) => {
+  const sendVideoAnalysisSummary = async (turnId: number, duration: number) => {
     if (!interviewId) return;
     const numericInterviewId = Number(interviewId);
-    const payload = buildVideoSummaryPayload(turnId, numericInterviewId);
+    const payload = buildVideoSummaryPayload(turnId, numericInterviewId, duration);
     try {
       const videoAnalysisResponse = await interviewService.analyzeVideo(numericInterviewId, turnId, payload);
       if (videoAnalysisResponse?.jobId) {
@@ -308,14 +307,14 @@ const RealMode: React.FC = () => {
     }
   };
 
-  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number) => {
+  const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number, duration: number) => {
     try {
       const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
       const audioFile = new File([audioBlob], `a_${turnId}.webm`, { type: 'audio/webm' });
 
       // 1. 순차 업로드 (video -> audio)
       await interviewService.uploadVideo(Number(interviewId), turnId, videoFile);
-      await sendVideoAnalysisSummary(turnId);
+      await sendVideoAnalysisSummary(turnId, duration);
       await interviewService.uploadAudio(Number(interviewId), turnId, audioFile);
       
       // 2. 서버 파일 처리 딜레이
@@ -401,11 +400,10 @@ const RealMode: React.FC = () => {
   };
 
   // ★ 답변 처리 로직 (Blob 크기 체크 추가)
-  const processAndAdvance = async (videoBlob: Blob, audioBlob: Blob) => {
+  const processAndAdvance = useCallback(async (videoBlob: Blob, audioBlob: Blob, duration: number) => {
     if (audioBlob.size === 0) {
       console.error("[RealMode] 오디오 데이터가 비어있습니다.");
       alert("음성 녹음 데이터가 정상적으로 생성되지 않았습니다. 다시 시도해주세요.");
-      setIsRecording(false);
       setIsProcessing(false);
       return;
     }
@@ -422,15 +420,14 @@ const RealMode: React.FC = () => {
     dispatch(saveAnswer({
       questionId: currentIndex,
       content: `[녹화 완료]`,
-      duration: answerTimeRef.current,
+      duration: duration,
       videoUrl: videoUrl,
       turnId: turnId
     }));
     
-    uploadAndAnalyze(videoBlob, audioBlob, turnId);
-  };
+    uploadAndAnalyze(videoBlob, audioBlob, turnId, duration);
+  }, [currentQuestion, interviewId, currentIndex, dispatch]);
 
-  // ★ 녹화 시작 (두 녹화기 동기화 수정)
   const handleStartRecording = () => {
     if (!streamRef.current || !audioStreamRef.current) {
       alert("장비 권한을 확인해주세요.");
@@ -439,6 +436,8 @@ const RealMode: React.FC = () => {
 
     recordedChunksRef.current = [];
     audioChunksRef.current = [];
+    setAnswerTime(0);
+    expressionHistoryRef.current = [];
 
     const videoMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     const audioMime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
@@ -449,24 +448,6 @@ const RealMode: React.FC = () => {
     vRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunksRef.current.push(e.data); };
     aRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
 
-    // 종료 시점 동기화를 위한 Promise 처리
-    const waitForStop = () => {
-      let stoppedCount = 0;
-      const checkAndProcess = () => {
-        stoppedCount++;
-        if (stoppedCount === 2) {
-          processAndAdvance(
-            new Blob(recordedChunksRef.current, { type: videoMime }),
-            new Blob(audioChunksRef.current, { type: audioMime })
-          );
-        }
-      };
-      vRecorder.onstop = checkAndProcess;
-      aRecorder.onstop = checkAndProcess;
-    };
-
-    waitForStop();
-
     mediaRecorderRef.current = vRecorder;
     audioRecorderRef.current = aRecorder;
 
@@ -476,10 +457,33 @@ const RealMode: React.FC = () => {
   };
 
   const handleStopRecording = () => {
+    setIsProcessing(true);
     if (isRecording) {
-      setIsProcessing(true);
+      // 종료 시점 동기화를 위한 Promise 처리
+      // 여기서는 간단히 stop 호출 후 onstop 이벤트에서 처리하도록 위임 (processAndAdvance 호출은 onstop에서 처리해야 함)
+      // 하지만 기존 로직 복원을 위해 onstop 핸들러를 여기서 연결
+      const waitForStop = () => {
+        let stoppedCount = 0;
+        const checkAndProcess = () => {
+          stoppedCount++;
+          if (stoppedCount === 2) {
+             const videoMime = mediaRecorderRef.current?.mimeType || 'video/webm';
+             const audioMime = audioRecorderRef.current?.mimeType || 'audio/webm';
+             processAndAdvance(
+              new Blob(recordedChunksRef.current, { type: videoMime }),
+              new Blob(audioChunksRef.current, { type: audioMime }),
+              answerTimeRef.current
+            );
+          }
+        };
+        if (mediaRecorderRef.current) mediaRecorderRef.current.onstop = checkAndProcess;
+        if (audioRecorderRef.current) audioRecorderRef.current.onstop = checkAndProcess;
+      };
+
+      waitForStop();
       mediaRecorderRef.current?.stop();
       audioRecorderRef.current?.stop();
+      setIsRecording(false);
     }
   };
 
