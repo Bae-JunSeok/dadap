@@ -8,7 +8,11 @@ from app.core.prompts import (
     STT_STYLE_PROMPT
 )
 
-client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+client_kwargs = {"api_key": settings.OPENAI_API_KEY}
+if settings.OPENAI_API_BASE:
+    client_kwargs["base_url"] = settings.OPENAI_API_BASE
+
+client = AsyncOpenAI(**client_kwargs)
 
 class LLMService:
     
@@ -45,7 +49,7 @@ class LLMService:
 
         # Track B: 정밀 평가
         task_evaluator = client.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": CS_EVALUATOR_PROMPT},
                 {"role": "user", "content": f"질문: {current_q}\n답변: {stt_text}\n모범답안: {model_answer}\n키워드: {keywords}"}
@@ -82,7 +86,7 @@ class LLMService:
 
         # Track B: 정밀 평가
         task_evaluator = client.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": RESUME_EVALUATOR_PROMPT},
                 {"role": "user", "content": f"질문: {current_q}\n답변: {stt_text}\n의도: {intent}\n핵심논리: {key_logic}"}
