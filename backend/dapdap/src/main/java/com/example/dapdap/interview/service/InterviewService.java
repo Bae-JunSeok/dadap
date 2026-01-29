@@ -1,4 +1,4 @@
-package com.example.dapdap.interview.service;
+﻿package com.example.dapdap.interview.service;
 
 import com.example.dapdap.interview.dto.request.InterviewCreateRequest;
 import com.example.dapdap.interview.dto.response.InterviewCreateResponse;
@@ -31,13 +31,13 @@ public class InterviewService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final QuestionRepository questionRepository;
-    private final PortfolioQuestionRepository portfolioQuestionRepository; // 포트폴리오 질문 레포지토리
+    private final PortfolioQuestionRepository portfolioQuestionRepository; // ?�트?�리??질문 ?�포지?�리
     private final QuestionKeywordRepository questionKeywordRepository;
 
     @Transactional
     public InterviewCreateResponse createInterview(Long userId, InterviewCreateRequest req) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다. userId=" + userId));
+                .orElseThrow(() -> new IllegalArgumentException("?�용?��? 찾을 ???�습?�다. userId=" + userId));
 
         int targetCount = (req.getTargetQuestionCount() == null || req.getTargetQuestionCount() <= 0)
                 ? 5
@@ -46,13 +46,13 @@ public class InterviewService {
         Category category = null;
         if (req.getInterviewType() == InterviewType.CS) {
             if (req.getCategoryId() == null) {
-                throw new IllegalArgumentException("CS 면접은 categoryId가 필요합니다.");
+                throw new IllegalArgumentException("CS 면접?� categoryId가 ?�요?�니??");
             }
             category = categoryRepository.findById(req.getCategoryId())
-                    .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다. categoryId=" + req.getCategoryId()));
+                    .orElseThrow(() -> new IllegalArgumentException("카테고리�?찾을 ???�습?�다. categoryId=" + req.getCategoryId()));
         } else {
             if (req.getPortfolioId() == null) {
-                throw new IllegalArgumentException("PORTFOLIO 면접은 portfolioId가 필요합니다.");
+                throw new IllegalArgumentException("PORTFOLIO 면접?� portfolioId가 ?�요?�니??");
             }
         }
 
@@ -75,11 +75,11 @@ public class InterviewService {
 
     @Transactional
     public NextQuestionResponse nextQuestion(Long userId, Long interviewId) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
         }
 
         interview.startIfNeeded();
@@ -99,9 +99,9 @@ public class InterviewService {
 
             Question picked = usedIds.isEmpty()
                     ? questionRepository.findRandomMainByCategory(categoryId)
-                    .orElseThrow(() -> new IllegalArgumentException("해당 카테고리에 질문이 없습니다. categoryId=" + categoryId))
+                    .orElseThrow(() -> new IllegalArgumentException("?�당 카테고리??질문???�습?�다. categoryId=" + categoryId))
                     : questionRepository.findRandomMainByCategoryExclude(categoryId, usedIds)
-                    .orElseThrow(() -> new IllegalArgumentException("사용 가능한 질문이 더 이상 없습니다. categoryId=" + categoryId));
+                    .orElseThrow(() -> new IllegalArgumentException("?�용 가?�한 질문?????�상 ?�습?�다. categoryId=" + categoryId));
 
             keywords = getQuestionKeywords(picked.getId());
 
@@ -110,25 +110,25 @@ public class InterviewService {
                     .turnIndex(nextIndex)
                     .followUp(false)
                     .parentTurn(null)
-                    .question(picked) // CS 질문 설정
+                    .question(picked) // CS 질문 ?�정
                     .portfolioQuestion(null)
                     .questionText(picked.getContent())
                     .analysisStatus(AnalysisStatus.PENDING)
                     .build();
 
         } else {
-            // 포트폴리오 면접 로직
+            // ?�트?�리??면접 로직
             Long portfolioId = interview.getPortfolioId();
             if (portfolioId == null) {
-                throw new IllegalStateException("포트폴리오 면접에 portfolioId가 설정되지 않았습니다.");
+                throw new IllegalStateException("?�트?�리??면접??portfolioId가 ?�정?��? ?�았?�니??");
             }
             List<Long> usedIds = turnRepository.findUsedPortfolioQuestionIds(interviewId);
 
             PortfolioQuestion picked = usedIds.isEmpty()
                     ? portfolioQuestionRepository.findRandomMainByPortfolio(portfolioId)
-                    .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오에 질문이 없습니다. portfolioId=" + portfolioId))
+                    .orElseThrow(() -> new IllegalArgumentException("?�당 ?�트?�리?�에 질문???�습?�다. portfolioId=" + portfolioId))
                     : portfolioQuestionRepository.findRandomMainByPortfolioExclude(portfolioId, usedIds)
-                    .orElseThrow(() -> new IllegalArgumentException("사용 가능한 질문이 더 이상 없습니다. portfolioId=" + portfolioId));
+                    .orElseThrow(() -> new IllegalArgumentException("?�용 가?�한 질문?????�상 ?�습?�다. portfolioId=" + portfolioId));
 
             turn = InterviewTurn.builder()
                     .interview(interview)
@@ -136,7 +136,7 @@ public class InterviewService {
                     .followUp(false)
                     .parentTurn(null)
                     .question(null)
-                    .portfolioQuestion(picked) // 포트폴리오 질문 설정
+                    .portfolioQuestion(picked) // ?�트?�리??질문 ?�정
                     .questionText(picked.getContent())
                     .analysisStatus(AnalysisStatus.PENDING)
                     .build();
@@ -157,15 +157,22 @@ public class InterviewService {
 
     @Transactional
     public InterviewTitleResponse updateTitle(Long userId, Long interviewId, String title) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.FINISHED) {
-            throw new IllegalArgumentException("면접이 종료된 후에만 title을 수정할 수 있습니다.");
+            throw new IllegalArgumentException("면접??종료???�에�?title???�정?????�습?�다.");
         }
 
         interview.updateTitle(title);
         return new InterviewTitleResponse(interview.getId(), interview.getTitle());
+    }
+
+    @Transactional
+    public void deleteInterview(Long userId, Long interviewId) {
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("Interview not found. interviewId=" + interviewId));
+        interview.softDelete();
     }
 
     private List<String> getQuestionKeywords(Long questionId) {
@@ -175,3 +182,5 @@ public class InterviewService {
         return questionKeywordRepository.findKeywordsByQuestionId(questionId);
     }
 }
+
+

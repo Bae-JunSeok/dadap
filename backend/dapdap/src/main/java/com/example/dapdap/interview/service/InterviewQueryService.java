@@ -1,4 +1,4 @@
-package com.example.dapdap.interview.service;
+﻿package com.example.dapdap.interview.service;
 
 import com.example.dapdap.interview.dto.response.AnalysisJobResultResponse;
 import com.example.dapdap.interview.dto.response.InterviewListItemResponse;
@@ -34,7 +34,7 @@ public class InterviewQueryService {
 
     @Transactional(readOnly = true)
     public InterviewListResponse getMyInterviews(Long userId) {
-        List<InterviewListItemResponse> items = interviewRepository.findByUser_IdOrderByCreatedAtDesc(userId)
+        List<InterviewListItemResponse> items = interviewRepository.findByUser_IdAndDeletedAtIsNullOrderByCreatedAtDesc(userId)
                 .stream()
                 .map(i -> new InterviewListItemResponse(
                         i.getId(),
@@ -55,8 +55,8 @@ public class InterviewQueryService {
     @Transactional(readOnly = true)
     public InterviewTurnsResponse getTurns(Long userId, Long interviewId) {
 
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
 
@@ -87,8 +87,8 @@ public class InterviewQueryService {
 
     @Transactional(readOnly = true)
     public InterviewResultResponse getInterviewResult(Long userId, Long interviewId) {
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         List<InterviewTurn> turns = turnRepository.findByInterview_IdOrderByTurnIndexAsc(interviewId);
         Map<Long, List<AnalysisJob>> jobsByTurn = jobsByTurn(interviewId);
@@ -158,3 +158,4 @@ public class InterviewQueryService {
                 .toList();
     }
 }
+

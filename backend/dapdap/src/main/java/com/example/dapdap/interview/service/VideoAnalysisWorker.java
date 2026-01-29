@@ -37,12 +37,12 @@ public class VideoAnalysisWorker {
         job.markRunning();
 
         try {
-            // 권한/존재 확인
-            interviewRepository.findByIdAndUser_Id(job.getInterview().getId(), userId)
-                    .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + job.getInterview().getId()));
+            // 권한/존재 ?�인
+            interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(job.getInterview().getId(), userId)
+                    .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + job.getInterview().getId()));
 
             var turn = turnRepository.findByIdAndInterview_Id(job.getTurnId(), job.getInterview().getId())
-                    .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + job.getTurnId()));
+                    .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + job.getTurnId()));
 
             if (job.getInputJson() == null || job.getInputJson().isBlank()) {
                 throw new IllegalArgumentException("video analysis input json is missing.");
