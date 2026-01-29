@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
 import { Zap, Brain, Users, Trophy, ArrowUpRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 const ServiceIntro: React.FC = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="w-full h-full bg-[#050505] flex flex-col items-center justify-center p-8 relative overflow-hidden font-sans">
       {/* Background Elements */}
@@ -25,7 +26,10 @@ const ServiceIntro: React.FC = () => {
       <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 md:grid-cols-4 grid-rows-4 md:grid-rows-2 gap-4 h-[600px] md:h-[500px]">
         
         {/* Card 1: AI Analysis (Large) */}
-        <TiltCard className="col-span-1 md:col-span-2 row-span-2 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-8 flex flex-col justify-between group">
+        <TiltCard
+          onClick={() => navigate('/about')}
+          className="col-span-1 md:col-span-2 row-span-2 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-8 flex flex-col justify-between group"
+        >
           <div className="flex justify-between items-start">
             <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <Zap size={28} />
@@ -46,7 +50,10 @@ const ServiceIntro: React.FC = () => {
         </TiltCard>
 
         {/* Card 2: Knowledge Archive */}
-        <TiltCard className="col-span-1 md:col-span-1 row-span-2 md:row-span-1 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-6 flex flex-col justify-between group">
+        <TiltCard
+          onClick={() => navigate('/mypage/saved')}
+          className="col-span-1 md:col-span-1 row-span-2 md:row-span-1 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-6 flex flex-col justify-between group"
+        >
            <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-4">
               <Brain size={20} />
            </div>
@@ -57,7 +64,10 @@ const ServiceIntro: React.FC = () => {
         </TiltCard>
 
         {/* Card 3: Gamification */}
-        <TiltCard className="col-span-1 md:col-span-1 row-span-2 md:row-span-1 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-6 flex flex-col justify-between group">
+        <TiltCard
+          onClick={() => navigate('/mypage')}
+          className="col-span-1 md:col-span-1 row-span-2 md:row-span-1 bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-white/10 rounded-3xl p-6 flex flex-col justify-between group"
+        >
            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4">
               <Trophy size={20} />
            </div>
@@ -78,7 +88,10 @@ const ServiceIntro: React.FC = () => {
                 수천 명의 개발자와 함께하는 모의 면접 스터디. 혼자가 아닌 함께 성장하는 여정을 시작해보세요.
               </p>
            </div>
-           <button className="ml-auto w-10 h-10 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all">
+           <button
+             onClick={() => navigate('/study')}
+             className="ml-auto w-10 h-10 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all"
+           >
              <ArrowUpRight size={18} />
            </button>
         </TiltCard>
@@ -89,7 +102,7 @@ const ServiceIntro: React.FC = () => {
 };
 
 /* 3D Tilt Card Component */
-const TiltCard = ({ children, className }: { children: React.ReactNode; className?: string }) => {
+const TiltCard = ({ children, className, onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
@@ -109,6 +122,7 @@ const TiltCard = ({ children, className }: { children: React.ReactNode; classNam
 
   return (
     <motion.div
+      onClick={onClick}
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
       style={{
@@ -116,7 +130,7 @@ const TiltCard = ({ children, className }: { children: React.ReactNode; classNam
         rotateY: useMotionTemplate`${mouseX}deg`, // X축 이동 -> Y축 회전
         transformStyle: "preserve-3d",
       }}
-      className={`relative transform transition-transform duration-200 ease-out hover:z-20 ${className}`}
+      className={`relative transform transition-transform duration-200 ease-out hover:z-20 ${className} ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div 
         style={{ transform: "translateZ(20px)" }} 
