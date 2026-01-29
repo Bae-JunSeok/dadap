@@ -34,28 +34,28 @@ public class InterviewAnalysisService {
     @Transactional
     public AnalyzeTurnResponse analyzeTurn(Long userId, Long interviewId, Long turnId) {
 
-        Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
+        Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 면접이 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("진행 중인 면접???�닙?�다. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
 
-        // 분석 조건 검증
+        // 분석 조건 검�?
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
+            throw new IllegalArgumentException("분석???�해 audioKey가 ?�요?�니?? 먼�? ?�디???�로?��? ?�료?�주?�요.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE) {
-            throw new IllegalArgumentException("이미 분석이 완료되었습니다.");
+            throw new IllegalArgumentException("?��? 분석???�료?�었?�니??");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("현재 분석이 진행 중입니다.");
+            throw new IllegalArgumentException("?�재 분석??진행 중입?�다.");
         }
 
-        // 분석 시작 전에 상태 변경
+        // 분석 ?�작 ?�에 ?�태 변�?
         turn.markAnalysisRunning();
 
         Question question = turn.getQuestion();
@@ -83,10 +83,10 @@ public class InterviewAnalysisService {
         } catch (Exception e) {
             log.error("AI analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("AI 분석 실패: " + e.getMessage(), e);
+            throw new IllegalStateException("AI 분석 ?�패: " + e.getMessage(), e);
         }
 
-        // 현재 턴에 분석 결과 적용
+        // ?�재 ?�에 분석 결과 ?�용
         turn.applyAnalysisResult(
                 aiRes.getAnswerText(),
                 aiRes.getFeedbackText(),
@@ -146,7 +146,7 @@ public class InterviewAnalysisService {
             }
         }
 
-        // 면접 종료 여부 확인 (질문 수 기준)
+        // 면접 종료 ?��? ?�인 (질문 ??기�?)
         boolean finished = false;
         boolean lastTurn = reachedTarget || nextTurn == null;
         if (lastTurn) {
