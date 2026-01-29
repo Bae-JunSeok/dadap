@@ -55,7 +55,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
             className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors group"
         >
             <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium">{selectedId ? '카테고리 다시 선택' : '이전으로'}</span>
+            <span className="font-medium">이전으로</span>
         </button>
       </div>
 

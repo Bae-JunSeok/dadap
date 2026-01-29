@@ -217,7 +217,6 @@ const Starter = () => {
               {currentStep === 2 && subMode === 'MAIN' && (
                 <Step1DocumentType 
                   title={displayDocType}
-                  onNext={() => setCurrentStep(3)}
                   onNew={() => setSubMode('NEW')}
                   onHistory={() => setSubMode('HISTORY')}
                   onBack={() => setCurrentStep(1)}
