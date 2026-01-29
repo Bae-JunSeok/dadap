@@ -8,6 +8,7 @@ import com.example.dapdap.interview.dto.response.NextQuestionResponse;
 import com.example.dapdap.interview.entity.*;
 import com.example.dapdap.interview.repository.InterviewRepository;
 import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.learning.repository.QuestionKeywordRepository;
 import com.example.dapdap.portfolio.entity.PortfolioQuestion;
 import com.example.dapdap.portfolio.repository.PortfolioQuestionRepository;
 import com.example.dapdap.question.entity.Question;
@@ -29,6 +30,7 @@ public class InterviewAudioAnalysisService {
     private final InterviewTurnRepository turnRepository;
     private final QuestionRepository questionRepository;
     private final PortfolioQuestionRepository portfolioQuestionRepository;
+    private final QuestionKeywordRepository questionKeywordRepository;
     private final AiAnalyzeService aiAnalyzeService;
     private final InterviewService interviewService;
 
@@ -36,20 +38,20 @@ public class InterviewAudioAnalysisService {
     public AnalyzeTurnResponse analyzeAudioTurn(Long userId, Long interviewId, Long turnId) {
 
         Interview interview = interviewRepository.findByIdAndUser_Id(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("인터뷰를 찾을 수 없습니다. interviewId=" + interviewId));
+                .orElseThrow(() -> new IllegalArgumentException("?명꽣酉곕? 李얠쓣 ???놁뒿?덈떎. interviewId=" + interviewId));
 
         if (interview.getStatus() != InterviewStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("진행 중인 인터뷰가 아닙니다. status=" + interview.getStatus());
+            throw new IllegalArgumentException("吏꾪뻾 以묒씤 ?명꽣酉곌? ?꾨떃?덈떎. status=" + interview.getStatus());
         }
 
         InterviewTurn turn = turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 턴을 찾을 수 없습니다. turnId=" + turnId));
+                .orElseThrow(() -> new IllegalArgumentException("?대떦 ?댁쓣 李얠쓣 ???놁뒿?덈떎. turnId=" + turnId));
 
         if (turn.getAudioKey() == null || turn.getAudioKey().isBlank()) {
-            throw new IllegalArgumentException("분석을 위해 audioKey가 필요합니다. 먼저 오디오 업로드를 완료해주세요.");
+            throw new IllegalArgumentException("遺꾩꽍???꾪빐 audioKey媛 ?꾩슂?⑸땲?? 癒쇱? ?ㅻ뵒???낅줈?쒕? ?꾨즺?댁＜?몄슂.");
         }
         if (turn.getAnalysisStatus() == AnalysisStatus.DONE || turn.getAnalysisStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalArgumentException("이미 분석이 완료되었거나 진행 중입니다.");
+            throw new IllegalArgumentException("?대? 遺꾩꽍???꾨즺?섏뿀嫄곕굹 吏꾪뻾 以묒엯?덈떎.");
         }
 
         turn.markAnalysisRunning();
@@ -71,8 +73,8 @@ public class InterviewAudioAnalysisService {
             req = new AiAnalyzeRequest(
                 interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                 question != null ? question.getId() : null,
-                question != null ? question.getIntent() : null, // modelAnswer 대신 intent 전달
-                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms 대신 topic 전달
+                question != null ? question.getIntent() : null, // modelAnswer ???intent ?꾨떖
+                question != null ? List.of(question.getTopic()) : List.of(), // keyTerms ???topic ?꾨떖
                 nextQuestionCandidates
             );
         }
@@ -83,7 +85,7 @@ public class InterviewAudioAnalysisService {
         } catch (Exception e) {
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
             turn.markAnalysisFailed();
-            throw new IllegalStateException("오디오 분석 실패: " + e.getMessage(), e);
+            throw new IllegalStateException("?ㅻ뵒??遺꾩꽍 ?ㅽ뙣: " + e.getMessage(), e);
         }
 
         turn.applyAnalysisResult(aiRes.getAnswerText(), aiRes.getFeedbackText(), aiRes.getFeedbackJson(), aiRes.getScore());
@@ -113,11 +115,11 @@ public class InterviewAudioAnalysisService {
         }
 
         if (selectedQuestionId == null && (selectedQuestionText == null || selectedQuestionText.isBlank())) {
-            return null; // AI가 다음 질문을 주지 않음
+            return null; // AI媛 ?ㅼ쓬 吏덈Ц??二쇱? ?딆쓬
         }
 
         if (interview.isFinishedByCount()) {
-            return null; // 목표 질문 개수를 채웠으면 다음 질문 생성 안 함
+            return null; // 紐⑺몴 吏덈Ц 媛쒖닔瑜?梨꾩썱?쇰㈃ ?ㅼ쓬 吏덈Ц ?앹꽦 ????
         }
 
         int nextIndex = interview.getAskedCount() + 1;
@@ -127,9 +129,11 @@ public class InterviewAudioAnalysisService {
         InterviewTurn.InterviewTurnBuilder turnBuilder = InterviewTurn.builder()
                 .interview(interview)
                 .turnIndex(nextIndex)
-                .followUp(true) // AI가 생성한 질문은 항상 꼬리질문으로 간주
+                .followUp(true) // AI媛 ?앹꽦??吏덈Ц? ??긽 瑗щ━吏덈Ц?쇰줈 媛꾩＜
                 .parentTurn(parentTurn)
                 .analysisStatus(AnalysisStatus.PENDING);
+
+        List<String> keywords = List.of();
 
         if (interview.getInterviewType() == InterviewType.CS) {
             Question nextQuestion = null;
@@ -139,6 +143,7 @@ public class InterviewAudioAnalysisService {
                 if (nextText == null || nextText.isBlank()) {
                     nextText = nextQuestion.getContent();
                 }
+                keywords = getQuestionKeywords(selectedQuestionId);
             }
             turnBuilder.question(nextQuestion);
         } else { // PORTFOLIO
@@ -163,7 +168,7 @@ public class InterviewAudioAnalysisService {
 
         return new NextQuestionResponse(
                 interview.getId(), saved.getId(), nextIndex, saved.getQuestionText(),
-                true, parentTurn != null ? parentTurn.getId() : null
+                true, parentTurn != null ? parentTurn.getId() : null, keywords
         );
     }
 
@@ -204,5 +209,12 @@ public class InterviewAudioAnalysisService {
             accumulator.add(new AiAnalyzeRequest.NextQuestionCandidate(child.getId(), child.getContent()));
             appendPortfolioChildren(child.getId(), accumulator);
         });
+    }
+
+    private List<String> getQuestionKeywords(Long questionId) {
+        if (questionId == null) {
+            return List.of();
+        }
+        return questionKeywordRepository.findKeywordsByQuestionId(questionId);
     }
 }
