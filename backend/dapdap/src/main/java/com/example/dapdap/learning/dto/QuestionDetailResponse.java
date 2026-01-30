@@ -15,6 +15,7 @@ public class QuestionDetailResponse {
     Long parentId;
     String content;
     String modelAnswer;
+    long views;
     List<FollowUpQuestionResponse> followUpQuestions;
 
     @Data
