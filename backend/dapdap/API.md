@@ -1291,6 +1291,7 @@ Response (GlobalApiResponse 래핑 없음)
   "parentId": null,
   "content": "스프링에서 DI가 무엇인가요?",
   "modelAnswer": "의존성을 외부에서 주입하는 패턴입니다.",
+  "views": 12,
   "followUpQuestions": [
     {
       "questionId": 101,
