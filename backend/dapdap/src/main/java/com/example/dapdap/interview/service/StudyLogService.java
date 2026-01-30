@@ -16,9 +16,9 @@ import java.util.*;
 public class StudyLogService {
     private final InterviewTurnRepository repo;
 
-    public DailyCategoryAverageSummaryResponse getDailyCategoryAverages(long userId, LocalDate from, LocalDate to) {
-        LocalDateTime fromDt = from.atStartOfDay();
-        LocalDateTime toDt = to.plusDays(1).atStartOfDay();
+    public DailyCategoryAverageSummaryResponse getDailyCategoryAverages(long userId, LocalDate date) {
+        LocalDateTime fromDt = date.atStartOfDay();
+        LocalDateTime toDt = date.plusDays(1).atStartOfDay();
 
         List<RawAverageRow> rows = repo.findDailyCategorySessionAverages(userId, fromDt, toDt);
 
@@ -42,4 +42,5 @@ public class StudyLogService {
 
         return new DailyCategoryAverageSummaryResponse(daily);
     }
+
 }

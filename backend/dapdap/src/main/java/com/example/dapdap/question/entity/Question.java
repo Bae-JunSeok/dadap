@@ -37,7 +37,13 @@ public class Question extends BaseTimeEntity {
     @Column(nullable = false)
     private Integer difficulty;
 
+    @Column(nullable = false)
+    private long views = 0L;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
     private Question parent; // 꼬리질문 템플릿(선택)
+    public void increaseViews() {
+        this.views += 1;
+    }
 }
