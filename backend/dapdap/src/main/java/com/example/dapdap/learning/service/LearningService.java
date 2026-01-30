@@ -84,7 +84,8 @@ public class LearningService {
                 q.getDifficulty(),
                 q.getParent() == null ? null : q.getParent().getId(),
                 q.getCategory() == null ? null : q.getCategory().getId(),
-                q.getCategory() == null ? null : q.getCategory().getName()
+                q.getCategory() == null ? null : q.getCategory().getName(),
+                q.getViews()
         );
     }
 

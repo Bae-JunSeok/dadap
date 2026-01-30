@@ -15,4 +15,5 @@ public class QuestionListItemResponse {
 
     Long categoryId;
     private String categoryName;
+    long views;
 }
