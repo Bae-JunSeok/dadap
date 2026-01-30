@@ -48,10 +48,13 @@ public class LearningService {
         );
     }
 
+    @Transactional
     public QuestionDetailResponse getQuestionDetail(Long questionId){
         Question q = questionRepository.findById(questionId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Question not found: " + questionId));
+
+        q.increaseViews();
 
         List<QuestionDetailResponse.FollowUpQuestionResponse> followUps = questionRepository
                 .findByParent_IdOrderByIdAsc(questionId)
@@ -69,6 +72,7 @@ public class LearningService {
                 q.getParent() == null ? null : q.getParent().getId(),
                 q.getContent(),
                 q.getModelAnswer(),
+                q.getViews(),
                 followUps
         );
     }
@@ -80,7 +84,8 @@ public class LearningService {
                 q.getDifficulty(),
                 q.getParent() == null ? null : q.getParent().getId(),
                 q.getCategory() == null ? null : q.getCategory().getId(),
-                q.getCategory() == null ? null : q.getCategory().getName()
+                q.getCategory() == null ? null : q.getCategory().getName(),
+                q.getViews()
         );
     }
 
