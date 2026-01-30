@@ -4,6 +4,8 @@ import com.example.dapdap.boards.dto.request.CreateBoardCommentRequest;
 import com.example.dapdap.boards.dto.request.CreateBoardPostRequest;
 import com.example.dapdap.boards.dto.request.UpdateBoardPostRequest;
 import com.example.dapdap.boards.dto.response.BoardCommentResponse;
+import com.example.dapdap.boards.dto.response.BoardMyPostListItemResponse;
+import com.example.dapdap.boards.dto.response.BoardMyPostListResponse;
 import com.example.dapdap.boards.dto.response.BoardPostActionResponse;
 import com.example.dapdap.boards.dto.response.BoardPostDetailResponse;
 import com.example.dapdap.boards.dto.response.BoardPostListItemResponse;
@@ -32,6 +34,7 @@ import java.util.Map;
 public class BoardService {
 
     private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+    private static final int EXCERPT_LIMIT = 120;
 
     private final BoardPostRepository postRepository;
     private final BoardCommentRepository commentRepository;
@@ -64,6 +67,36 @@ public class BoardService {
                 ))
                 .toList();
         return new BoardPostListResponse(items);
+    }
+
+    @Transactional(readOnly = true)
+    public BoardMyPostListResponse listMyPagePosts(String type, User user) {
+        if ("liked".equals(type)) {
+            return listLikedPosts(user);
+        }
+        return listMyPosts(user);
+    }
+
+    @Transactional(readOnly = true)
+    public BoardMyPostListResponse listMyPosts(User user) {
+        List<BoardPost> posts = postRepository.findByAuthorIdWithAuthorOrderByCreatedAtDesc(user.getId());
+        List<Long> postIds = posts.stream().map(BoardPost::getId).toList();
+        Map<Long, Long> commentCounts = resolveCommentCounts(postIds);
+        java.util.Set<Long> likedPostIds = resolveLikedPostIds(postIds, user);
+        return toMyPostList("mine", posts, commentCounts, likedPostIds, null);
+    }
+
+    @Transactional(readOnly = true)
+    public BoardMyPostListResponse listLikedPosts(User user) {
+        List<BoardPostLike> likes = likeRepository.findByUserIdWithPostOrderByCreatedAtDesc(user.getId());
+        List<BoardPost> posts = likes.stream().map(BoardPostLike::getPost).toList();
+        List<Long> postIds = posts.stream().map(BoardPost::getId).toList();
+        Map<Long, Long> commentCounts = resolveCommentCounts(postIds);
+        Map<Long, java.time.LocalDateTime> likedAtMap = new HashMap<>();
+        for (BoardPostLike like : likes) {
+            likedAtMap.put(like.getPost().getId(), like.getCreatedAt());
+        }
+        return toMyPostList("liked", posts, commentCounts, likedAtMap.keySet(), likedAtMap);
     }
 
     @Transactional
@@ -214,6 +247,32 @@ public class BoardService {
         );
     }
 
+    private BoardMyPostListResponse toMyPostList(
+            String type,
+            List<BoardPost> posts,
+            Map<Long, Long> commentCounts,
+            java.util.Set<Long> likedPostIds,
+            Map<Long, java.time.LocalDateTime> likedAtMap
+    ) {
+        List<BoardMyPostListItemResponse> items = posts.stream()
+                .map(p -> new BoardMyPostListItemResponse(
+                        p.getId(),
+                        p.getTitle(),
+                        buildExcerpt(p.getContent()),
+                        p.getAuthor().getNickname(),
+                        p.getImageUrl(),
+                        p.getViews(),
+                        p.getLikes(),
+                        commentCounts.getOrDefault(p.getId(), 0L),
+                        likedPostIds.contains(p.getId()),
+                        p.getCreatedAt(),
+                        p.getUpdatedAt(),
+                        likedAtMap != null ? likedAtMap.get(p.getId()) : null
+                ))
+                .toList();
+        return new BoardMyPostListResponse(type, items);
+    }
+
     private boolean isLiked(Long postId, User user) {
         if (user == null) {
             return false;
@@ -229,6 +288,30 @@ public class BoardService {
                 .stream()
                 .map(like -> like.getPost().getId())
                 .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private Map<Long, Long> resolveCommentCounts(List<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : commentRepository.countByPostIds(postIds)) {
+            Long postId = (Long) row[0];
+            Long count = (Long) row[1];
+            counts.put(postId, count);
+        }
+        return counts;
+    }
+
+    private String buildExcerpt(String content) {
+        if (content == null) {
+            return null;
+        }
+        String value = content.strip();
+        if (value.length() <= EXCERPT_LIMIT) {
+            return value;
+        }
+        return value.substring(0, EXCERPT_LIMIT) + "...";
     }
 
     private List<BoardCommentResponse> buildCommentTree(List<BoardComment> comments) {
