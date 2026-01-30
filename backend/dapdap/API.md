@@ -379,6 +379,64 @@ Request Body (JSON)
 
 ---
 
+### 2.7 마이페이지 게시글 목록 조회 (내 글/좋아요)
+- Method: `GET`
+- URL: `/users/me/boards`
+- Auth: Required
+- Description: 마이페이지에서 내 게시글(`mine`) 또는 좋아요한 게시글(`liked`) 목록 조회
+
+Query Parameters
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| type | String | X | `mine`(기본), `liked` |
+
+Response
+```json
+{
+  "status": 200,
+  "message": "OK",
+  "data": {
+    "type": "liked",
+    "posts": [
+      {
+        "postId": 10,
+        "title": "첫 번째 글",
+        "excerpt": "게시글 내용 요약...",
+        "authorName": "alice",
+        "imageUrl": "https://cdn.dapdap.com/boards/user-1/xxx.png",
+        "views": 3,
+        "likes": 2,
+        "commentCount": 1,
+        "liked": true,
+        "createdAt": "2026-01-27T12:00:00",
+        "updatedAt": "2026-01-27T12:05:00",
+        "likedAt": "2026-01-29T11:03:22"
+      }
+    ]
+  }
+}
+```
+
+Fields (`posts` item)
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| postId | Long | X | 게시글 ID |
+| title | String | X | 제목 |
+| excerpt | String | O | 본문 요약 |
+| authorName | String | X | 작성자 닉네임 |
+| imageUrl | String | O | 이미지 URL |
+| views | long | X | 조회수 |
+| likes | long | X | 좋아요 수 |
+| commentCount | long | X | 댓글 수 |
+| liked | boolean | X | 내가 좋아요 했는지 |
+| createdAt | LocalDateTime | X | 생성 시간 |
+| updatedAt | LocalDateTime | X | 수정 시간 |
+| likedAt | LocalDateTime | O | 좋아요 누른 시간 (`type=liked` 일 때만) |
+
+---
+
 ## 3. 인터뷰 (Interview)
 
 ### 3.1 인터뷰 생성
@@ -1207,7 +1265,8 @@ Response (GlobalApiResponse 래핑 없음)
       "difficulty": 2,
       "parentId": null,
       "categoryId": 1,
-      "categoryName": "Backend"
+      "categoryName": "Backend",
+      "views": 12
     }
   ],
   "page": 0,
@@ -1216,6 +1275,18 @@ Response (GlobalApiResponse 래핑 없음)
   "totalPages": 1
 }
 ```
+
+Fields (items)
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| title | String | X | 질문 제목(요약) |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+| categoryId | Long | O | 카테고리 ID |
+| categoryName | String | O | 카테고리 이름 |
+| views | long | X | 조회수 |
 
 ---
 
@@ -1233,6 +1304,7 @@ Response (GlobalApiResponse 래핑 없음)
   "parentId": null,
   "content": "스프링에서 DI가 무엇인가요?",
   "modelAnswer": "의존성을 외부에서 주입하는 패턴입니다.",
+  "views": 12,
   "followUpQuestions": [
     {
       "questionId": 101,
@@ -1242,6 +1314,18 @@ Response (GlobalApiResponse 래핑 없음)
   ]
 }
 ```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+| content | String | X | 질문 본문 |
+| modelAnswer | String | O | 모범 답안 |
+| views | long | X | 조회수 |
+| followUpQuestions | List | X | 꼬리 질문 목록 |
 
 ---
 
