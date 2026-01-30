@@ -18,12 +18,13 @@ const STYLES = {
   cardWrapper: "relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 w-full max-w-screen-xl mx-auto px-4 md:px-8 py-6 overflow-y-auto md:overflow-visible custom-scrollbar",
   
   cardBase: `
-    group relative flex flex-col items-start justify-between p-8 h-auto
-    transition-all duration-300 ease-out
-    rounded-2xl
-    backdrop-blur-md border
-    hover:-translate-y-1 hover:shadow-2xl
-    appearance-none outline-none focus:outline-none select-none overflow-hidden
+    group relative flex flex-col items-center justify-center p-10 text-center
+    aspect-square rounded-[3rem] overflow-hidden
+    bg-white border border-zinc-100
+    hover:shadow-2xl hover:shadow-black/5
+    appearance-none outline-none focus:outline-none select-none
+    transition-[border-radius] duration-1000 ease-in-out
+    hover:rounded-[50%]
   `,
 };
 
@@ -32,31 +33,31 @@ const CARD_DATA = [
     id: 'docs', 
     tag: 'SYSTEM 01', 
     title: '경험 면접', 
-    desc: '이력서와 포트폴리오의 맥락을 정밀 분석하여, 실무 중심의 고도화된 질문을 도출합니다.', 
+    desc: '이력서와 포트폴리오의 맥락을 분석하여 질문을 도출합니다.', 
     bg: '', 
-    accent: 'text-blue-400 group-hover:text-blue-300 transition-colors', 
-    glow: 'border border-blue-500/30 hover:border-blue-400 shadow-[inset_0_0_20px_rgba(59,130,246,0.05)] hover:shadow-[0_0_30px_-5px_rgba(96,165,250,0.2)]', 
-    hoverGlow: '' 
+    accent: 'text-blue-600', 
+    glow: '', 
+    hoverGlow: ''
   },
   { 
     id: 'cs', 
     tag: 'SYSTEM 02', 
     title: 'IT 기술 면접', 
-    desc: '컴퓨터 과학의 핵심 원리를 RAG 기반 LLM이 심층 검증하여 기술적 완성도를 진단합니다.', 
+    desc: '컴퓨터 과학의 핵심 원리를 심층 검증합니다.', 
     bg: '', 
-    accent: 'text-purple-400 group-hover:text-purple-300 transition-colors', 
-    glow: 'border border-purple-500/30 hover:border-purple-400 shadow-[inset_0_0_20px_rgba(147,51,234,0.05)] hover:shadow-[0_0_30px_-5px_rgba(192,132,252,0.2)]', 
-    hoverGlow: '' 
+    accent: 'text-purple-600', 
+    glow: '', 
+    hoverGlow: ''
   },
   { 
     id: 'archive', 
     tag: 'SYSTEM 03', 
     title: '학습 아카이브', 
-    desc: '검증된 모범 답안과 유형별 연습 데이터를 통해 합격 가능성을 전략적으로 높입니다.', 
+    desc: '전략적으로 합격 가능성을 높이는 데이터를 제공합니다.', 
     bg: '', 
-    accent: 'text-pink-400 group-hover:text-pink-300 transition-colors', 
-    glow: 'border border-pink-500/30 hover:border-pink-400 shadow-[inset_0_0_20px_rgba(219,39,119,0.05)] hover:shadow-[0_0_30px_-5px_rgba(244,114,182,0.2)]', 
-    hoverGlow: '' 
+    accent: 'text-pink-600', 
+    glow: '', 
+    hoverGlow: ''
   }
 ];
 
@@ -164,7 +165,7 @@ const Starter = () => {
         {CARD_DATA.map((card) => (
           <button 
             key={card.id} 
-            className={`${STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[260px] md:min-w-0 md:w-full snap-start`}
+            className={`${STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[300px] md:min-w-0 md:w-full snap-start transition-[border-radius]`}
             onClick={() => {
               if (card.id === 'docs' || card.id === 'cs') {
                 if (!isLoggedIn) {
@@ -177,31 +178,35 @@ const Starter = () => {
               if (card.id === 'archive') navigate('/study');
             }}
           >
-            <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none" />
-            
-            <div className="relative z-20 w-full text-left">
-              <div className="flex justify-between items-center w-full mb-4">
-                <span className={`text-[10px] font-black tracking-[0.4em] uppercase ${card.accent} px-3 py-1 rounded bg-white/10 border border-white/20`}>
+
+            <div className="relative z-20 w-full flex flex-col items-center">
+              <div className="mb-4 flex flex-col items-center gap-1.5">
+                <span className={`text-[10px] font-black tracking-[0.5em] uppercase ${card.accent}`}>
                   {card.tag}
                 </span>
-                <div className="flex items-center gap-5 text-xs font-black tracking-[0.3em] text-white/70 group-hover:text-white transition-all duration-500">
-                  START
-                  <div className="w-8 h-8 rounded-full border-2 border-white/40 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500 shadow-2xl">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </div>
+              </div>
+
+              <div className="relative w-full h-24 flex items-center justify-center">
+                {/* 제목: 평상시 노출, 블랙 텍스트 */}
+                <h2 className="text-3xl font-black tracking-tighter text-zinc-900 transition-all duration-0 group-hover:opacity-0">
+                  {card.title}
+                </h2>
+                
+                {/* 설명글: 호버 시 노출, 블랙 텍스트, 폰트 크기 상향 */}
+                <p className="absolute inset-0 flex items-center justify-center text-black text-[16px] font-bold leading-snug max-w-[80%] mx-auto opacity-0 group-hover:opacity-100 transition-all duration-0 pointer-events-none">
+                  {card.desc}
+                </p>
+              </div>
+
+              <div className="mt-8 flex items-center gap-3 text-[11px] font-black tracking-[0.3em] text-zinc-400 group-hover:text-black transition-all duration-300">
+                START
+                <div className="w-10 h-10 rounded-full border border-zinc-200 flex items-center justify-center group-hover:bg-black group-hover:text-white group-hover:border-black transition-all duration-500 shadow-xl">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
                 </div>
               </div>
-              <h2 className="text-2xl font-bold tracking-tight text-white leading-tight mb-2 drop-shadow-md">
-                {card.title}
-              </h2>
-              <p className="text-zinc-200 text-sm font-medium leading-relaxed group-hover:text-white transition-colors duration-500">
-                {card.desc}
-              </p>
             </div>
-            
-            <div className="absolute inset-0 bg-white/[0.04] pointer-events-none" />
           </button>
         ))}
       </div>
