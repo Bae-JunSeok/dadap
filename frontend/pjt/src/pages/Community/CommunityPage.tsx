@@ -19,7 +19,7 @@ import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 
 import { boardsService } from '../../api/myBoardsService';
-import type { BoardListItem, BoardPost } from '../../api/myBoardsService';
+import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsService';
 const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
@@ -70,8 +70,14 @@ export const CommunityList: React.FC = () => {
 
   React.useEffect(() => {
     boardsService.getBoards()
-      .then((data) => setPosts(data.posts))
-      .catch(() => setError('게시글을 불러오지 못했습니다.'))
+      .then((data) => {
+        console.log('[boardsService.getBoards] 응답:', data);
+        setPosts(data.posts);
+      })
+      .catch((err) => {
+        setError('게시글을 불러오지 못했습니다.');
+        console.error('[boardsService.getBoards] 에러:', err);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -139,14 +145,121 @@ export const CommunityDetail: React.FC = () => {
   const [post, setPost] = React.useState<BoardPost | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [likeLoading, setLikeLoading] = React.useState(false);
+  const [commentContent, setCommentContent] = React.useState('');
+  const [commentLoading, setCommentLoading] = React.useState(false);
+  const [commentError, setCommentError] = React.useState<string | null>(null);
+  const [deleteLoading, setDeleteLoading] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [commentToDelete, setCommentToDelete] = React.useState<number | null>(null);
+
+  // 현재 로그인한 사용자 정보 확인: localStorage의 `userInfo`에서 nickname 사용
+  let currentUser = '';
+  try {
+    const _ui = localStorage.getItem('userInfo');
+    const parsed = _ui ? JSON.parse(_ui) : null;
+    currentUser = parsed?.nickname || localStorage.getItem('username') || '';
+  } catch (e) {
+    currentUser = localStorage.getItem('username') || '';
+  }
+  const isAuthor = post && post.authorName === currentUser;
 
   React.useEffect(() => {
     if (!id) return;
     boardsService.getBoard(Number(id))
-      .then(setPost)
-      .catch(() => setError('게시물을 불러오지 못했습니다.'))
+      .then((data) => {
+        setPost(data);
+        console.log('[boardsService.getBoard] 응답:', data);
+        console.debug('[CommunityDetail] currentUser vs authorName:', currentUser, data.authorName);
+      })
+      .catch((err) => {
+        setError('게시물을 불러오지 못했습니다.');
+        console.error('[boardsService.getBoard] 에러:', err);
+      })
       .finally(() => setLoading(false));
   }, [id]);
+
+  // 게시글 삭제
+  const handleDelete = async () => {
+    if (!post) return;
+    if (!window.confirm('정말 삭제하시겠습니까?')) return;
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      const res = await boardsService.deleteBoard(post.postId);
+      console.log('[boardsService.deleteBoard] 성공:', post.postId, res);
+      alert('게시글이 삭제되었습니다.');
+      navigate('/community');
+    } catch (err) {
+      // 상세한 Axios 오류 로깅
+      try {
+        console.error('[boardsService.deleteBoard] 에러(상세):', err);
+        const axiosErr: any = err;
+        console.debug('error.response?.status:', axiosErr?.response?.status);
+        console.debug('error.response?.data:', axiosErr?.response?.data);
+        console.debug('error.request?.responseURL:', axiosErr?.request?.responseURL);
+        setDeleteError(axiosErr?.response?.data?.message || '삭제 실패 (서버 에러)');
+        alert(`삭제 실패: ${axiosErr?.response?.data?.message || axiosErr?.message}`);
+      } catch (e) {
+        setDeleteError('삭제 실패');
+        console.error('[boardsService.deleteBoard] 에러 처리 중 예외:', e);
+      }
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  // 좋아요
+  const handleLike = async () => {
+    if (!post) return;
+    setLikeLoading(true);
+    try {
+      const res = await boardsService.likeBoard(post.postId);
+      setPost((prev) => prev ? { ...prev, likes: res.likes, liked: res.liked, views: res.views } : prev);
+      console.log('[boardsService.likeBoard] 응답:', res);
+    } catch (err) {
+      alert('좋아요 처리 실패');
+      console.error('[boardsService.likeBoard] 에러:', err);
+    } finally {
+      setLikeLoading(false);
+    }
+  };
+
+  // 댓글 작성
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!post || !commentContent.trim()) return;
+    setCommentLoading(true);
+    setCommentError(null);
+    try {
+      const res = await boardsService.createComment(post.postId, { content: commentContent, parentCommentId: null });
+      setPost((prev) => prev ? { ...prev, comments: [...prev.comments, res] } : prev);
+      setCommentContent('');
+      console.log('[boardsService.createComment] 응답:', res);
+    } catch (err) {
+      setCommentError('댓글 작성 실패');
+      console.error('[boardsService.createComment] 에러:', err);
+    } finally {
+      setCommentLoading(false);
+    }
+  };
+
+  // 댓글 삭제
+  const handleCommentDelete = async (commentId: number) => {
+    if (!post) return;
+    if (!window.confirm('댓글을 삭제하시겠습니까?')) return;
+    setCommentToDelete(commentId);
+    try {
+      await boardsService.deleteComment(post.postId, commentId);
+      setPost((prev) => prev ? { ...prev, comments: prev.comments.filter(c => c.commentId !== commentId) } : prev);
+      console.log('[boardsService.deleteComment] 성공:', commentId);
+    } catch (err) {
+      alert('댓글 삭제 실패');
+      console.error('[boardsService.deleteComment] 에러:', err);
+    } finally {
+      setCommentToDelete(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -180,10 +293,28 @@ export const CommunityDetail: React.FC = () => {
           <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tighter leading-tight mb-5">{post.title}</h1>
           <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
             <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-                <img src="/images/cat_logo.png" alt="Author" className="w-full h-full object-cover" />
+                <img
+                  src="/images/cat_logo.png"
+                  alt="Author"
+                  className="w-full h-full object-cover"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
+                />
             </div>
             <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
             <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
+            {isAuthor && (
+              <>
+                <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="ml-2 px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteLoading}
+                  className="ml-2 px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
+                >
+                  {deleteLoading ? '삭제중...' : '삭제'}
+                </button>
+                {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
+              </>
+            )}
           </div>
         </header>
 
@@ -212,15 +343,76 @@ export const CommunityDetail: React.FC = () => {
             }}>
               {post.content}
             </ReactMarkdown>
+            {/* 이미지 */}
+            {post.imageUrl && (
+              <div className="my-8 flex justify-center">
+                <img
+                  src={post.imageUrl}
+                  alt="게시글 이미지"
+                  className="max-h-96 rounded-lg border border-zinc-800"
+                  onError={(e) => {
+                    // 이미지 로드 실패 시 placeholder로 교체
+                    (e.currentTarget as HTMLImageElement).src = '/images/image_placeholder.png';
+                  }}
+                />
+              </div>
+            )}
         </main>
 
+        {/* 댓글 영역 */}
+        <section className="mt-12">
+          <h2 className="text-xl font-bold mb-4">댓글</h2>
+          <form onSubmit={handleCommentSubmit} className="flex gap-2 mb-6">
+            <input
+              type="text"
+              value={commentContent}
+              onChange={e => setCommentContent(e.target.value)}
+              className="flex-1 px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-indigo-500"
+              placeholder="댓글을 입력하세요"
+              disabled={commentLoading}
+              required
+            />
+            <button type="submit" className="px-4 py-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50" disabled={commentLoading}>{commentLoading ? '작성중...' : '작성'}</button>
+          </form>
+          {commentError && <div className="text-red-400 mb-2">{commentError}</div>}
+          <ul className="space-y-4">
+            {post.comments.map((c) => (
+              <li key={c.commentId} className="bg-zinc-900 rounded-lg p-4 flex flex-col gap-2 border border-zinc-800">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-zinc-300">{c.authorName}</span>
+                  <span className="text-xs text-zinc-500">{c.createdAt?.slice(0, 16).replace('T', ' ')}</span>
+                  {c.authorName === currentUser && (
+                    <button onClick={() => handleCommentDelete(c.commentId)} disabled={commentToDelete === c.commentId} className="ml-2 px-2 py-0.5 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50">{commentToDelete === c.commentId ? '삭제중...' : '삭제'}</button>
+                  )}
+                </div>
+                <div>{c.content}</div>
+                {/* 대댓글(1단계만) */}
+                {c.replies && c.replies.length > 0 && (
+                  <ul className="ml-6 mt-2 space-y-2">
+                    {c.replies.map(r => (
+                      <li key={r.commentId} className="bg-zinc-800 rounded p-2 flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-zinc-300">{r.authorName}</span>
+                          <span className="text-xs text-zinc-500">{r.createdAt?.slice(0, 16).replace('T', ' ')}</span>
+                          {r.authorName === currentUser && (
+                            <button onClick={() => handleCommentDelete(r.commentId)} disabled={commentToDelete === r.commentId} className="ml-2 px-2 py-0.5 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50">{commentToDelete === r.commentId ? '삭제중...' : '삭제'}</button>
+                          )}
+                        </div>
+                        <div>{r.content}</div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <footer className="mt-12 pt-8 border-t border-zinc-800 flex justify-end items-center gap-4">
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
+            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group" disabled>
               <MessageCircle size={16} className="group-hover:text-blue-400 transition-colors" /><span className="font-semibold text-sm">{post.comments.length}</span>
             </button>
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
-              <Heart size={16} className="group-hover:text-rose-400 transition-colors" /><span className="font-semibold text-sm">{post.likes}</span>
-            </button>
+            <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors group ${post.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>{likeLoading ? '...' : <Heart size={16} className={post.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}<span className="font-semibold text-sm">{post.likes}</span></button>
             <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group"><Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" /></button>
         </footer>
       </div>
