@@ -14,7 +14,34 @@ import type {
   QuestionListResponse,
   QuestionDetailResponse,
   InterviewListResponse,
+  // ...existing code...
 } from './interview';
+
+// 10.1 Streak (연속 면접 일수)
+export type StreakResponse = {
+  currentStreak: number;
+  streakDates: string[]; // YYYY-MM-DD
+}
+
+// 10.2 Daily Category Averages
+export interface DailyCategoryAverage {
+  categoryId: number | null;
+  categoryName: string;
+  sessions: {
+    interviewId: number;
+    avgScore: number;
+    turnCount: number;
+  }[];
+}
+
+export interface DailyCategoryAveragesItem {
+  date: string;
+  categories: DailyCategoryAverage[];
+}
+
+export interface DailyCategoryAveragesResponse {
+  daily: DailyCategoryAveragesItem[];
+}
 
 /**
  * Axios 인터셉터가 GlobalApiResponse를 반환하므로, 각 서비스 함수는 이 응답에서 '.data'를 추출하여 실제 데이터를 반환해야 합니다.
@@ -145,5 +172,20 @@ export const interviewService = {
   getQuestionDetail: async (questionId: number): Promise<QuestionDetailResponse> => {
     const response = await axiosInstance.get<QuestionDetailResponse>(`/learning/questions/${questionId}`);
     return response; // Not wrapped in GlobalApiResponse
+  },
+
+  // 10.1 내 연속 면접 일수(스트릭) 조회
+  getStreak: async (): Promise<StreakResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<StreakResponse>>('/api/interviews/me/streak');
+    // axiosInstance의 응답 인터셉터가 이미 response.data(서버 바디)를 반환할 수 있으므로,
+    // 서버가 GlobalApiResponse로 래핑해서 반환했는지 여부를 모두 처리합니다.
+    // (서버가 { data: {...} } 형태로 반환하면 response.data, 아니면 response 자체가 데이터)
+    return (response as any).data ?? response as any;
+  },
+
+  // 10.2 날짜별 카테고리 평균 (스터디 로그)
+  getDailyCategoryAverages: async (date: string): Promise<DailyCategoryAveragesResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<DailyCategoryAveragesResponse>>('/api/interviews/me/daily-category-averages', { params: { date } });
+    return (response as any).data ?? response as any;
   },
 };

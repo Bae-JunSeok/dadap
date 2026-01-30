@@ -11,6 +11,11 @@ const axiosInstance = axios.create({
 // 요청 인터셉터: 로컬 스토리지의 토큰 자동 주입
 axiosInstance.interceptors.request.use(
   (config) => {
+    if (import.meta.env.DEV) {
+      try {
+        console.debug('[axios] request:', { url: config.url, method: config.method, params: config.params, data: config.data });
+      } catch (e) {}
+    }
     const token = localStorage.getItem('accessToken');
     // VITE_API_KEY 환경변수에 설정된 경우 모든 요청에 x-api-key 헤더로 추가
     const apiKey = import.meta.env.VITE_API_KEY;
@@ -34,6 +39,11 @@ axiosInstance.interceptors.request.use(
 // 응답 인터셉터: 데이터 추출 및 공통 에러 처리
 axiosInstance.interceptors.response.use(
   (response) => {
+    if (import.meta.env.DEV) {
+      try {
+        console.debug('[axios] response:', response);
+      } catch (e) {}
+    }
     // 백엔드 응답의 data 필드(실제 데이터)만 반환
     return response.data;
   },
