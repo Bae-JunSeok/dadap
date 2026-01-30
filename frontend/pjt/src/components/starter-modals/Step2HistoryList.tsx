@@ -40,58 +40,62 @@ export default function Step2HistoryList({ type, onBack, onConfirm }: HistoryLis
   }, [userId, type]);
 
   return (
-    <div className="p-10 text-white animate-in fade-in zoom-in duration-300 min-h-[400px]">
-      <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors group">
-        <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-        <span className="font-medium">이전 단계</span>
-      </button>
-
-      <h3 className="text-2xl font-black mb-8 tracking-tight">기존 {type} 선택</h3>
-      
-      <div className="flex flex-col gap-3 mb-10 min-h-[200px] max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-48 gap-3">
-            <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-            <p className="text-gray-500 text-sm">목록을 불러오는 중...</p>
-          </div>
-        ) : histories.length > 0 ? (
-          histories.map((file) => (
-            <button 
-              key={file.id}
-              onClick={() => setSelectedFile(file)}
-              className={`flex items-center justify-between p-5 rounded-2xl border transition-all ${
-                selectedFile?.id === file.id ? 'bg-blue-500/10 border-blue-500' : 'bg-white/[0.02] border-white/5 hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center gap-4 truncate">
-                <FileText className={`w-5 h-5 flex-shrink-0 ${selectedFile?.id === file.id ? 'text-blue-400' : 'text-gray-600'}`} />
-                <div className="flex flex-col items-start truncate">
-                  <span className={`text-sm font-bold truncate ${selectedFile?.id === file.id ? 'text-white' : 'text-gray-400'}`}>
-                    {file.title}
-                  </span>
-                  <span className="text-[10px] text-gray-600">
-                    {file.createdAt.split('T')[0]}
-                  </span>
-                </div>
-              </div>
-              {selectedFile?.id === file.id && <div className="bg-blue-500 rounded-full p-0.5"><Check className="w-4 h-4 text-white" /></div>}
-            </button>
-          ))
-        ) : (
-          <div className="flex flex-col items-center justify-center h-48 text-center bg-white/[0.01] rounded-2xl border border-dashed border-white/5">
-            <p className="text-gray-500 text-sm">등록된 {type}가 없습니다.</p>
-          </div>
-        )}
+    <div className="text-white animate-in fade-in zoom-in duration-300 flex flex-col">
+      <div className="px-8 pt-7 pb-2">
+        <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group">
+          <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+          <span className="font-medium text-sm">이전으로</span>
+        </button>
       </div>
 
-      <div className="flex gap-4 mt-auto">
-        <button 
-          disabled={!selectedFile}
-          onClick={() => selectedFile && onConfirm(selectedFile.title, selectedFile.id)}
-          className={`flex-1 py-4 rounded-2xl font-black text-lg transition-all ${selectedFile ? 'bg-white text-black hover:scale-[1.02]' : 'bg-white/10 text-gray-600 cursor-not-allowed'}`}
-        >
-          선택 완료
-        </button>
+      <div className="p-8 pt-4 pb-12 flex flex-col">
+        <h3 className="text-2xl font-black mb-6 tracking-tight">기존 {type} 선택</h3>
+        
+        <div className="flex flex-col gap-2.5 mb-8 min-h-[150px] max-h-[250px] overflow-y-auto pr-2 custom-scrollbar">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center h-40 gap-3">
+              <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
+              <p className="text-gray-500 text-xs">목록을 불러오는 중...</p>
+            </div>
+          ) : histories.length > 0 ? (
+            histories.map((file) => (
+              <button 
+                key={file.id}
+                onClick={() => setSelectedFile(file)}
+                className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
+                  selectedFile?.id === file.id ? 'bg-blue-500/10 border-blue-500' : 'bg-white/[0.02] border-white/5 hover:border-white/20'
+                }`}
+              >
+                <div className="flex items-center gap-3 truncate">
+                  <FileText className={`w-4 h-4 flex-shrink-0 ${selectedFile?.id === file.id ? 'text-blue-400' : 'text-gray-600'}`} />
+                  <div className="flex flex-col items-start truncate">
+                    <span className={`text-sm font-bold truncate ${selectedFile?.id === file.id ? 'text-white' : 'text-gray-400'}`}>
+                      {file.title}
+                    </span>
+                    <span className="text-[9px] text-gray-600">
+                      {file.createdAt.split('T')[0]}
+                    </span>
+                  </div>
+                </div>
+                {selectedFile?.id === file.id && <div className="bg-blue-500 rounded-full p-0.5"><Check className="w-3.5 h-3.5 text-white" /></div>}
+              </button>
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center h-40 text-center bg-white/[0.01] rounded-2xl border border-dashed border-white/5">
+              <p className="text-gray-500 text-xs">등록된 {type}가 없습니다.</p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex mt-auto">
+          <button 
+            disabled={!selectedFile}
+            onClick={() => selectedFile && onConfirm(selectedFile.title, selectedFile.id)}
+            className={`flex-1 py-3.5 rounded-xl font-black text-base transition-all ${selectedFile ? 'bg-white text-black hover:scale-[1.01]' : 'bg-white/10 text-gray-600 cursor-not-allowed'}`}
+          >
+            선택 완료
+          </button>
+        </div>
       </div>
     </div>
   );

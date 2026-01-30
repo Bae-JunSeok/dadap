@@ -22,29 +22,63 @@ const MainLayout: React.FC = () => {
     scrollRef 
   }), [isOpen, isChatVisible]);
 
-  return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
-      
-      {/* Layer 2: ChatBot - fixed position */}
-      <div className="fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-4">
-        <ChatBot isVisible={isChatVisible} setIsVisible={setIsChatVisible} />
+  const header = (
+    <Header 
+      isOpen={isOpen} 
+      setIsOpen={setIsOpen} 
+      isChatVisible={isChatVisible} 
+      setIsVisible={setIsChatVisible} 
+      isInterviewPage={isInterviewPage} 
+    />
+  );
+  
+  const chatBot = (
+    <div className="fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-4">
+      <ChatBot isVisible={isChatVisible} setIsVisible={setIsChatVisible} />
+    </div>
+  );
+
+  if (isMainPage) {
+    return (
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
+        {chatBot}
+        {header}
+        <main
+          ref={scrollRef}
+          className="relative z-0 flex-1 overflow-y-auto scrollbar-hide snap-y snap-mandatory"
+        >
+          <Outlet context={contextValue} />
+          <section className="h-auto w-full snap-start flex items-end">
+            <Footer />
+          </section>
+        </main>
       </div>
+    );
+  }
 
-      <Header 
-        isOpen={isOpen} 
-        setIsOpen={setIsOpen} 
-        isChatVisible={isChatVisible} 
-        setIsVisible={setIsChatVisible} 
-        isInterviewPage={isInterviewPage} 
-      />
-      <main 
-        ref={scrollRef}
-        className={`relative z-0 flex-1 overflow-y-auto scrollbar-hide ${isMainPage ? 'snap-y snap-mandatory' : ''}`}
-      >
+  // Interview pages have a layout where the footer is inside the scrollable area
+  // to prevent it from overlapping with content.
+  if (isInterviewPage) {
+    return (
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
+        {chatBot}
+        {header}
+        <main className="relative z-0 flex-1 overflow-y-auto">
+          <Outlet context={contextValue} />
+          <Footer />
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex min-h-screen w-full flex-col bg-black font-sans text-white">
+      {chatBot}
+      {header}
+      <main className="relative z-0 flex-1 w-full">
         <Outlet context={contextValue} />
-        <Footer />
       </main>
-
+      <Footer />
     </div>
   );
 };

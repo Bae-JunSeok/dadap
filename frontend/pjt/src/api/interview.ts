@@ -88,6 +88,24 @@ export interface InterviewTurnsResponse {
   turns: TurnItem[];
 }
 
+// 4.1 Interview List
+export interface InterviewListItem {
+  interviewId: number;
+  title: string | null;
+  interviewType: 'CS' | 'PORTFOLIO';
+  runMode: 'PRACTICE' | 'REAL';
+  status: 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED';
+  targetQuestionCount: number;
+  askedCount: number;
+  startedAt: string;
+  finishedAt: string | null;
+  createdAt: string;
+}
+
+export interface InterviewListResponse {
+  interviews: InterviewListItem[];
+}
+
 // 4.1 & 4.2 Report
 export interface ReportResponse {
   interviewId: number;

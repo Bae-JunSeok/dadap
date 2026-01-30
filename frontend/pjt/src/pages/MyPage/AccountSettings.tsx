@@ -85,9 +85,7 @@ const AccountSettings: React.FC = () => {
     if (!file) return;
     setIsImageLoading(true);
     try {
-      const formData = new FormData();
-      formData.append('profileImage', file);
-      const response = await mypageService.uploadProfileImage(formData);
+      const response = await mypageService.uploadProfileImage(file);
       if (response.status === 200) {
         // 캐시 방지를 위해 타임스탬프 추가
         const newImageUrl = `${response.data.profileImageUrl}?t=${new Date().getTime()}`;
@@ -111,10 +109,21 @@ const AccountSettings: React.FC = () => {
     }
   };
 
-  const handleImageRemove = async () => {
+  const handleImageRemove = () => {
     if (!profileImage) return;
-    if (!window.confirm("프로필 이미지를 삭제하시겠습니까?")) return;
+    setModal({
+      open: true,
+      message: '프로필 이미지를 삭제하시겠습니까?',
+      type: 'confirm',
+      title: '경고',
+      buttonText: undefined,
+      // 경고 느낌을 위해 confirmType 추가
+      confirmType: 'error',
+    });
+  };
 
+  // 실제 삭제 동작 함수
+  const confirmRemoveProfileImage = async () => {
     setIsImageLoading(true);
     try {
       const response = await mypageService.deleteProfileImage();
@@ -210,10 +219,21 @@ const AccountSettings: React.FC = () => {
       <MypageModal
         open={modal.open}
         message={modal.message}
-        onClose={() => setModal({ ...modal, open: false })}
+        onClose={() => {
+          setModal({ ...modal, open: false });
+          if (modal.type === 'success' && modal.message === '정보가 성공적으로 수정되었습니다.') {
+            navigate('/mypage');
+          }
+        }}
         type={modal.type}
         title={modal.title}
         buttonText={modal.buttonText}
+        onConfirm={modal.type === 'confirm' ? () => {
+          setModal({ ...modal, open: false });
+          setTimeout(() => confirmRemoveProfileImage(), 100);
+        } : undefined}
+        onCancel={modal.type === 'confirm' ? () => setModal({ ...modal, open: false }) : undefined}
+        confirmType={modal.confirmType}
       />
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
