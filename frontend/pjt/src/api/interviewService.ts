@@ -13,6 +13,7 @@ import type {
   InterviewResultResponse,
   QuestionListResponse,
   QuestionDetailResponse,
+  InterviewListResponse,
 } from './interview';
 
 /**
@@ -101,6 +102,12 @@ export const interviewService = {
     return response.data;
   },
 
+  // 4.1 Get Interview List
+  getInterviews: async (): Promise<InterviewListResponse> => {
+    const response = await axiosInstance.get<GlobalApiResponse<InterviewListResponse>>('/api/interviews');
+    return response.data;
+  },
+
   // 4.2 Get Report
   getReport: async (interviewId: number): Promise<ReportResponse> => {
     const response = await axiosInstance.get<GlobalApiResponse<ReportResponse>>(`/api/interviews/${interviewId}/report`);
@@ -119,6 +126,15 @@ export const interviewService = {
     return response.data;
   },
 
+    // 6.1 인터뷰 소프트 딜리트
+    /**
+     * 인터뷰를 소프트 딜리트합니다. (목록/조회에서 제외)
+     * @param interviewId 인터뷰 ID
+     * @returns 삭제 성공 여부
+     */
+    deleteInterview: async (interviewId: number): Promise<void> => {
+      await axiosInstance.delete(`/api/interviews/${interviewId}`);
+    },
   // 7.1 Get Question List (Learning)
   getQuestions: async (params?: { categoryId?: number; page?: number; size?: number }): Promise<QuestionListResponse> => {
     const response = await axiosInstance.get<QuestionListResponse>('/learning/questions', { params });

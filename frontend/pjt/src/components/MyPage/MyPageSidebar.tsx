@@ -48,7 +48,7 @@ const MyPageSidebar: React.FC = () => {
       >
         <div className="flex flex-col items-center mb-10">
           <div className="w-28 h-28 rounded-full p-1 border border-white/10 mb-6 relative group cursor-pointer overflow-hidden shadow-inner">
-            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 via-cyan-500 to-sky-500 opacity-20 group-hover:opacity-40 transition-opacity duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-400 via-emerald-600 to-cyan-400 opacity-20 group-hover:opacity-40 transition-opacity duration-500" />
             <img 
               src={profileImage || "/images/cat_mascot.png"} 
               alt="Profile" 

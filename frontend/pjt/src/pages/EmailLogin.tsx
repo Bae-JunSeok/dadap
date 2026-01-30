@@ -104,7 +104,7 @@ const EmailLogin: React.FC = () => {
             <button 
               type="button"
               disabled={isLoading}
-              onClick={() => navigate('/find-pw')}
+              onClick={() => navigate('/password-reset')}
               className="text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors tracking-tighter"
             >
               FORGOT PASSWORD?

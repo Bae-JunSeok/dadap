@@ -2,50 +2,97 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../Header/Logo';
 
+const footerLinkSections = [
+  {
+    title: 'Interview',
+    links: [
+      { label: '모의 면접 (AI)', path: '/interview/practice' },
+      { label: '실전 면접', path: '/interview/real' },
+    ],
+  },
+  {
+    title: 'Archive',
+    links: [
+      { label: 'All', path: '/study?category=all' },
+      { label: 'CS', path: '/study?category=cs' },
+      { label: 'Language', path: '/study?category=language' },
+      { label: 'Docs', path: '/study?category=docs' },
+    ],
+  },
+  {
+    title: 'Community',
+    links: [
+      { label: '최신 글', path: '/community' },
+    ],
+  },
+  {
+    title: 'My Page',
+    links: [
+      { label: '대시보드', path: '/mypage' },
+      { label: 'AI 면접 기록', path: '/mypage/ai-log' },
+      { label: 'CS 지식 질문 기록', path: '/mypage/cs-log' },
+      { label: '포트폴리오 관리', path: '/mypage/portfolio' },
+    ],
+  },
+  {
+    title: 'DADAP',
+    links: [
+      { label: 'About', path: '/about' },
+      { label: 'Contact', path: '/support/contact' },
+      { label: 'Privacy Policy', path: '/support/privacy-policy' },
+    ],
+  },
+];
+
 const Footer: React.FC = () => {
   const navigate = useNavigate();
 
+  const handleNavigate = (path: string) => navigate(path);
+
   return (
-    // ★ 수정됨: py-8 -> py-4 (상하 높이 축소)
-    <footer className="w-full bg-black border-t border-white/5 py-4 px-8 relative overflow-hidden flex-shrink-0 z-50">
-      
-      {/* ★ 수정됨: gap-6 -> gap-4 (요소 간 간격 축소) */}
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+    <footer className="w-full bg-black border-t border-white/10 py-10 px-4 md:px-8 flex-shrink-0 z-50">
+      <div className="max-w-7xl mx-auto">
         
-        {/* 1. Left: Brand & Social */}
-        <div className="flex items-center gap-6 scale-90 md:scale-100 origin-left">
-          <Logo className="text-xl text-white" />
-          <div className="hidden md:block w-px h-4 bg-white/10" />
-          <p className="hidden md:block text-zinc-500 text-[10px] font-bold uppercase tracking-widest">
-            AI-Powered Solution
+        {/* Top section with categorized links */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8 items-start">
+          
+          {/* Column 1: Logo & Intro */}
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <Logo className="text-xl text-white mb-3" />
+            <p className="text-zinc-500 text-xs max-w-xs pt-1">
+              Prove your value with our AI interview solution.
+            </p>
+          </div>
+
+          {/* Link Columns */}
+          {footerLinkSections.map((section) => (
+            <div key={section.title}>
+              <h3 className="text-sm font-semibold text-white mb-3 tracking-wider">{section.title}</h3>
+              <ul className="space-y-1.5">
+                {section.links.map((link) => (
+                  <li key={link.label}>
+                    <button
+                      onClick={() => handleNavigate(link.path)}
+                      className="text-zinc-500 hover:text-white text-xs transition-colors duration-200 text-left"
+                    >
+                      {link.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        
+        {/* Bottom section with copyright */}
+        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between text-center md:text-left">
+          <p className="text-xs text-zinc-500 font-mono">
+            &copy; {new Date().getFullYear()} DADAP. All rights reserved.
           </p>
         </div>
-
-        {/* 2. Center: Links (Horizontal) */}
-        <div className="flex items-center gap-6 overflow-x-auto scrollbar-hide py-1">
-          <FooterLink onClick={() => navigate('/about')} label="About" />
-          <FooterLink onClick={() => navigate('/interview')} label="Interview" />
-          <FooterLink onClick={() => navigate('/study')} label="Archive" />
-          <FooterLink onClick={() => navigate('/support/contact')} label="Contact" />
-        </div>
-
-        {/* 3. Right: Copyright */}
-        <p className="text-[10px] text-zinc-600 font-mono font-medium">
-          © 2026 DADAP.
-        </p>
       </div>
     </footer>
   );
 };
-
-// 작은 컴포넌트들 분리
-const FooterLink = ({ onClick, label }: { onClick: () => void, label: string }) => (
-  <button 
-    onClick={onClick} 
-    className="text-zinc-500 hover:text-white text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors"
-  >
-    {label}
-  </button>
-);
 
 export default Footer;

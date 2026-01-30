@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { type RootState } from '../../redux/store';
 import ModalFrame from '../../components/starter-modals/ModalFrame';
 import Step1SelectDocType from '../../components/starter-modals/Step1SelectDocType';
 import Step1DocumentType from '../../components/starter-modals/Step1DocumentType';
@@ -60,6 +62,7 @@ const CARD_DATA = [
 
 const Starter = () => {
   const navigate = useNavigate();
+  const { isLoggedIn } = useSelector((state: RootState) => state.auth);
   const [activeModal, setActiveModal] = useState<'NONE' | 'DOCS' | 'CS'>('NONE');
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1); // 1: Type Choice, 2: Method Choice, 3: Upload/History, 4: Final
   const [subMode, setSubMode] = useState<'MAIN' | 'NEW' | 'HISTORY'>('MAIN');
@@ -163,6 +166,12 @@ const Starter = () => {
             key={card.id} 
             className={`${STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[260px] md:min-w-0 md:w-full snap-start`}
             onClick={() => {
+              if (card.id === 'docs' || card.id === 'cs') {
+                if (!isLoggedIn) {
+                  alert('로그인이 필요한 서비스입니다.');
+                  return;
+                }
+              }
               if (card.id === 'docs') setActiveModal('DOCS');
               if (card.id === 'cs') setActiveModal('CS');
               if (card.id === 'archive') navigate('/study');
@@ -204,7 +213,7 @@ const Starter = () => {
 
       {/* [MODAL SYSTEM] */}
       <ModalFrame isOpen={activeModal !== 'NONE'} onClose={handleClose}>
-        <div className="w-full max-w-5xl mx-auto py-4">
+        <div className="w-full">
           {activeModal === 'DOCS' && (
             <div className="relative z-20">
               {currentStep === 1 && (
@@ -217,7 +226,6 @@ const Starter = () => {
               {currentStep === 2 && subMode === 'MAIN' && (
                 <Step1DocumentType 
                   title={displayDocType}
-                  onNext={() => setCurrentStep(3)}
                   onNew={() => setSubMode('NEW')}
                   onHistory={() => setSubMode('HISTORY')}
                   onBack={() => setCurrentStep(1)}
