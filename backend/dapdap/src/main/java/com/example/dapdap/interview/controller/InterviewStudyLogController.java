@@ -20,11 +20,10 @@ public class InterviewStudyLogController {
     @GetMapping("/me/daily-category-averages")
     public DailyCategoryAverageSummaryResponse getDailyCategoryAverages(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam String from,
-            @RequestParam String to
+            @RequestParam String date
     ) {
         long userId = userDetails.getUser().getId();
-        return studyLogService.getDailyCategoryAverages(userId, LocalDate.parse(from), LocalDate.parse(to));
+        return studyLogService.getDailyCategoryAverages(userId, LocalDate.parse(date));
     }
 
 }
