@@ -74,10 +74,10 @@ public class InterviewVideoAnalysisService {
     @Transactional(readOnly = true)
     public VideoAnalysisResultResponse getVideoAnalysis(Long userId, Long interviewId, Long turnId) {
         interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("면접??찾을 ???�습?�다. interviewId=" + interviewId));
+            .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
         turnRepository.findByIdAndInterview_Id(turnId, interviewId)
-                .orElseThrow(() -> new IllegalArgumentException("?�을 찾을 ???�습?�다. turnId=" + turnId));
+            .orElseThrow(() -> new IllegalArgumentException("턴을 찾을 수 없습니다. turnId=" + turnId));
 
         AnalysisJob job = jobRepository.findTopByInterview_IdAndTurnIdOrderByIdDesc(interviewId, turnId)
                 .orElseThrow(() -> new IllegalArgumentException("video analysis job not found."));
