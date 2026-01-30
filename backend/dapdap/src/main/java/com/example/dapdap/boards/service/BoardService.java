@@ -68,7 +68,7 @@ public class BoardService {
 
     @Transactional
     public BoardPostDetailResponse createPost(User user, CreateBoardPostRequest req, MultipartFile imageFile) {
-        String imageUrl = req.getImageUrl();
+        String imageUrl = null;
         if (imageFile != null && !imageFile.isEmpty()) {
             validateImage(imageFile);
             String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());
@@ -111,7 +111,7 @@ public class BoardService {
             throw new IllegalArgumentException("no permission to update. postId=" + postId);
         }
 
-        String imageUrl = req.getImageUrl();
+        String imageUrl = null;
         if (imageFile != null && !imageFile.isEmpty()) {
             validateImage(imageFile);
             String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());

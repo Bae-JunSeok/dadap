@@ -959,16 +959,19 @@ Response
 - Method: `POST`
 - URL: `/boards`
 - Auth: Required
-- Description: 게시글 작성 (이미지 URL 1개 포함 가능)
+- Description: 게시글 작성 (이미지 파일 업로드 가능)
 
-Request Body (JSON)
-```json
-{
-  "title": "안녕하세요",
-  "content": "게시글 내용입니다.",
-  "imageUrl": "https://cdn.dapdap.com/boards/user-1/xxx.png"
-}
-```
+Notes
+- 이 API는 `multipart/form-data`로 요청해야 합니다.
+- 이미지 파일이 없으면 `imageUrl`은 `null`로 저장됩니다.
+- `imageUrl`은 요청에서 사용하지 않습니다. 이미지가 필요하면 `imageFile` 파트를 전송하세요.
+
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| req | JSON | O | `{ "title": "...", "content": "..." }` |
+| imageFile | File | X | PNG/JPEG 이미지 |
 
 Response
 ```json
@@ -1044,14 +1047,16 @@ Response
 - Auth: Required
 - Description: 게시글 수정 (작성자만)
 
-Request Body (JSON)
-```json
-{
-  "title": "수정된 제목",
-  "content": "수정된 내용",
-  "imageUrl": "https://cdn.dapdap.com/boards/user-1/updated.png"
-}
-```
+Notes
+- 이 API는 `multipart/form-data`로 요청해야 합니다.
+- 이미지 변경 시 `imageFile` 파트를 전송합니다. 파일이 없으면 기존 이미지가 유지됩니다.
+
+Request (multipart/form-data)
+
+| 파트명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| req | JSON | O | `{ "title": "...", "content": "..." }` |
+| imageFile | File | X | PNG/JPEG 이미지 |
 
 Response
 - 게시글 상세 조회 응답과 동일한 구조
