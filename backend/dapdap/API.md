@@ -1276,6 +1276,18 @@ Response (GlobalApiResponse 래핑 없음)
 }
 ```
 
+Fields (items)
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| title | String | X | 질문 제목(요약) |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+| categoryId | Long | O | 카테고리 ID |
+| categoryName | String | O | 카테고리 이름 |
+| views | long | X | 조회수 |
+
 ---
 
 ### 9.2 질문 상세 조회
@@ -1302,6 +1314,18 @@ Response (GlobalApiResponse 래핑 없음)
   ]
 }
 ```
+
+Fields
+
+| 필드명 | 타입 | nullable | 설명 |
+| --- | --- | --- | --- |
+| questionId | Long | X | 질문 ID |
+| difficulty | int | X | 난이도 |
+| parentId | Long | O | 부모 질문 ID |
+| content | String | X | 질문 본문 |
+| modelAnswer | String | O | 모범 답안 |
+| views | long | X | 조회수 |
+| followUpQuestions | List | X | 꼬리 질문 목록 |
 
 ---
 
