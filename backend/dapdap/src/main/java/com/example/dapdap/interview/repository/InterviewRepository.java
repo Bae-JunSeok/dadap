@@ -26,6 +26,16 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
             @Param("userId") long userId,
             @Param("limitDays") int limitDays
     );
+    @Query(value = """
+    SELECT DISTINCT DATE(i.finished_at) AS d
+    FROM interviews i
+    WHERE i.user_id = :userId
+      AND i.status = 'FINISHED'
+      AND i.finished_at IS NOT NULL
+      AND i.deleted_at IS NULL
+    ORDER BY d DESC
+    """, nativeQuery = true)
+    List<java.sql.Date> findAllFinishedDatesDesc(@Param("userId") long userId);
 
     List<Interview> findByUser_IdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 }
