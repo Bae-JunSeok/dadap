@@ -18,16 +18,33 @@ interface LogData {
     status: 'PASS' | 'FAIL' | 'PENDING'; 
 }
 
-const ContributionGraph: React.FC<{ data: { date: string; count: number; level: number }[]; streak?: StreakResponse }> = ({ data, streak }) => {
-    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ContributionGraph: React.FC<{ data: { date: string; count: number; level: number }[]; streak?: StreakResponse; year?: number }> = ({ data, streak, year }) => {
+    const MONTH_NAMES = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
 
     const { days, weeksCount, monthLabels, dataMap, streakSet } = useMemo(() => {
-        const today = new Date();
-        const endDate = new Date(today);
-        const startDate = new Date(today);
-        startDate.setFullYear(startDate.getFullYear() - 1);
-        // align to previous Sunday
-        startDate.setDate(startDate.getDate() - startDate.getDay());
+        let startDate: Date;
+        let endDate: Date;
+        if (typeof year === 'number') {
+            // show full calendar year but align to week boundaries (Sun..Sat)
+            const rawStart = new Date(year, 0, 1);
+            const rawEnd = new Date(year, 11, 31);
+            // align start to previous Sunday
+            startDate = new Date(rawStart);
+            startDate.setDate(rawStart.getDate() - rawStart.getDay());
+            // align end to following Saturday
+            endDate = new Date(rawEnd);
+            endDate.setDate(rawEnd.getDate() + (6 - rawEnd.getDay()));
+        } else {
+            const today = new Date();
+            const rawEnd = new Date(today);
+            const rawStart = new Date(today);
+            rawStart.setFullYear(rawStart.getFullYear() - 1);
+            // align to previous Sunday and following Saturday
+            startDate = new Date(rawStart);
+            startDate.setDate(rawStart.getDate() - rawStart.getDay());
+            endDate = new Date(rawEnd);
+            endDate.setDate(rawEnd.getDate() + (6 - rawEnd.getDay()));
+        }
 
         const dataMap = new Map<string, { count: number; level: number }>();
         (data || []).forEach(d => dataMap.set(d.date, { count: d.count, level: d.level }));
@@ -39,16 +56,44 @@ const ContributionGraph: React.FC<{ data: { date: string; count: number; level: 
 
         const weeksCount = Math.ceil(days.length / 7);
 
+        // calculate month ranges in a year-aware way
         const monthLabels: { label: string; colStart: number }[] = [];
-        let lastMonth = -1;
-        days.forEach((day, i) => {
-            const month = new Date(day.date).getMonth();
-            const weekIndex = Math.floor(i / 7);
-            if (month !== lastMonth) {
-                monthLabels.push({ label: MONTH_NAMES[month], colStart: weekIndex + 1 });
-                lastMonth = month;
+        if (typeof year === 'number') {
+            // ensure months are displayed in order Jan..Dec for the selected year
+            for (let m = 0; m < 12; m++) {
+                let firstIdx = -1;
+                let lastIdx = -1;
+                for (let i = 0; i < days.length; i++) {
+                    const d = days[i].jsDate;
+                    if (d.getFullYear() === year && d.getMonth() === m) {
+                        if (firstIdx === -1) firstIdx = Math.floor(i / 7);
+                        lastIdx = Math.floor(i / 7);
+                    }
+                }
+                if (firstIdx !== -1) {
+                    const mid = Math.floor((firstIdx + lastIdx) / 2);
+                    monthLabels.push({ label: MONTH_NAMES[m], colStart: mid + 1 });
+                }
             }
-        });
+        } else {
+            // fallback: span may include parts of two years; compute by month key (year-month)
+            const monthRangeMap = new Map<string, { firstWeek: number; lastWeek: number; month: number; year: number }>();
+            days.forEach((day, i) => {
+                const dateObj = new Date(day.date);
+                const m = dateObj.getMonth();
+                const y = dateObj.getFullYear();
+                const key = `${y}-${m}`;
+                const weekIndex = Math.floor(i / 7);
+                const entry = monthRangeMap.get(key);
+                if (!entry) monthRangeMap.set(key, { firstWeek: weekIndex, lastWeek: weekIndex, month: m, year: y });
+                else entry.lastWeek = weekIndex;
+            });
+            // sort by year then month
+            Array.from(monthRangeMap.values()).sort((a, b) => a.year - b.year || a.month - b.month).forEach(r => {
+                const mid = Math.floor((r.firstWeek + r.lastWeek) / 2);
+                monthLabels.push({ label: MONTH_NAMES[r.month], colStart: mid + 1 });
+            });
+        }
 
         const streakSet = new Set<string>((streak?.streakDates || []).map((d: string) => d));
 
@@ -66,44 +111,54 @@ const ContributionGraph: React.FC<{ data: { date: string; count: number; level: 
     // Render as a grid of weeks (columns) x weekdays (rows)
     const cellSize = 12; // px
     const gap = 6; // px
+    const leftLabelsWidth = 48; // reserve space for weekday labels (slightly narrower)
+    const monthLabelHeight = 18; // px (approx height of month label row)
+    const monthLabelGap = 6; // marginBottom used for month labels
+    const gridMinWidth = weeksCount * (cellSize + gap);
+
     return (
-        <div className="relative w-full">
-            {/* Month labels row: grid with same columns as weeks */}
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeksCount}, ${cellSize + gap}px)`, columnGap: `${gap}px`, marginBottom: 6 }}>
-                {monthLabels.map(({ label, colStart }) => (
-                    <div key={`${label}-${colStart}`} style={{ gridColumnStart: colStart, justifySelf: 'start', fontSize: 12, color: 'rgba(148,163,184,1)' }}>{label}</div>
-                ))}
+        <div className="relative w-full" style={{ display: 'flex', alignItems: 'flex-start' }}>
+            {/* Left fixed weekday labels column */}
+            <div style={{ width: leftLabelsWidth, paddingTop: monthLabelHeight + (monthLabelGap * 1) }}>
+                <div style={{ height: (7 * cellSize) + (6 * gap), display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Sun</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Mon</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Tue</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Wed</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Thu</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Fri</span>
+                    <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Sat</span>
+                </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeksCount}, ${cellSize + gap}px)`, gridTemplateRows: `repeat(7, ${cellSize}px)`, gap: `${gap}px` }}>
-                {days.map((day, i) => {
-                    const weekIndex = Math.floor(i / 7) + 1; // 1-based for CSS grid
-                    const weekday = new Date(day.date).getDay() + 1; // 1-based row
-                    const info = dataMap.get(day.date) ?? { count: 0, level: 0 };
-                    const isStreak = streakSet.has(day.date);
-                    const level = isStreak ? 4 : (info.level || (info.count > 0 ? 1 : 0));
-                    const bg = getColorClass(level);
-                    return (
-                        <div
-                            key={day.date}
-                            title={`${day.date} — count ${info.count} level ${level}`}
-                            style={{ gridColumn: weekIndex, gridRow: weekday }}
-                        >
-                            <div style={{ width: cellSize, height: cellSize, borderRadius: 3 }} className={bg}></div>
-                        </div>
-                    );
-                })}
-            </div>
+            {/* Scrollable weeks grid */}
+            <div className="contrib-scrollbar overflow-x-auto overflow-y-hidden" style={{ paddingBottom: 6, flex: 1 }}>
+                {/* Month labels row: grid with same columns as weeks */}
+                <div style={{ minWidth: gridMinWidth, display: 'grid', gridTemplateColumns: `repeat(${weeksCount}, ${cellSize + gap}px)`, columnGap: `${gap}px`, height: monthLabelHeight, marginBottom: monthLabelGap, alignItems: 'center' }}>
+                    {monthLabels.map(({ label, colStart }) => (
+                        <div key={`${label}-${colStart}`} style={{ gridColumnStart: colStart, justifySelf: 'start', fontSize: 12, color: 'rgba(148,163,184,1)', lineHeight: `${monthLabelHeight}px`, transform: 'translateY(-6px)', whiteSpace: 'nowrap' }}>{label}</div>
+                    ))}
+                </div>
 
-            {/* Left weekday labels (show Mon, Wed, Fri to match common layouts) */}
-            <div style={{ position: 'absolute', left: -40, top: 28, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: 7 * (cellSize + gap) }}>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Sun</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Mon</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Tue</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Wed</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Thu</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Fri</span>
-                <span style={{ fontSize: 12, color: 'rgba(148,163,184,1)' }}>Sat</span>
+                <div style={{ minWidth: gridMinWidth, display: 'grid', gridTemplateColumns: `repeat(${weeksCount}, ${cellSize + gap}px)`, gridTemplateRows: `repeat(7, ${cellSize}px)`, gap: `${gap}px` }}>
+                    {days.map((day, i) => {
+                        const weekIndex = Math.floor(i / 7) + 1; // 1-based for CSS grid
+                        const weekday = new Date(day.date).getDay() + 1; // 1-based row
+                        const info = dataMap.get(day.date) ?? { count: 0, level: 0 };
+                        const isStreak = streakSet.has(day.date);
+                        const level = isStreak ? 4 : (info.level || (info.count > 0 ? 1 : 0));
+                        const bg = getColorClass(level);
+                        return (
+                            <div
+                                key={day.date}
+                                title={`${day.date} — count ${info.count} level ${level}`}
+                                style={{ gridColumn: weekIndex, gridRow: weekday, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >
+                                <div style={{ width: cellSize, height: cellSize, borderRadius: 3 }} className={bg}></div>
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
         </div>
     );
@@ -125,6 +180,9 @@ const StudyLog: React.FC = () => {
 
     // 전체 인터뷰를 가져와 로그 초기값으로 병합하여 통계(총 학습일 등)에 반영
     const [interviews, setInterviews] = useState<any[]>([]);
+
+    // year selector for contribution graph
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
     useEffect(() => {
         interviewService.getInterviews()
             .then((res) => {
@@ -141,6 +199,67 @@ const StudyLog: React.FC = () => {
             })
             .catch(err => console.error('getInterviews error', err));
     }, []);
+
+    // compute available years from logs + streak dates (fallback to current and previous year)
+    const availableYears = useMemo(() => {
+        const years = new Set<number>();
+        const nowYear = new Date().getFullYear();
+        years.add(nowYear);
+        years.add(nowYear - 1);
+        logs.forEach(l => { const y = new Date(l.date).getFullYear(); if (!isNaN(y)) years.add(y); });
+        (streak?.streakDates || []).forEach((d: string) => { const y = new Date(d).getFullYear(); if (!isNaN(y)) years.add(y); });
+        return Array.from(years).sort((a, b) => b - a);
+    }, [logs, streak]);
+
+    // compute contributions for a given calendar year (Jan 1 - Dec 31)
+    const getContributionsForYear = (year: number) => {
+        const idMap = new Map<string, Set<string>>();
+        logs.forEach(log => {
+            const set = idMap.get(log.date) ?? new Set<string>();
+            set.add(log.id);
+            idMap.set(log.date, set);
+        });
+        const streakSet = new Set<string>((streak?.streakDates || []).map((d: string) => d));
+        const contributions: { date: string, count: number, level: number }[] = [];
+        const start = new Date(year, 0, 1);
+        const end = new Date(year, 11, 31);
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+            const dateStr = getFormattedDate(d);
+            const count = idMap.get(dateStr)?.size || 0;
+            let level = 0;
+            if (streakSet.has(dateStr)) level = 4;
+            else if (count > 0) {
+                if (count > 3) level = 4;
+                else if (count > 2) level = 3;
+                else if (count > 1) level = 2;
+                else level = 1;
+            }
+            contributions.push({ date: dateStr, count, level });
+        }
+        return contributions;
+    };
+
+    const yearContributions = useMemo(() => getContributionsForYear(selectedYear), [logs, streak, selectedYear]);
+
+    const filteredStreak: StreakResponse = useMemo(() => ({ currentStreak: streak.currentStreak, streakDates: (streak.streakDates || []).filter(d => new Date(d).getFullYear() === selectedYear) }), [streak, selectedYear]);
+
+    // compute, for the selected year, the number of each weekday in each month
+    const monthWeekdayCounts = useMemo(() => {
+        const counts: number[][] = [];
+        for (let m = 0; m < 12; m++) {
+            counts[m] = [0,0,0,0,0,0,0];
+            const start = new Date(selectedYear, m, 1);
+            const end = new Date(selectedYear, m + 1, 0); // last day of month
+            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                counts[m][d.getDay()] += 1;
+            }
+        }
+        return counts; // counts[month][weekday] where weekday: 0=Sun..6=Sat
+    }, [selectedYear]);
+
+    useEffect(() => {
+        console.log('monthWeekdayCounts for', selectedYear, monthWeekdayCounts);
+    }, [selectedYear, monthWeekdayCounts]);
 
     // 콘솔 로그: 스트릭 데이터
     useEffect(() => {
@@ -370,7 +489,17 @@ const StudyLog: React.FC = () => {
                                     </div>
                 </div>
                 <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 shrink-0">
-                    <ContributionGraph data={dailyContributions} />
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="text-sm text-white/60">연도 선택</div>
+                        <div className="flex items-center gap-2">
+                            <button className="px-2 py-1 rounded bg-transparent border border-white/10 text-white/60" onClick={() => { const idx = availableYears.indexOf(selectedYear); if (idx < availableYears.length - 1) setSelectedYear(availableYears[idx + 1]); }}>◀</button>
+                            <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="bg-transparent text-white/80 px-2 py-1 rounded border border-white/10">
+                                {availableYears.map(y => <option key={y} value={y}>{y}년</option>)}
+                            </select>
+                            <button className="px-2 py-1 rounded bg-transparent border border-white/10 text-white/60" onClick={() => { const idx = availableYears.indexOf(selectedYear); if (idx > 0) setSelectedYear(availableYears[idx - 1]); }}>▶</button>
+                        </div>
+                    </div>
+                    <ContributionGraph data={yearContributions} streak={filteredStreak} year={selectedYear} />
                 </div>
                 {/* '역량 분석' 섹션 제거 */}
             </div>
@@ -426,3 +555,4 @@ const StudyLog: React.FC = () => {
     );
 };
 export default StudyLog;
+                                            
