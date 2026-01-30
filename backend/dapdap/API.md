@@ -1265,7 +1265,8 @@ Response (GlobalApiResponse 래핑 없음)
       "difficulty": 2,
       "parentId": null,
       "categoryId": 1,
-      "categoryName": "Backend"
+      "categoryName": "Backend",
+      "views": 12
     }
   ],
   "page": 0,
