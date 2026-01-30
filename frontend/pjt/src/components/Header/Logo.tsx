@@ -65,7 +65,7 @@ const Logo = ({ className }: LogoProps) => {
           {/* D */}
           <motion.path
             d="M40,25 V95 H65 C95,95 95,25 65,25 H40 Z"
-            stroke="white"
+            stroke="#3b82f6"
             variants={ultraSlowDraw}
             initial="hidden"
             animate="visible"
@@ -74,7 +74,7 @@ const Logo = ({ className }: LogoProps) => {
           {/* A (Blue) */}
           <motion.path
             d="M125,95 L155,25 L185,95 M135,70 Q155,50 175,70"
-            stroke="#3B82F6"
+            stroke="#2563eb"
             variants={ultraSlowDraw}
             initial="hidden"
             animate="visible"
@@ -83,7 +83,7 @@ const Logo = ({ className }: LogoProps) => {
           {/* D */}
           <motion.path
             d="M230,25 V95 H255 C285,95 285,25 255,25 H230 Z"
-            stroke="white"
+            stroke="#2563eb"
             variants={ultraSlowDraw}
             initial="hidden"
             animate="visible"
@@ -92,7 +92,7 @@ const Logo = ({ className }: LogoProps) => {
           {/* A (Blue) */}
           <motion.path
             d="M315,95 L345,25 L375,95 M325,70 Q345,50 365,70"
-            stroke="#3B82F6"
+            stroke="#1d4ed8"
             variants={ultraSlowDraw}
             initial="hidden"
             animate="visible"
@@ -101,7 +101,7 @@ const Logo = ({ className }: LogoProps) => {
           {/* P */}
           <motion.path
             d="M420,95 V25 H455 C485,25 485,75 455,75 H420"
-            stroke="white"
+            stroke="#4f46e5"
             variants={ultraSlowDraw}
             initial="hidden"
             animate="visible"
