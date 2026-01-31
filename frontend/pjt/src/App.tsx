@@ -10,6 +10,7 @@ import ProtectedRoute from './components/Common/ProtectedRoute';
 import Main from './pages/Main';
 import { AuthPage } from './pages/AuthPage'; // 통합 인증 페이지
 import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
+import Chatbot from './components/Common/Chatbot';
 import MyPage from './pages/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
@@ -42,6 +43,7 @@ import MyStories from './pages/MyPage/MyStories';
 import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
+
   return (
     <>
       <ScrollToTop />
@@ -109,6 +111,8 @@ const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+
+      <Chatbot isVisible={true} setIsVisible={() => {}} />
     </>
   );
 };
