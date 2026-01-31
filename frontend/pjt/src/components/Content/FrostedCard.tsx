@@ -103,7 +103,7 @@ const Premium3DArchive: React.FC = () => {
   }, [dataPool]);
 
   // Card layout constants
-  const CARD_WIDTH = 280;
+  const CARD_WIDTH = 340;
   const CARD_MARGIN = -64; // -ml-16 = -64px
   const EFFECTIVE_WIDTH = CARD_WIDTH + CARD_MARGIN;
   // Use displayItems length for TOTAL_WIDTH calculation
@@ -215,7 +215,7 @@ const Premium3DArchive: React.FC = () => {
                 onClick={() => {
                    if (Math.abs(velocity) < 1) setSelected(item); 
                 }}
-                className="group relative w-[280px] h-[200px] shrink-0 -ml-16 transition-transform duration-700
+                className="group relative w-[340px] h-[240px] shrink-0 -ml-16 transition-transform duration-700
                            [transform-style:preserve-3d]
                            [transform:rotateY(-32deg)_rotateX(8deg)_rotateZ(6deg)]
                            hover:[transform:rotateY(-5deg)_rotateX(0deg)_rotateZ(0deg)_translateZ(200px)_scale(1.1)]
@@ -230,7 +230,7 @@ const Premium3DArchive: React.FC = () => {
                 </div>
 
                 {/* 2. 내부 종이 (제목 전체 표시 및 자동 높이) */}
-                <div className="absolute inset-x-4 bottom-4 min-h-[160px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
+                <div className="absolute inset-x-4 bottom-4 min-h-[190px] bg-white/[0.08] backdrop-blur-md rounded-lg shadow-2xl
                                 flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                                 [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2] border-b border-white/20">
                   <span className="text-white/60 text-[10px] font-bold uppercase mb-2 tracking-[0.2em] border-b border-white/10 pb-1">Document</span>
@@ -240,7 +240,7 @@ const Premium3DArchive: React.FC = () => {
                 </div>
 
                 {/* 3. 폴더 앞면 (원래 디자인 유지) */}
-                <div className="absolute inset-x-0 bottom-0 h-[130px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
+                <div className="absolute inset-x-0 bottom-0 h-[160px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
                                 flex flex-col justify-end items-end p-6 border-t border-white/20 shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
                      style={{ background: `linear-gradient(to top right, ${currentCategory.mainHex}, ${currentCategory.lightHex}44)`, backdropFilter: 'blur(4px)' }}>
                   <div className="text-right w-full overflow-hidden">
