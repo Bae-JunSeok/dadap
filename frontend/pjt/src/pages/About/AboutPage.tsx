@@ -40,7 +40,7 @@ const AboutPage: React.FC = () => {
   return (
     <div className="relative w-full h-screen overflow-y-auto bg-black font-sans selection:bg-blue-500 selection:text-black [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
       
-      {/* 1. HERO: Black & White */}
+      {/* 1. HERO: Black & White (Reverted) */}
       <StickySection index={10} className="bg-black text-white">
         <div className="max-w-7xl mx-auto px-6 w-full">
           <motion.div 
@@ -75,50 +75,61 @@ const AboutPage: React.FC = () => {
         </div>
       </StickySection>
 
-      {/* 2. FEATURES: Bento Grid */}
-      <StickySection index={20} className="bg-black text-white">
+      {/* 2. FEATURES: Tech Spec Grid */}
+      <StickySection index={20} className="bg-zinc-950 text-white">
         <div className="max-w-7xl mx-auto px-6 w-full h-full flex flex-col justify-center">
-          <div className="mb-16 text-center">
-            <h2 className="text-4xl md:text-5xl font-semibold tracking-tight mb-4">모든 것을 하나로.</h2>
-            <p className="text-zinc-400 text-lg">면접 준비에 필요한 모든 도구가 준비되어 있습니다.</p>
+          <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-white/10 pb-8">
+            <div>
+              <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-2">Core System</h2>
+              <p className="text-zinc-400">Advanced modules for interview mastery.</p>
+            </div>
+            <div className="hidden md:block text-right">
+               <div className="text-xs font-mono text-blue-500 mb-1">STATUS: ONLINE</div>
+               <div className="text-xs font-mono text-zinc-600">V.2.0.4</div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
               { 
                 icon: Brain, 
-                title: "AI 면접 코칭", 
-                desc: "LLM 기반 맞춤형 질문과 꼬리물기로 실전 감각을 극대화합니다."
+                title: "AI Neural Coach", 
+                desc: "LLM 기반 실시간 면접 시뮬레이션",
+                sub: "Context-Aware Questioning"
               },
               { 
                 icon: Target, 
-                title: "정밀 피드백", 
-                desc: "논리적 구조, 시선, 목소리 톤까지. 비언어적 요소까지 정밀 분석."
+                title: "Precision Analysis", 
+                desc: "비언어적 행동 패턴 정밀 분석",
+                sub: "Multi-Modal Feedback"
               },
               { 
                 icon: Shield, 
-                title: "CS 아카이브", 
-                desc: "핵심 CS 지식을 체계적으로 정리하고 오답노트로 약점을 보완하세요."
+                title: "Knowledge Archive", 
+                desc: "CS 지식 체계화 및 오답 관리",
+                sub: "Smart Indexing"
               },
               { 
                 icon: Sparkles, 
-                title: "게이미피케이션", 
-                desc: "스트릭과 랭킹 시스템으로 꾸준한 학습 동기를 부여합니다."
+                title: "Gamification", 
+                desc: "지속적인 성장을 위한 동기 부여",
+                sub: "Achievement System"
               }
             ].map((feature, i) => (
-              <div key={i} className="group p-8 rounded-3xl bg-zinc-900/50 border border-white/5 hover:bg-zinc-900 hover:border-white/10 transition-all duration-300">
-                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center mb-6 group-hover:bg-blue-500/20 transition-colors">
-                  <feature.icon size={24} className="text-blue-500" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2 text-zinc-100">{feature.title}</h3>
-                <p className="text-zinc-400 leading-relaxed">{feature.desc}</p>
+              <div key={i} className="group bg-white/5 backdrop-blur-md border border-white/10 p-10 rounded-[2rem] hover:bg-white/10 transition-all duration-300 relative overflow-hidden">
+                <feature.icon size={40} className="text-zinc-500 group-hover:text-blue-500 transition-colors duration-300 mb-6" />
+                <h3 className="text-2xl font-bold mb-2">{feature.title}</h3>
+                <p className="text-zinc-400 mb-4">{feature.desc}</p>
+                <span className="text-xs font-mono text-blue-500/50 group-hover:text-blue-500 transition-colors uppercase tracking-wider">
+                  [{feature.sub}]
+                </span>
               </div>
             ))}
           </div>
         </div>
       </StickySection>
 
-      {/* 3. WHY US: Modern Minimal */}
+      {/* 3. WHY US: Modern Minimal (Reverted) */}
       <StickySection index={30} className="bg-white text-zinc-900">
         <div className="max-w-7xl mx-auto px-6 w-full flex flex-col md:flex-row gap-16 md:gap-32 items-center">
           <div className="flex-1 text-left">
@@ -162,7 +173,7 @@ const AboutPage: React.FC = () => {
                     >
                       <div className="flex justify-between items-start mb-6">
                         <span className="text-6xl font-black text-blue-100">{feature.step}</span>
-                        <div className={`p-3 rounded-full text-white transition-colors ${offset === 0 ? 'bg-blue-500' : 'bg-zinc-300'}`}>
+                        <div className={`p-3 rounded-full text-white transition-colors ${offset === 0 ? 'bg-blue-600' : 'bg-zinc-300'}`}>
                           <CheckCircle2 size={24} />
                         </div>
                       </div>
