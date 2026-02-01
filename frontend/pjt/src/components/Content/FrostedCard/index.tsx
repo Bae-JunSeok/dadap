@@ -20,15 +20,8 @@ const FrostedCard: React.FC = () => {
   };
   
   return (
-    <div className="w-full flex flex-col font-sans selection:bg-white/20 relative select-none">
+    <div className="w-full flex flex-col font-sans selection:bg-accent-primary/20 relative select-none">
       
-      {/* 컴포넌트 내에서만 사용하는 스크롤바 스타일 */}
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
-      `}</style>
-
       <main 
         className="flex-1 w-full h-[50vh] min-h-[400px] flex justify-center items-center [perspective:4000px] overflow-hidden py-10 md:py-20 cursor-grab active:cursor-grabbing"
         {...carouselProps}
@@ -56,7 +49,7 @@ const FrostedCard: React.FC = () => {
         />
       )}
 
-      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-white/20 text-[10px] font-black tracking-[0.3em] uppercase animate-pulse pointer-events-none">
+      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 text-text-muted text-xs font-black tracking-[0.3em] uppercase animate-pulse pointer-events-none">
         SWIPE TO EXPLORE · TAP TO VIEW DETAILS
       </div>
     </div>
