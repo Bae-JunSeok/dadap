@@ -25,6 +25,7 @@ import StudyDetail from './pages/Study/StudyDetail';
 // 커뮤니티 페이지 임포트
 import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
 import CreatePostPage from './pages/Community/CreatePostPage';
+import EditPostPage from './pages/Community/EditPostPage';
 
 // 면접 도메인 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
@@ -58,6 +59,7 @@ const App: React.FC = () => {
           <Route path="/community">
             <Route index element={<CommunityList />} />
             <Route path="create" element={<CreatePostPage />} />
+            <Route path="edit/:id" element={<EditPostPage />} />
             <Route path=":id" element={<CommunityDetail />} />
           </Route>
 

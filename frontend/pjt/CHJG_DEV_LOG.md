@@ -1,17 +1,3 @@
-# 날짜: 2026-01-29
-
-### 1. 카테고리/정렬/매핑/백엔드 동기화 개선
-- **대상 파일**: `src/pages/Study/StudyList.tsx`, `src/components/Content/FrostedCard.tsx`, `src/pages/Study/CategoryBar.tsx`, `src/pages/Study/StudyDetail.tsx`
-- **변경 사항**:
-    - **카테고리 매핑 및 정렬**: 백엔드에서 내려주는 categoryId와 카테고리명이 완전히 일치하도록 매핑 로직을 전면 수정함. (OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6)
-    - **API 요청 및 카드 매핑**: FrostedCard, StudyList 등에서 API 요청 시 categoryId를 위 순서에 맞게 요청하고, 받아온 데이터도 해당 순서대로 정렬 및 매핑되도록 개선.
-    - **카테고리별 데이터 일치**: questionId, categoryId, 카테고리명이 모두 정확히 매칭되어, 리스트/카드/상세 등 모든 뷰에서 일관성 있게 출력됨.
-    - **ALL 탭/추론**: ALL 탭에서 categoryId가 없는 경우에만 inferCategory로 추론, 그 외에는 반드시 categoryIdToName을 사용해 카테고리명을 지정.
-    - **정렬 우선순위**: StudyList 등에서 카테고리 우선순위(OS→NETWORK→DSA→DB→FE→BE)로 정렬, 같은 카테고리 내에서는 questionId 오름차순 정렬.
-    - **상세/카드/리스트 동기화**: StudyDetail, FrostedCard 등 모든 컴포넌트에서 카테고리 표기, 아이콘, URL 이동 등도 백엔드 기준에 맞춰 동기화.
-    - **테스트/버그 수정**: 카테고리 꼬임, 잘못된 매핑, 순서 오류 등 기존 문제점 전부 해결.
-
----
 # CHJG 개발 로그
 
 ## 날짜: 2026-01-28
@@ -58,3 +44,67 @@
     - 백엔드 지원 없이 조회수 증가를 구현하기 위해 로컬 스토리지(LocalStorage) 기반 시스템을 구현했습니다.
     - `viewUtils.ts`: 게시글 ID를 기반으로 결정적인(Deterministic) 랜덤 초기 조회수를 생성하고 증가 로직을 처리합니다.
     - 상세 페이지 진입 시 실시간으로 조회수를 업데이트하고, 이를 리스트 뷰에도 반영합니다.
+
+## 날짜: 2026-01-29
+
+### 1. 카테고리/정렬/매핑/백엔드 동기화 개선
+- **대상 파일**: `src/pages/Study/StudyList.tsx`, `src/components/Content/FrostedCard.tsx`, `src/pages/Study/CategoryBar.tsx`, `src/pages/Study/StudyDetail.tsx`
+- **변경 사항**:
+    - **카테고리 매핑 및 정렬**: 백엔드에서 내려주는 categoryId와 카테고리명이 완전히 일치하도록 매핑 로직을 전면 수정함. (OS-1, NETWORK-2, DSA-3, DB-4, FE-5, BE-6)
+    - **API 요청 및 카드 매핑**: FrostedCard, StudyList 등에서 API 요청 시 categoryId를 위 순서에 맞게 요청하고, 받아온 데이터도 해당 순서대로 정렬 및 매핑되도록 개선.
+    - **카테고리별 데이터 일치**: questionId, categoryId, 카테고리명이 모두 정확히 매칭되어, 리스트/카드/상세 등 모든 뷰에서 일관성 있게 출력됨.
+    - **ALL 탭/추론**: ALL 탭에서 categoryId가 없는 경우에만 inferCategory로 추론, 그 외에는 반드시 categoryIdToName을 사용해 카테고리명을 지정.
+    - **정렬 우선순위**: StudyList 등에서 카테고리 우선순위(OS→NETWORK→DSA→DB→FE→BE)로 정렬, 같은 카테고리 내에서는 questionId 오름차순 정렬.
+    - **상세/카드/리스트 동기화**: StudyDetail, FrostedCard 등 모든 컴포넌트에서 카테고리 표기, 아이콘, URL 이동 등도 백엔드 기준에 맞춰 동기화.
+    - **테스트/버그 수정**: 카테고리 꼬임, 잘못된 매핑, 순서 오류 등 기존 문제점 전부 해결.
+
+## 날짜: 2026-01-30
+
+### 1. Studylog — 기여도(히트맵) 및 연도별 보기 개선
+- **대상 파일**: `src/components/Content/Studylog.tsx`, `src/index.css`, `src/api/interviewService.ts`, `src/api/axiosInstance.ts`
+- **변경 사항 (요약)**:
+    - ReferenceError 및 잘못된 스코프 오류 수정: 컴포넌트 최하단에 남아 있던 중복/스트레이 JSX를 제거하여 `dailyContributions` 미정의 오류 해결.
+    - 기여도 그래프 재구성:
+        - 주 단위 열(week-columns) × 요일 행(7행) 레이아웃으로 구현하고, 주(week) 열을 고정 너비로 유지하여 칸이 압축되지 않도록 `minWidth` 적용.
+        - 왼쪽에 요일(Sun..Sat) 라벨을 고정된 컬럼으로 배치해 스크롤 시에도 위치 유지.
+        - 가로 스크롤 컨테이너(`contrib-scrollbar`) 적용으로 전체 UI 테마에 맞는 다크 모드 스크롤바 스타일 추가 (`src/index.css`에 스타일 추가).
+    - 월 라벨/정렬 개선:
+        - 월 라벨을 한국어(`1월`..`12월`)로 변경하고, 각 월의 주 범위를 계산하여 해당 월의 중앙(중간 주) 위치에 라벨을 배치 — 12월/1월 겹침 문제 해결.
+        - 연도 선택 모드(드롭다운) 추가: 상단에서 연도를 선택하면 해당 연도(1월~12월)만 표시하도록 `ContributionGraph`가 연도별 범위를 렌더링.
+    - 날짜 정렬/정확성 개선:
+        - 연도별 보기 및 기본 1년 보기 모두 시작일을 이전 일요일로, 종료일을 다음 토요일로 정렬하여 주(week) 경계와 요일 행이 일치하도록 보정 — 예: 1/29, 1/30 같은 날짜가 정확한 요일에 표시되도록 수정.
+    - 연도/월별 통계 계산 추가:
+        - 선택된 연도에 대해 각 달의 요일별 일수 배열(`monthWeekdayCounts`)을 정확히 계산하도록 추가 (윤년 포함). 개발 중 콘솔 로그로 값 확인 가능.
+    - 데이터 매핑/디듀프:
+        - 백엔드의 `getDailyCategoryAverages` 응답을 안전하게 파싱하고, 유효한 세션만 `logs`로 사용하도록 변경(인터뷰 결과와의 불필요한 병합 제거).
+    - API/디버깅 보완:
+        - `axiosInstance`에 개발용 요청/응답 디버그 로깅을 추가해 네트워크 응답 형태를 확인하기 쉽게 함.
+        - `interviewService`의 일부 엔드포인트에서 방어적 응답 언래핑(`(response as any).data ?? response`) 적용.
+
+### 2. 기타 소소한 UI/버그 픽스
+- 그래프의 월 라벨 위치·간격·줄높이 조정으로 가독성 향상.
+- 불필요한 '역량 분석' 블록 제거 및 레이아웃 정리.
+
+### 검증 및 다음 계획
+- 검증: 로컬에서 페이지를 새로고침하며 월 라벨/요일 정렬, 연도 선택 동작, 스크롤바 스타일을 확인했습니다. (추가 미세조정 요청 수신 대기)
+- 다음 계획: 월별 요일 수를 UI에 노출하거나 CSV로 내보내는 기능 추가, 드래그-팬(직접 드래그로 좌우 스크롤) 복원 또는 터치/휠 경험 개선.
+
+### 3. 커뮤니티(Boards) — 게시판 기능 정비 (2026-01-30)
+
+- **대상 파일**: `src/pages/Community/CreatePostPage.tsx`, `src/pages/Community/EditPostPage.tsx`, `src/pages/Community/CommunityPage.tsx`, `src/pages/Community/CommunityPage.tsx`, `src/api/myBoardsService.ts`, `src/api/axiosInstance.ts`
+
+- **변경 사항 요약**:
+    - **게시글 작성/수정 UI 개선**: `CreatePostPage`를 페이지형 작성 화면(드롭존 + 미리보기)으로 재작성하고, `EditPostPage`를 새로 추가해 기존 게시글을 불러와 수정 가능하도록 구현함. 이미지 선택/교체/제거 처리를 포함.
+    - **FormData 전송 안정화**: `myBoardsService.createBoard` / `updateBoard`에서 `req`를 JSON Blob으로 추가하고 `imageFile`을 multipart로 전송하도록 유지하되, `Content-Type` 헤더를 브라우저가 자동으로 설정하게 변경하여 boundary 누락 문제 해결(서버가 파일을 인식 못하는 문제 완화).
+    - **axios 인스턴스 개선**: `axiosInstance`의 요청 인터셉터에서 `FormData` 전송 시 강제 `Content-Type`을 제거하도록 처리하고, 개발환경에서 `VITE_API_BASE_URL` 미설정 시 경고 로그를 추가하여 잘못된 요청(예: Vite 정적 서버로 DELETE 전송) 가능성을 줄임.
+    - **이미지 로드 실패 대비 UX**: 게시글 내 이미지와 프로필 이미지에 `onError` 핸들러를 추가해 CDN/DNS 문제로 이미지 로드 실패 시 placeholder로 대체하도록 처리.
+    - **삭제(DELETE) 흐름 디버깅**: 삭제 시 발생하던 500 에러(개발 환경에서 잘못된 baseURL로 전송되어 발생)를 자세히 로깅하도록 코드 보완(에러 응답의 status/data를 콘솔에 출력). 또한 클라이언트에서 삭제를 막고 있던 제한 로직(좋아요/댓글 유무 체크)을 제거하여 서버가 최종 권한/정책을 판단하게 변경함.
+    - **라우팅 및 페이지 연결**: `/community/edit/:id` 라우트를 등록하고 `EditPostPage`를 연결함으로써 수정 버튼이 정상적으로 편집 페이지로 이동하도록 수정.
+    - **디버깅 로그 추가**: `boardsService` 호출 결과와 FormData 항목들을 DEV 환경에서 콘솔에 찍어 네트워크 페이로드를 빠르게 검증할 수 있게 함.
+    - **더미 데이터 제거/점검**: `src/pages/Community` 관련 코드에서 하드코딩된 더미 게시글은 제거되어 API 기반으로 읽도록 정리됨(목 데이터는 별도 영역에 없음).
+
+-- **검증/권장 작업**:
+    - `.env`에 `VITE_API_BASE_URL`을 정확히 설정하고(dev: `http://localhost:8080` 등), dev 서버 재시작 후 DELETE/POST 동작을 재검증할 것.
+    - CDN/DNS 문제(`cdn.dapdap.com`)는 네트워크/인프라팀에 확인 요청 (DNS 레코드 또는 CDN 배포 상태 점검).
+
+
