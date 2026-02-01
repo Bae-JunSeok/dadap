@@ -4,6 +4,7 @@ import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.users.dto.request.PasswordChangeRequest;
 import com.example.dapdap.users.dto.request.UpdateMeRequest;
+import com.example.dapdap.users.dto.request.DeleteMeRequest;
 import com.example.dapdap.users.dto.response.NicknameAvailabilityResponse;
 import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
@@ -80,6 +81,15 @@ public class UserMeController {
             @Valid @RequestBody PasswordChangeRequest request
     ) {
         return GlobalApiResponse.ok(userMeService.changePassword(userDetails, request));
+    }
+
+    @DeleteMapping
+    public GlobalApiResponse<Void> deleteMe(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody(required = false) DeleteMeRequest request
+    ) {
+        userMeService.deleteMe(userDetails, request);
+        return GlobalApiResponse.ok("Account deleted.", null);
     }
 
     private String normalizeMyBoardType(String type) {
