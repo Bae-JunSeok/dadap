@@ -1,6 +1,7 @@
 package com.example.dapdap.users.service;
 
 import com.example.dapdap.auth.domain.CustomUserDetails;
+import com.example.dapdap.auth.service.AuthService;
 import com.example.dapdap.global.exception.CustomException;
 import com.example.dapdap.global.exception.ErrorCode;
 import com.example.dapdap.storage.service.S3KeyFactory;
@@ -8,6 +9,7 @@ import com.example.dapdap.storage.service.S3UploadService;
 import com.example.dapdap.users.domain.JobTitle;
 import com.example.dapdap.users.dto.request.PasswordChangeRequest;
 import com.example.dapdap.users.dto.request.UpdateMeRequest;
+import com.example.dapdap.users.dto.request.DeleteMeRequest;
 import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
@@ -40,6 +42,7 @@ public class UserMeService {
 
 
     private final UserRepository userRepository;
+    private final AuthService authService;
     private final BCryptPasswordEncoder encoder;
     private final S3UploadService uploadService;
     private final S3KeyFactory keyFactory;
@@ -128,6 +131,28 @@ public class UserMeService {
 
         user.changePassword(encoder.encode(request.getNewPassword()));
         return new PasswordChangeResponse(true);
+    }
+
+
+    @Transactional
+    public void deleteMe(CustomUserDetails userDetails, DeleteMeRequest request) {
+        User user = getUser(userDetails);
+
+        if (!isSocialUser(user)) {
+            String raw = request != null ? request.getPassword() : null;
+            if (raw == null || raw.isBlank()) {
+                throw new CustomException(ErrorCode.INVALID_PARAMETER, "Password is required.");
+            }
+            if (user.getPassword() == null || !encoder.matches(raw, user.getPassword())) {
+                throw new CustomException(ErrorCode.UNAUTHORIZED, "Password is invalid.");
+            }
+        }
+
+        user.softDelete();
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            authService.logout(user.getEmail());
+        }
     }
 
     private User getUser(CustomUserDetails userDetails) {
