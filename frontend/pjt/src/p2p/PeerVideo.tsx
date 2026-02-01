@@ -14,10 +14,10 @@ const PeerVideo: React.FC = () => {
     // localStorage에 저장된 peerId가 있으면 재사용
     const savedId = localStorage.getItem('peerId') || undefined;
     const p = new Peer(savedId, {
-      host: '192.168.100.58', // 사용자가 제공한 로컬 IP
-      port: 9000,
+      host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
+      port: 443,
       path: '/dadab-peer',
-      secure: false, // 로컬 HTTP 테스트용
+      secure: true, // 로컬 HTTP 테스트용
       config: {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
       }
