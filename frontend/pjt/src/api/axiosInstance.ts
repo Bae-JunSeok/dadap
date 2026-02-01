@@ -8,9 +8,20 @@ const axiosInstance = axios.create({
   },
 });
 
+// 개발 환경에서 VITE_API_BASE_URL이 비어있으면 경고 로그 남김
+if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
+  // eslint-disable-next-line no-console
+  console.warn('[axiosInstance] VITE_API_BASE_URL is not set. API requests will go to the dev server origin (e.g., http://localhost:5173).\nPlease set VITE_API_BASE_URL in your .env (e.g., VITE_API_BASE_URL=http://localhost:8080)');
+}
+
 // 요청 인터셉터: 로컬 스토리지의 토큰 자동 주입
 axiosInstance.interceptors.request.use(
   (config) => {
+    if (import.meta.env.DEV) {
+      try {
+        console.debug('[axios] request:', { url: config.url, method: config.method, params: config.params, data: config.data });
+      } catch (e) {}
+    }
     const token = localStorage.getItem('accessToken');
     // VITE_API_KEY 환경변수에 설정된 경우 모든 요청에 x-api-key 헤더로 추가
     const apiKey = import.meta.env.VITE_API_KEY;
@@ -26,6 +37,13 @@ axiosInstance.interceptors.request.use(
         config.headers['x-api-key'] = apiKey;
       }
     }
+
+    // If the request body is FormData, remove forced Content-Type so browser can set boundary
+    try {
+      if ((config as any).data instanceof FormData && config.headers) {
+        delete (config.headers as any)['Content-Type'];
+      }
+    } catch (e) {}
     return config;
   },
   (error) => Promise.reject(error)
@@ -34,6 +52,11 @@ axiosInstance.interceptors.request.use(
 // 응답 인터셉터: 데이터 추출 및 공통 에러 처리
 axiosInstance.interceptors.response.use(
   (response) => {
+    if (import.meta.env.DEV) {
+      try {
+        console.debug('[axios] response:', response);
+      } catch (e) {}
+    }
     // 백엔드 응답의 data 필드(실제 데이터)만 반환
     return response.data;
   },

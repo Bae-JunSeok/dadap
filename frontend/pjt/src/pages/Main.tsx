@@ -7,7 +7,7 @@ import FrostedCard from '../components/Content/FrostedCard';
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (
   <button
     onClick={onClick}
-    className="mx-4 text-sm md:text-base font-black tracking-tighter text-white/60 uppercase whitespace-nowrap hover:text-white transition-colors"
+    className="mx-6 text-lg md:text-xl font-black tracking-tighter text-white uppercase whitespace-nowrap hover:text-blue-400 transition-colors"
   >
     {text}
   </button>
@@ -69,7 +69,7 @@ const Main: React.FC = React.memo(() => {
             animate="visible"
             className="flex flex-col items-start w-full"
           >
-            <motion.span variants={itemVariants} className="text-indigo-500 font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
+            <motion.span variants={itemVariants} className="text-blue-500 font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
               AI Interview Solution
             </motion.span>
             <motion.h1 variants={itemVariants} className="text-[clamp(2.5rem,5vw+1rem,6rem)] md:text-[clamp(4rem,7vw,9rem)] font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
@@ -95,11 +95,9 @@ const Main: React.FC = React.memo(() => {
           </motion.div>
         </div>
         
-        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-1/3 h-full bg-gradient-to-l from-indigo-500/10 to-transparent blur-3xl pointer-events-none" />
-
         <div className="absolute left-0 bottom-12 md:bottom-16 w-full z-10 pointer-events-auto">
-          <div className="w-full overflow-hidden flex justify-center px-4 md:px-0">
-            <div className="w-full max-w-4xl bg-black/30 backdrop-blur-sm rounded-full px-3 py-2">
+          <div className="w-full overflow-hidden flex justify-center">
+            <div className="w-full bg-black py-4 border-y border-white/20">
               <div className="flex items-center animate-infinite-scroll gap-4">
               {(() => {
                 const items = [

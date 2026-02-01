@@ -32,6 +32,11 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      // /boards로 시작하는 요청을 백엔드로 전달 (커뮤니티 게시판)
+      '/boards': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
 })
