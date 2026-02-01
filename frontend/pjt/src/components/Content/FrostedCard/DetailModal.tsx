@@ -37,26 +37,30 @@ const DetailModal: React.FC<DetailModalProps> = ({ selectedItem, onClose }) => {
       onClick={onClose}
     >
       <div 
-        className="relative bg-bg-surface text-text-main w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden transform animate-in zoom-in-95 duration-300 border border-border-main flex flex-col md:flex-row h-full max-h-[85vh]"
+        className="relative bg-bg-surface text-text-main w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden transform animate-in zoom-in-95 duration-300 border border-border-main"
         onClick={e => e.stopPropagation()}
       >
         {/* 배경 데코레이션 */}
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-text-main/5 to-transparent rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
         
-        {/* 왼쪽: 타이틀 및 핵심 정보 */}
-        <div className="w-full md:w-2/5 p-8 md:p-12 bg-bg-card border-b md:border-b-0 md:border-r border-border-subtle flex flex-col justify-between relative overflow-hidden">
+        <div className="flex flex-col md:flex-row h-full max-h-[85vh]">
+          {/* 왼쪽: 타이틀 및 핵심 정보 */}
+          <div className="w-full md:w-2/5 p-8 md:p-12 bg-bg-card border-b md:border-b-0 md:border-r border-border-subtle flex flex-col justify-between relative overflow-hidden">
             {categoryStyle && <div className={`absolute inset-0 opacity-10 ${categoryStyle.bgClass.replace('/10', '/30')}`} />}
             
             <div className="relative z-10">
               {categoryStyle && (
-                <span className={`inline-block text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest mb-6 ${categoryStyle.bgClass} ${categoryStyle.colorClass} border ${categoryStyle.borderClass}`}>
+                <span 
+                  className={`inline-block text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest mb-6 ${categoryStyle.bgClass} border ${categoryStyle.borderClass}`}
+                  style={{ color: categoryStyle.mainHex }}
+                >
                   {categoryStyle.name}
                 </span>
               )}
-              <h2 className="font-black tracking-tight leading-tight mb-6">
+              <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight mb-6">
                 {selectedItem.title}
               </h2>
-              <div className="w-12 h-1 bg-border-main rounded-full" />
+              <div className="w-12 h-1 bg-text-main/20 rounded-full" />
             </div>
 
             <div className="relative z-10 mt-12 md:mt-0 space-y-4 text-xs font-mono text-text-muted">
@@ -86,7 +90,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ selectedItem, onClose }) => {
             <div className="mt-8 pt-8 border-t border-border-subtle flex justify-end">
               <button
                 onClick={handleNavigate}
-                className="btn-primary"
+                className="btn-accent px-8 py-4"
               >
                 학습 하러 가기
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
@@ -95,6 +99,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ selectedItem, onClose }) => {
           </div>
         </div>
       </div>
+    </div>
   );
 };
 

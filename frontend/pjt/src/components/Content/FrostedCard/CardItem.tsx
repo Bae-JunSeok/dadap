@@ -47,7 +47,7 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
     >
       {/* 1. 폴더 뒷면 */}
       <div 
-        className="absolute inset-0 rounded-2xl shadow-[40px_40px_80px_rgba(0,0,0,0.8)] border border-border-subtle overflow-hidden"
+        className="absolute inset-0 rounded-2xl shadow-[40px_40px_80px_var(--border-subtle)] border border-border-subtle overflow-hidden"
         style={folderBackStyle}
       >
         <div className="absolute -top-3 left-0 w-20 h-6 rounded-t-xl border-t border-border-main" style={folderTabStyle} />
@@ -66,7 +66,7 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
       {/* 3. 폴더 앞면 (카테고리) */}
       <div 
         className="absolute inset-x-0 bottom-0 h-[130px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
-                   flex flex-col justify-end items-end p-6 border-t border-border-main shadow-[-20px_-20px_40px_rgba(0,0,0,0.4)]"
+                   flex flex-col justify-end items-end p-6 border-t border-border-subtle shadow-[-20px_-20px_40px_var(--border-subtle)]"
         style={folderFrontStyle}
       >
         <div className="text-right w-full overflow-hidden">
