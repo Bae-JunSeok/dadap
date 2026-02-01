@@ -437,9 +437,9 @@ const { displayTurns, displayQuestions } = useMemo(() => {
 -   onSave: (title: string) => void;
 - }
 + interface SaveReportModalProps {
-+   isOpen: boolean;
-+   onClose: () => void;
-+   onSave: (title: string) => void;
+-   isOpen: boolean;
+-   onClose: () => void;
+-   onSave: (title: string) => void;
 +   isSaving: boolean;
 + }
 - const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSave }) => {
@@ -629,4 +629,74 @@ dispatch(saveAnswer({
   turnId: turnId // 추가됨
 }));
 ```
+---
+
+## 2026-02-01: `FrostedCard` 컴포넌트 모듈 로딩 에러 수정
+
+### 1. `Uncaught SyntaxError` 해결
+
+#### 변경 사항
+- `pjt/src/components/Content/FrostedCard/FrostedCard.constants.ts` 파일의 import 구문을 수정하여 모듈 로딩 런타임 에러를 해결했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: `FrostedCard` 컴포넌트 리팩토링 이후, 브라우저에서 `Uncaught SyntaxError: The requested module '/src/components/Content/FrostedCard/FrostedCard.types.ts' does not provide an export named 'CardItem'` 에러가 발생했습니다. 이로 인해 `FrostedCard` 관련 기능이 전혀 동작하지 않았습니다.
+- **원인**: `FrostedCard.constants.ts` 파일이 `FrostedCard.types.ts`로부터 `CardItem`이라는 `interface`를 import 하고 있었습니다. TypeScript에서 `interface`나 `type`은 컴파일 시점에만 사용되고 실제 JavaScript 결과물에는 포함되지 않습니다. 하지만 Vite와 같은 최신 번들러의 개발 서버(HMR)가 일반 `import` 구문을 처리할 때, 이를 타입이 아닌 실제 값(value)으로 잘못 해석하여 존재하지 않는 export를 찾으려고 시도하면서 런타임 에러가 발생한 것으로 보입니다.
+- **해결**: `import type` 구문을 사용하여 해당 import가 타입 전용임을 명시적으로 선언했습니다. 이 구문은 TypeScript 컴파일러와 번들러에게 이 import가 타입 검사용이며, 실제 JavaScript 코드에서는 무시해도 된다는 힌트를 줍니다. 이를 통해 번들러의 혼동을 없애고 런타임 에러를 해결했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/FrostedCard.constants.ts`
+
+```diff
+- import { CategoryStyle, CardItem, CategoryKey } from './FrostedCard.types';
++ import type { CategoryStyle, CardItem, CategoryKey } from './FrostedCard.types';
+```
+
+### 2. `useFrostedCardData` 추가 수정
+
+#### 변경 사항
+- `pjt/src/components/Content/FrostedCard/useFrostedCardData.ts` 파일에서 발생하는 동일한 모듈 로딩 에러를 해결했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: `FrostedCard.constants.ts` 파일 수정 이후, 동일한 `Uncaught SyntaxError`가 이번에는 `useFrostedCardData.ts` 파일에서 발생했습니다.
+- **원인**: `useFrostedCardData.ts` 커스텀 훅에서도 `CardItem` 타입을 일반 `import`로 가져오고 있어, 이전과 동일한 번들러의 혼동 문제가 발생했습니다.
+- **해결**: 해당 파일의 import 구문도 `import type`으로 수정하여, 타입 전용 import임을 명시하고 런타임 에러를 해결했습니다. 이처럼 하나의 리팩토링으로 인해 관련된 여러 파일에서 동일한 패턴의 문제가 발생할 수 있음을 확인했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/useFrostedCardData.ts`
+
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+### 3. 컴포넌트 렌더링 관련 파일 추가 수정
+
+#### 변경 사항
+- `constants`와 `hooks` 파일 수정 이후에도 동일한 `SyntaxError`가 발생하여, 실제 컴포넌트 렌더링에 직접 관여하는 파일들의 임포트 구문을 추가로 수정했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: 이전 단계에서 `constants`와 `hooks` 파일의 타입 임포트 문제를 해결했음에도 불구하고, 브라우저에서 여전히 `CardItem` 모듈을 찾지 못하는 에러가 발생했습니다.
+- **원인**: 에러의 근본 원인은 동일했습니다. `CardItem` 타입을 사용하는 다른 파일들(`CardItem.tsx`, `DetailModal.tsx`, `index.tsx`)에서도 `import type`이 아닌 일반 `import`를 사용하고 있었습니다.
+- **해결**: 문제가 발생한 모든 파일에서 `CardItem` 타입을 임포트하는 구문을 `import type`으로 수정하여, 타입 전용 임포트임을 명시하고 런타임 에러를 완전히 해결했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/CardItem.tsx`
+```diff
+- import { CardItem as CardItemType } from './FrostedCard.types';
++ import type { CardItem as CardItemType } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/DetailModal.tsx`
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/index.tsx`
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
 ```

@@ -1,7 +1,7 @@
 import React from 'react';
 // Main 페이지 전용 섹션들: 정리된 디렉토리 경로 반영
 import Starter from '../components/Main/Starter';
-import FrostedCard from '../components/Main/FrostedCard';
+import FrostedCard from '../Content/FrostedCard';
 import Studylog from '../components/Main/Studylog';
 import ServiceIntro from '../components/Main/ServiceIntro';
 
