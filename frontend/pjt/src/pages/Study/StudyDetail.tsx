@@ -21,6 +21,8 @@ const StudyDetail: React.FC = () => {
   
   const dispatch = useDispatch();
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [scrapLoading, setScrapLoading] = useState(false);
+  const [isScrapped, setIsScrapped] = useState(false);
 
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
@@ -39,8 +41,32 @@ const StudyDetail: React.FC = () => {
     navigate(`/study/category/${target}?page=${page}`);
   };
 
-  const handleToggleLike = () => {
-    if (post) dispatch(toggleLike(post.id));
+  const handleToggleLike = async () => {
+    if (!post) return;
+    const newLiked = !post.isLiked;
+    // Update redux state for immediate UI
+    dispatch(toggleLike(post.id));
+
+    // Persist liked post to localStorage for MyPage
+    try {
+      const likedPost = {
+        id: post.id,
+        type: 'study' as const,
+        title: post.title,
+        author: post.author,
+        date: post.date,
+        likes: newLiked ? (post.likes + 1) : (post.likes - 1),
+      };
+      if (newLiked) {
+        const { addLikedPost } = await import('../../utils/myPageStore');
+        addLikedPost(likedPost);
+      } else {
+        const { removeLikedPost } = await import('../../utils/myPageStore');
+        removeLikedPost(post.id, 'study');
+      }
+    } catch (e) {
+      console.error('Failed persisting liked post to localStorage', e);
+    }
   };
 
   useEffect(() => {
@@ -57,6 +83,9 @@ const StudyDetail: React.FC = () => {
           setLoadingDetail(true);
           const res = await interviewService.getQuestionDetail(qid);
           const data: any = res;
+          // determine scrap state from backend response if provided
+          const scrapFlag = data?.scrapExists ?? data?.isScraped ?? data?.scrapped ?? false;
+          setIsScrapped(Boolean(scrapFlag));
           
           console.log("API Response Data:", data); 
 
@@ -248,8 +277,45 @@ const StudyDetail: React.FC = () => {
               <Eye size={16} className="group-hover:text-amber-400 transition-colors" />
               <span className="font-semibold text-sm">{post.views}</span>
             </button>
-            <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group">
-              <Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" />
+            <button
+              onClick={async () => {
+                if (!post) return;
+                setScrapLoading(true);
+                try {
+                  const qid = post.id;
+                  if (!isScrapped) {
+                    await interviewService.addQuestionScrap(qid);
+                    setIsScrapped(true);
+                    try {
+                      const { addSavedProblem } = await import('../../utils/myPageStore');
+                      addSavedProblem({
+                        id: qid,
+                        category: post.category || 'CS',
+                        subCategory: post.category || 'General',
+                        title: post.title,
+                        difficulty: 'Medium',
+                        savedDate: new Date().toISOString().slice(0,10),
+                        tags: [],
+                      });
+                    } catch (e) { console.error('persist saved problem failed', e); }
+                  } else {
+                    await interviewService.removeQuestionScrap(qid);
+                    setIsScrapped(false);
+                    try {
+                      const { removeSavedProblem } = await import('../../utils/myPageStore');
+                      removeSavedProblem(qid);
+                    } catch (e) { console.error('remove saved problem failed', e); }
+                  }
+                } catch (e) {
+                  console.error('Failed to toggle scrap', e);
+                } finally {
+                  setScrapLoading(false);
+                }
+              }}
+              disabled={scrapLoading}
+              className={`p-2 rounded-lg transition-colors ${isScrapped ? 'text-indigo-400 bg-zinc-900/30 border border-indigo-500/30' : 'text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800'}`}
+            >
+              <Bookmark size={16} className="transition-colors" />
             </button>
         </footer>
       </div>
