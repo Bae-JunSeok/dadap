@@ -11,10 +11,10 @@ const PeerVideo: React.FC = () => {
 
   useEffect(() => {
     const p = new Peer(undefined, {
-      host: '192.168.100.58', // 사용자가 제공한 로컬 IP
-      port: 9000,
+      host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
+      port: 8443,
       path: '/dadab-peer',
-      secure: false, // 로컬 HTTP 테스트용
+      secure: true, // 로컬 HTTP 테스트용
       config: {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
       }

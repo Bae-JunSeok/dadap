@@ -13,14 +13,14 @@ const PeerDemo: React.FC = () => {
   useEffect(() => {
     const savedId = localStorage.getItem('peerId') || undefined;
     const p = new Peer(savedId, {
-      host: '192.168.100.58', // 로컬 IP로 테스트
-      port: 9000,
-      path: '/dadab-peer',
-      secure: false,
-      config: {
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-      }
-    });
+          host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
+          port: 443,
+          path: '/dadab-peer',
+          secure: true, // 로컬 HTTP 테스트용
+          config: {
+            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+          }
+        });
 
     p.on('open', (id: string) => {
       setMyId(id);
