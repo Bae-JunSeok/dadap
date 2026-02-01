@@ -4,8 +4,12 @@ package com.example.dapdap.learning.service;
 import com.example.dapdap.learning.dto.PageResponse;
 import com.example.dapdap.learning.dto.QuestionDetailResponse;
 import com.example.dapdap.learning.dto.QuestionListItemResponse;
+import com.example.dapdap.learning.entity.LearningQuestionScrap;
+import com.example.dapdap.learning.repository.LearningQuestionScrapRepository;
 import com.example.dapdap.question.entity.Question;
 import com.example.dapdap.question.repository.QuestionRepository;
+import com.example.dapdap.users.entity.User;
+import com.example.dapdap.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +26,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class LearningService {
     private final QuestionRepository questionRepository;
+    private final UserRepository userRepository;
+    private final LearningQuestionScrapRepository scrapRepository;
 
     public PageResponse<QuestionListItemResponse> getQuestionByCategory(Long categoryId, int page, int size){
         Sort sort = Sort.by(
@@ -97,4 +103,39 @@ public class LearningService {
                 ? oneLine
                 : oneLine.substring(0, max) + "...";
     }
+
+    @Transactional
+    public void scrap(Long questionId, Long userId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new IllegalArgumentException("question not found. id=" + questionId));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("user not found. id=" + userId));
+
+        LearningQuestionScrap scrap = scrapRepository
+                .findByUserIdAndQuestionId(userId, questionId)
+                .orElse(null);
+
+        if (scrap == null) {
+            scrapRepository.save(new LearningQuestionScrap(question, user));
+            return;
+        }
+        if (scrap.isDeleted()) {
+            scrap.recover();
+            return;
+        }
+        // already scrapped; ignore or throw if needed
+    }
+
+    @Transactional
+    public void unscrap(Long questionId, Long userId) {
+        LearningQuestionScrap scrap = scrapRepository
+                .findByUserIdAndQuestionId(userId, questionId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "scrap not found. questionId=" + questionId + ", userId=" + userId));
+
+        if (!scrap.isDeleted()) {
+            scrap.softDelete();
+        }
+    }
+
 }
