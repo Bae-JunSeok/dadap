@@ -1,0 +1,85 @@
+import React from 'react';
+import { Timer, Mic, MicOff, Play, Square, Loader } from 'lucide-react';
+
+interface ControlBarProps {
+  isRecording: boolean;
+  isProcessing: boolean;
+  isMicOn: boolean;
+  answerTime: number;
+  audioLevel: number;
+  isReadyForRecording: boolean; // 통합된 녹화 가능 상태
+  onStartRecording: () => void;
+  onStopRecording: () => void;
+  onToggleMic: () => void;
+}
+
+const formatTime = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
+
+const ControlBar: React.FC<ControlBarProps> = ({
+  isRecording,
+  isProcessing,
+  isMicOn,
+  answerTime,
+  audioLevel,
+  isReadyForRecording,
+  onStartRecording,
+  onStopRecording,
+  onToggleMic,
+}) => {
+  return (
+    <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
+      <div className="flex items-center gap-4 min-w-[140px]">
+        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${isRecording ? 'bg-red-500/10 border-red-500/50 text-red-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
+          <Timer className="w-6 h-6" />
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Time</span>
+          <span className={`text-2xl font-mono font-bold leading-none ${isRecording ? 'text-white' : 'text-zinc-500'}`}>
+            {formatTime(answerTime)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex-1 flex justify-center">
+        {isProcessing ? (
+          <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-400 font-bold text-lg border border-zinc-700 cursor-not-allowed">
+            <Loader className="w-6 h-6 animate-spin" />
+            제출 및 분석 중...
+          </button>
+        ) : !isRecording ? (
+          <button
+            onClick={onStartRecording}
+            disabled={!isReadyForRecording}
+            className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Play className="w-4 h-4 fill-current" /> 답변 시작하기
+          </button>
+        ) : (
+          <button onClick={onStopRecording} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-white font-bold text-lg border border-zinc-600 hover:scale-105 active:scale-95 transition-all">
+            <Square className="w-4 h-4 fill-current text-red-500" /> 답변 완료
+          </button>
+        )}
+      </div>
+
+      <div className="w-48 flex flex-col gap-2">
+        <div className="flex justify-between text-[10px] font-bold text-zinc-500">
+          <span>MIC STATUS</span>
+          <span className={isMicOn ? "text-red-400" : "text-zinc-600"}>{isMicOn ? "ACTIVE" : "MUTED"}</span>
+        </div>
+        <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="h-full bg-red-500 transition-all duration-75" style={{ width: `${audioLevel}%` }} />
+        </div>
+      </div>
+
+      <button onClick={onToggleMic} className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all ${isMicOn ? 'bg-zinc-800 border-zinc-700 text-white' : 'bg-red-900/20 border-red-500/50 text-red-500'}`}>
+        {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+      </button>
+    </div>
+  );
+};
+
+export default ControlBar;
