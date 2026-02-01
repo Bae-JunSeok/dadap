@@ -20,12 +20,12 @@ interface CategorySelectProps {
 
 // 카테고리 데이터
 export const CATEGORIES = [
-  { id: 'os', name: '운영체제', icon: <Cpu className="w-8 h-8" />, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE' }, // blue-400, blue-800, blue-200 (light hex adjusted for better contrast)
-  { id: 'network', name: '네트워크', icon: <Globe className="w-8 h-8" />, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30', mainHex: '#C084FC', darkHex: '#6B21A8', lightHex: '#DDD6FE' }, // purple-400, purple-800, purple-200 (light hex adjusted)
-  { id: 'ds', name: '자료구조/알고리즘', icon: <Layers className="w-8 h-8" />, color: 'text-pink-400', bg: 'bg-pink-400/10', border: 'border-pink-400/30', mainHex: '#F472B6', darkHex: '#9D174D', lightHex: '#FBCFE8' }, // pink-400, pink-800, pink-200
-  { id: 'db', name: '데이터베이스', icon: <Database className="w-8 h-8" />, color: 'text-yellow-400', bg: 'bg-yellow-400/10', border: 'border-yellow-400/30', mainHex: '#FACC15', darkHex: '#A16207', lightHex: '#FEF08A' }, // yellow-400, yellow-800, yellow-200
-  { id: 'backend', name: '백엔드', icon: <Code2 className="w-8 h-8" />, color: 'text-green-400', bg: 'bg-green-400/10', border: 'border-green-400/30', mainHex: '#4ADE80', darkHex: '#166534', lightHex: '#DCFCE7' }, // green-400, green-800, green-200 (light hex adjusted)
-  { id: 'frontend', name: '프론트엔드', icon: <Monitor className="w-8 h-8" />, color: 'text-cyan-400', bg: 'bg-cyan-400/10', border: 'border-cyan-400/30', mainHex: '#22D3EE', darkHex: '#0E7490', lightHex: '#CFFAFE' }, // cyan-400, cyan-800, cyan-200 (light hex adjusted)
+  { id: 'os', name: '운영체제', icon: <Cpu className="w-8 h-8" />, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30', hoverIcon: 'group-hover:text-blue-400', hoverBorder: 'hover:border-blue-400/30', hoverBg: 'hover:bg-blue-400/5', mainHex: '#60A5FA', darkHex: '#1E40AF', lightHex: '#BFDBFE' }, 
+  { id: 'network', name: '네트워크', icon: <Globe className="w-8 h-8" />, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30', hoverIcon: 'group-hover:text-purple-400', hoverBorder: 'hover:border-purple-400/30', hoverBg: 'hover:bg-purple-400/5', mainHex: '#C084FC', darkHex: '#6B21A8', lightHex: '#DDD6FE' }, 
+  { id: 'ds', name: '자료구조/알고리즘', icon: <Layers className="w-8 h-8" />, color: 'text-pink-400', bg: 'bg-pink-400/10', border: 'border-pink-400/30', hoverIcon: 'group-hover:text-pink-400', hoverBorder: 'hover:border-pink-400/30', hoverBg: 'hover:bg-pink-400/5', mainHex: '#F472B6', darkHex: '#9D174D', lightHex: '#FBCFE8' }, 
+  { id: 'db', name: '데이터베이스', icon: <Database className="w-8 h-8" />, color: 'text-yellow-400', bg: 'bg-yellow-400/10', border: 'border-yellow-400/30', hoverIcon: 'group-hover:text-yellow-400', hoverBorder: 'hover:border-yellow-400/30', hoverBg: 'hover:bg-yellow-400/5', mainHex: '#FACC15', darkHex: '#A16207', lightHex: '#FEF08A' }, 
+  { id: 'backend', name: '백엔드', icon: <Code2 className="w-8 h-8" />, color: 'text-green-400', bg: 'bg-green-400/10', border: 'border-green-400/30', hoverIcon: 'group-hover:text-green-400', hoverBorder: 'hover:border-green-400/30', hoverBg: 'hover:bg-green-400/5', mainHex: '#4ADE80', darkHex: '#166534', lightHex: '#DCFCE7' }, 
+  { id: 'frontend', name: '프론트엔드', icon: <Monitor className="w-8 h-8" />, color: 'text-cyan-400', bg: 'bg-cyan-400/10', border: 'border-cyan-400/30', hoverIcon: 'group-hover:text-cyan-400', hoverBorder: 'hover:border-cyan-400/30', hoverBg: 'hover:bg-cyan-400/5', mainHex: '#22D3EE', darkHex: '#0E7490', lightHex: '#CFFAFE' }, 
 ];
 
 const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
@@ -75,9 +75,9 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
                     <button
                         key={cat.id}
                         onClick={() => setSelectedId(cat.id)}
-                        className="relative flex flex-col items-center justify-center p-4 rounded-[1.5rem] border bg-white/[0.02] border-white/5 hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300 group min-h-[100px] hover:scale-[1.02]"
+                        className={`relative flex flex-col items-center justify-center p-4 rounded-[1.5rem] border bg-white/[0.02] border-white/5 transition-all duration-300 group min-h-[100px] hover:scale-[1.02] ${cat.hoverBorder} ${cat.hoverBg}`}
                     >
-                        <div className={`mb-2 transition-transform group-hover:scale-110 text-gray-400 group-hover:${cat.color}`}>
+                        <div className={`mb-2 transition-transform group-hover:scale-110 text-gray-400 ${(cat as any).hoverIcon}`}>
                             {React.cloneElement(cat.icon as React.ReactElement, { className: 'w-6 h-6' })}
                         </div>
                         <span className="font-bold text-sm text-gray-300 group-hover:text-white">
