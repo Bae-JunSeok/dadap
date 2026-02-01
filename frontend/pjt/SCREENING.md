@@ -437,9 +437,9 @@ const { displayTurns, displayQuestions } = useMemo(() => {
 -   onSave: (title: string) => void;
 - }
 + interface SaveReportModalProps {
-+   isOpen: boolean;
-+   onClose: () => void;
-+   onSave: (title: string) => void;
+-   isOpen: boolean;
+-   onClose: () => void;
+-   onSave: (title: string) => void;
 +   isSaving: boolean;
 + }
 - const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSave }) => {
@@ -666,6 +666,36 @@ dispatch(saveAnswer({
 
 **파일**: `pjt/src/components/Content/FrostedCard/useFrostedCardData.ts`
 
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+### 3. 컴포넌트 렌더링 관련 파일 추가 수정
+
+#### 변경 사항
+- `constants`와 `hooks` 파일 수정 이후에도 동일한 `SyntaxError`가 발생하여, 실제 컴포넌트 렌더링에 직접 관여하는 파일들의 임포트 구문을 추가로 수정했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: 이전 단계에서 `constants`와 `hooks` 파일의 타입 임포트 문제를 해결했음에도 불구하고, 브라우저에서 여전히 `CardItem` 모듈을 찾지 못하는 에러가 발생했습니다.
+- **원인**: 에러의 근본 원인은 동일했습니다. `CardItem` 타입을 사용하는 다른 파일들(`CardItem.tsx`, `DetailModal.tsx`, `index.tsx`)에서도 `import type`이 아닌 일반 `import`를 사용하고 있었습니다.
+- **해결**: 문제가 발생한 모든 파일에서 `CardItem` 타입을 임포트하는 구문을 `import type`으로 수정하여, 타입 전용 임포트임을 명시하고 런타임 에러를 완전히 해결했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/CardItem.tsx`
+```diff
+- import { CardItem as CardItemType } from './FrostedCard.types';
++ import type { CardItem as CardItemType } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/DetailModal.tsx`
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/index.tsx`
 ```diff
 - import { CardItem } from './FrostedCard.types';
 + import type { CardItem } from './FrostedCard.types';
