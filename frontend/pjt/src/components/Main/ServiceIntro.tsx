@@ -6,7 +6,7 @@ const ServiceIntro: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full h-full bg-[#050505] flex flex-col items-center justify-center p-8 relative overflow-hidden font-sans">
+    <div className="w-full h-full bg-bg-main flex flex-col items-center justify-center p-8 relative overflow-hidden font-sans">
       {/* Background Elements */}
 
 
