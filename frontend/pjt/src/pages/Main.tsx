@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useScroll } from 'framer-motion';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import Dashboard from '../components/Content/Dashboard';
+import Dashboard from '../components/Content/Dashboard/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
 
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (

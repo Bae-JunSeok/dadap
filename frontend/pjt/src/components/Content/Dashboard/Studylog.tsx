@@ -1,8 +1,8 @@
 // (불필요한 최상위 useEffect 및 주석 제거)
 // (불필요한 최상위 useEffect 및 주석 제거)
 import React, { useState, useMemo, useEffect } from 'react';
-import { interviewService } from '../../api/interviewService';
-import type { StreakResponse } from '../../api/interviewService';
+import { interviewService } from '../../../api/interviewService';
+import type { StreakResponse } from '../../../api/interviewService';
 import { ChevronLeft, ChevronRight, XCircle, ScanLine, Cpu, Globe, Database, Hash, Code2, Calendar as CalendarIcon } from 'lucide-react';
 
 const MONTH_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];

@@ -10,11 +10,11 @@ const MyPageLayout: React.FC = () => {
   const shouldHideSidebar = !isDashboard;
 
   return (
-    <div className="relative flex flex-col w-full min-h-screen bg-black text-white font-sans overflow-x-hidden pt-32 pb-20">
+    <div className="relative flex flex-col w-full min-h-screen bg-bg-main text-text-main font-sans overflow-x-hidden pt-32 pb-20 transition-colors duration-300">
       {/* 공통 배경 효과 */}
       <div className="fixed inset-0 z-0">
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/5 rounded-full blur-[120px] pointer-events-none translate-x-1/3 -translate-y-1/3" />
-        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-white/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-accent-secondary/5 rounded-full blur-[120px] pointer-events-none translate-x-1/3 -translate-y-1/3" />
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-text-main/10 rounded-full blur-[100px] pointer-events-none -translate-x-1/3 translate-y-1/3" />
       </div>
 
       <div className={`relative z-10 flex flex-col lg:flex-row w-full mx-auto px-6 gap-8 items-stretch ${

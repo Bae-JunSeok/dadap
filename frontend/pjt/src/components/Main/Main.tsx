@@ -1,7 +1,7 @@
 import React from 'react';
-import Starter from '../Content/Starter';
+import Starter from '../Content/Dashboard/Starter';
 import FrostedCard from '../Content/FrostedCard';
-import Studylog from '../Content/Studylog';
+import Studylog from '../Content/Dashboard/Studylog';
 import ServiceIntro from './ServiceIntro';
 import { MAIN_LAYOUT_STYLES } from './Main.constants';
 
