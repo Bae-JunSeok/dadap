@@ -27,7 +27,7 @@ const MainLayout: React.FC = () => {
       isOpen={isOpen} 
       setIsOpen={setIsOpen} 
       isChatVisible={isChatVisible} 
-      setIsVisible={setIsChatVisible} 
+      setIsChatVisible={setIsChatVisible} 
       isInterviewPage={isInterviewPage} 
     />
   );
