@@ -412,16 +412,10 @@ const InterviewReport: React.FC = () => {
         <div className="max-w-[90%] xl:max-w-[1600px] mx-auto my-8 flex justify-between items-center print:hidden w-full">
           <div className="flex items-center gap-6">
             <button 
-              onClick={() => {
-                if (location.state && location.state.fromLog) {
-                  navigate('/mypage/ai-interview-log');
-                } else {
-                  navigate(-1);
-                }
-              }}
+              onClick={() => navigate('/')}
               className="flex items-center gap-2 text-zinc-500 hover:text-white font-bold transition-all group"
             >
-              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 뒤로가기
+              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 메인으로 가기
             </button>
           </div>
           <div className="flex gap-4">
