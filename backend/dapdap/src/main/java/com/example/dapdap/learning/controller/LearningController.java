@@ -1,11 +1,14 @@
 package com.example.dapdap.learning.controller;
 
+import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.learning.dto.PageResponse;
 import com.example.dapdap.learning.dto.QuestionDetailResponse;
 import com.example.dapdap.learning.dto.QuestionListItemResponse;
 import com.example.dapdap.learning.service.LearningService;
+import com.example.dapdap.users.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,5 +25,25 @@ public class LearningController {
     @GetMapping("/questions/{questionId}")
     public QuestionDetailResponse getQuestionDetail(@PathVariable Long questionId){
         return learningService.getQuestionDetail(questionId);
+    }
+
+    @PostMapping("/questions/{questionId}/scrap")
+    public GlobalApiResponse<Void> scrap(
+            @PathVariable Long questionId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        User user = userDetails.getUser();
+        learningService.scrap(questionId, user.getId());
+        return GlobalApiResponse.ok(null);
+    }
+
+    @DeleteMapping("/questions/{questionId}/scrap")
+    public GlobalApiResponse<Void> unscrap(
+            @PathVariable Long questionId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        User user = userDetails.getUser();
+        learningService.unscrap(questionId, user.getId());
+        return GlobalApiResponse.ok(null);
     }
 }
