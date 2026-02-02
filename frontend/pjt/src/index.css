@@ -145,11 +145,8 @@
 /* 3. Light Mode Overrides */
 
 .light {
-
   --bg-main: #FFFFFF;
-
-  --bg-surface: #f9fafbf3;
-
+  --bg-surface: #F9FAFB;
   --bg-card: rgba(0, 0, 0, 0.02);
 
  
