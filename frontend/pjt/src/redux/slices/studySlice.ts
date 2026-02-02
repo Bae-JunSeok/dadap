@@ -14,7 +14,11 @@ export interface StudyPost {
   comments: number;
   content: string;
   modelAnswer?: string;
-  _catId?: number; // 내부 정렬용으로 임시 사용되는 ID
+  followUpQuestions?: {
+    questionId: number;
+    content: string;
+    modelAnswer: string;
+  }[];
 }
 
 // 스터디 상태 정의
