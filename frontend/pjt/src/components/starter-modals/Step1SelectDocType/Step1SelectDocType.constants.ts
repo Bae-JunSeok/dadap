@@ -1,4 +1,6 @@
-export const SELECT_DOC_VARIANTS = {
+import type { Variants } from 'framer-motion';
+
+export const SELECT_DOC_VARIANTS: Variants = {
   hidden: { opacity: 0, x: 20 },
   visible: { 
     opacity: 1, 
