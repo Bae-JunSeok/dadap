@@ -56,8 +56,11 @@ const InterviewReport: React.FC = () => {
       .filter((turn: any) => turn.videoKey)
       .map(async (turn: any) => {
         try {
-          const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
-          return { turnId: turn.turnId, url: presignedUrlRes.url };
+          const presignedUrlRes = await axiosInstance.post('/api/storage/test/presign-download', { key: turn.videoKey });
+          // axiosInstance interceptor returns response.data. Depending on backend wrapper,
+          // the URL may be at response.url or response.data.url. Handle both.
+          const url = (presignedUrlRes && (presignedUrlRes.url ?? (presignedUrlRes.data && presignedUrlRes.data.url))) ?? undefined;
+          return { turnId: turn.turnId, url };
         } catch (e) {
           console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
           return null;
@@ -234,8 +237,14 @@ const InterviewReport: React.FC = () => {
     : "질문 데이터가 없습니다.";
     
   const currentAnswerData = displayTurns?.find((a: any) => {
-    if (a.questionId !== undefined) return a.questionId === (currentQuestion - 1);
-    if (a.turnIndex !== undefined) return a.turnIndex === currentQuestion;
+    // Prefer explicit turnIndex (1-based). If not present, try questionId heuristics.
+    if (a.turnIndex !== undefined) {
+      return a.turnIndex === currentQuestion;
+    }
+    if (a.questionId !== undefined) {
+      // Some payloads provide questionId instead of turnIndex. Try matching common conventions.
+      return a.questionId === currentQuestion || a.questionId === (currentQuestion - 1);
+    }
     return false;
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
@@ -412,16 +421,10 @@ const InterviewReport: React.FC = () => {
         <div className="max-w-[90%] xl:max-w-[1600px] mx-auto my-8 flex justify-between items-center print:hidden w-full">
           <div className="flex items-center gap-6">
             <button 
-              onClick={() => {
-                if (location.state && location.state.fromLog) {
-                  navigate('/mypage/ai-interview-log');
-                } else {
-                  navigate(-1);
-                }
-              }}
+              onClick={() => navigate('/')}
               className="flex items-center gap-2 text-zinc-500 hover:text-white font-bold transition-all group"
             >
-              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 뒤로가기
+              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 메인으로 가기
             </button>
           </div>
           <div className="flex gap-4">
