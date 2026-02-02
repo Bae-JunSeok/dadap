@@ -56,8 +56,11 @@ const InterviewReport: React.FC = () => {
       .filter((turn: any) => turn.videoKey)
       .map(async (turn: any) => {
         try {
-          const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
-          return { turnId: turn.turnId, url: presignedUrlRes.url };
+          const presignedUrlRes = await axiosInstance.post('/api/storage/test/presign-download', { key: turn.videoKey });
+          // axiosInstance interceptor returns response.data. Depending on backend wrapper,
+          // the URL may be at response.url or response.data.url. Handle both.
+          const url = (presignedUrlRes && (presignedUrlRes.url ?? (presignedUrlRes.data && presignedUrlRes.data.url))) ?? undefined;
+          return { turnId: turn.turnId, url };
         } catch (e) {
           console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
           return null;
@@ -234,8 +237,14 @@ const InterviewReport: React.FC = () => {
     : "질문 데이터가 없습니다.";
     
   const currentAnswerData = displayTurns?.find((a: any) => {
-    if (a.questionId !== undefined) return a.questionId === (currentQuestion - 1);
-    if (a.turnIndex !== undefined) return a.turnIndex === currentQuestion;
+    // Prefer explicit turnIndex (1-based). If not present, try questionId heuristics.
+    if (a.turnIndex !== undefined) {
+      return a.turnIndex === currentQuestion;
+    }
+    if (a.questionId !== undefined) {
+      // Some payloads provide questionId instead of turnIndex. Try matching common conventions.
+      return a.questionId === currentQuestion || a.questionId === (currentQuestion - 1);
+    }
     return false;
   });
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
