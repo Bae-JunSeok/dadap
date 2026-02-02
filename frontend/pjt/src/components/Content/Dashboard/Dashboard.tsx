@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Starter from './Starter';
-import Studylog from './Studylog';
+import Starter from './Starter/Starter';
+import Studylog from './Studylog/Studylog';
 import { DASHBOARD_TABS, DASHBOARD_VARIANTS, DASHBOARD_STYLES } from './Dashboard.constants';
 import { useDashboard } from './useDashboard';
 

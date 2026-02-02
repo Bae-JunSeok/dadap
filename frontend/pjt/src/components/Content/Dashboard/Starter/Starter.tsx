@@ -1,10 +1,10 @@
-import ModalFrame from '../../starter-modals/ModalFrame';
-import Step1SelectDocType from '../../starter-modals/Step1SelectDocType';
-import Step1DocumentType from '../../starter-modals/Step1DocumentType';
-import Step2UploadForm from '../../starter-modals/Step2UploadForm';
-import Step2HistoryList from '../../starter-modals/Step2HistoryList';
-import Step3Final from '../../starter-modals/Step3Final';
-import CSCategorySelect from '../../starter-modals/CategorySelect';
+import ModalFrame from '../../../starter-modals/ModalFrame';
+import Step1SelectDocType from '../../../starter-modals/Step1SelectDocType';
+import Step1DocumentType from '../../../starter-modals/Step1DocumentType';
+import Step2UploadForm from '../../../starter-modals/Step2UploadForm';
+import Step2HistoryList from '../../../starter-modals/Step2HistoryList';
+import Step3Final from '../../../starter-modals/Step3Final';
+import CSCategorySelect from '../../../starter-modals/CategorySelect';
 import { STARTER_STYLES, STARTER_CARD_DATA } from './Starter.constants';
 import { useStarter } from './useStarter';
 
@@ -35,7 +35,7 @@ const Starter = () => {
       {/* 헤드라인 */}
       <div className={STARTER_STYLES.headlineContainer}>
         <h1 className={STARTER_STYLES.headlineTitle}>
-          AI와 함께, <br />당신의 커리어를 완성하세요
+          다 답이 되는
         </h1>
         <p className={STARTER_STYLES.headlineSubtitle}>
           인공지능이 분석하는 맞춤형 면접 솔루션

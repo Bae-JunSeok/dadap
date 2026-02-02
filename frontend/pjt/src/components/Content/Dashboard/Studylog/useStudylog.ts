@@ -1,0 +1,118 @@
+import { useState, useMemo, useEffect } from 'react';
+import { interviewService } from '../../../../api/interviewService';
+import type { StreakResponse } from '../../../../api/interviewService';
+import type { LogData, CategoryKey } from './Studylog.types';
+
+const getFormattedDate = (d: Date) => d.toISOString().slice(0, 10);
+
+export const useStudylog = () => {
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [logs, setLogs] = useState<LogData[]>([]);
+  const [streak, setStreak] = useState<StreakResponse>({ currentStreak: 0, streakDates: [] });
+  const [interviews, setInterviews] = useState<any[]>([]);
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
+  // Initial data fetching
+  useEffect(() => {
+    interviewService.getStreak()
+      .then(setStreak)
+      .catch(() => setStreak({ currentStreak: 0, streakDates: [] }));
+
+    interviewService.getInterviews()
+      .then((res) => setInterviews(res.interviews || []))
+      .catch(err => console.error('getInterviews error', err));
+  }, []);
+
+  // Fetch daily logs when selectedDate changes
+  useEffect(() => {
+    const dateStr = getFormattedDate(selectedDate);
+    interviewService.getDailyCategoryAverages(dateStr)
+      .then((res) => {
+        const items: LogData[] = [];
+        (res.daily || []).forEach(dayItem => {
+          dayItem.categories.forEach(cat => {
+            (cat.sessions || []).forEach(sess => {
+              if (!sess || !sess.interviewId) return;
+              items.push({
+                id: String(sess.interviewId),
+                title: cat.categoryName || '학습',
+                category: mapCategoryNameToKey(cat.categoryName || '') as CategoryKey,
+                date: dayItem.date,
+                score: typeof sess.avgScore === 'number' ? sess.avgScore : null,
+                status: 'PASS',
+              });
+            });
+          });
+        });
+        setLogs(items);
+      })
+      .catch(() => setLogs([]));
+  }, [selectedDate]);
+
+  const mapCategoryNameToKey = (name: string): CategoryKey => {
+    const n = name.toLowerCase();
+    if (n.includes('os')) return 'OS';
+    if (n.includes('network') || n.includes('네트워크')) return 'NETWORK';
+    if (n.includes('db') || n.includes('database') || n.includes('데이터')) return 'DATABASE';
+    if (n.includes('algorithm') || n.includes('알고리즘')) return 'ALGORITHM';
+    if (n.includes('ds') || n.includes('자료구조')) return 'DS';
+    return 'ALGORITHM';
+  };
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    const nowYear = new Date().getFullYear();
+    years.add(nowYear);
+    years.add(nowYear - 1);
+    (streak?.streakDates || []).forEach((d: string) => years.add(new Date(d).getFullYear()));
+    return Array.from(years).filter(y => !isNaN(y)).sort((a, b) => b - a);
+  }, [streak]);
+
+  const yearContributions = useMemo(() => {
+    const streakSet = new Set<string>(streak?.streakDates || []);
+    const contributions = [];
+    const start = new Date(selectedYear, 0, 1);
+    const end = new Date(selectedYear, 11, 31);
+    
+    // Simple count simulation since we don't have full year logs here
+    // In real app, you might fetch year-wide data
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const dateStr = getFormattedDate(d);
+      let level = 0;
+      if (streakSet.has(dateStr)) level = 4;
+      contributions.push({ date: dateStr, count: level ? 1 : 0, level });
+    }
+    return contributions;
+  }, [streak, selectedYear]);
+
+  const { currentLogs, averageScore } = useMemo(() => {
+    const scoredLogs = logs.filter(l => l.score !== null);
+    const avg = scoredLogs.length === 0 ? 0 : Math.round(scoredLogs.reduce((acc, curr) => acc + (curr.score || 0), 0) / scoredLogs.length);
+    return { currentLogs: logs, averageScore: avg };
+  }, [logs]);
+
+  const calendarDays = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(selectedDate);
+      d.setDate(selectedDate.getDate() + (i - 3));
+      return d;
+    });
+  }, [selectedDate]);
+
+  return {
+    selectedDate,
+    setSelectedDate,
+    isCalendarOpen,
+    setIsCalendarOpen,
+    currentLogs,
+    averageScore,
+    streak,
+    availableYears,
+    selectedYear,
+    setSelectedYear,
+    yearContributions,
+    calendarDays,
+    getFormattedDate
+  };
+};
