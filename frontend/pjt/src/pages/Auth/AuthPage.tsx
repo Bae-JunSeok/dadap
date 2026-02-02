@@ -1,12 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-
-import { useAuthForm } from '../useAuthForm';
-import AlertModal from '../components/Common/AlertModal';
-import LoginForm from '../components/Auth/LoginForm';
-import SignUpForm from '../components/Auth/SignUpForm';
-import PasswordResetForm from '../components/Auth/PasswordResetForm';
-import SocialLogin from '../components/Auth/SocialLogin';
+import { useAuthForm } from '../../useAuthForm';
+import AlertModal from '../../components/Common/AlertModal';
+import LoginForm from '../../components/Auth/LoginForm';
+import SignUpForm from '../../components/Auth/SignUpForm';
+import PasswordResetForm from '../../components/Auth/PasswordResetForm';
 
 export function AuthPage() {
   const location = useLocation();
@@ -28,7 +26,6 @@ export function AuthPage() {
     handlePasswordResetConfirm,
     handleSocialLogin,
     closeAlert,
-    setResetStep,
   } = useAuthForm();
 
   const toggleMode = () => {
