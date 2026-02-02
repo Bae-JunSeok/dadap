@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { motion } from 'framer-motion';
 import PostItem from './PostItem';
 import CategoryBar from './CategoryBar'; 
 
@@ -15,6 +16,11 @@ import {
 } from '../../redux/slices/studySlice';
 import { mockPosts } from './studyMock';
 import { interviewService } from '../../api/interviewService';
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as any } }
+};
 
 const StudyList: React.FC = () => {
   const { category } = useParams<{ category: string }>();
@@ -163,14 +169,20 @@ const StudyList: React.FC = () => {
         </div>
 
       <div className="relative z-10 max-w-5xl mx-auto pt-32 px-6">
-        <div className="text-center mb-16">
-          <h1 className="text-7xl md:text-8xl font-black text-text-main tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
+        <motion.div 
+          variants={itemVariants}
+          initial="hidden"
+          animate="visible"
+          className="mb-12 text-center"
+        >
+          <h3 className="text-text-main">
             {currentCategory === 'ALL' ? 'CS STUDY' : currentCategory}
-          </h1>
-          <p className="text-text-sub font-bold tracking-[0.2em] uppercase text-sm">
+            <span className="text-accent-primary">.</span>
+          </h3>
+          <p className="text-text-sub font-medium text-lg">
             Knowledge Archive & Community
           </p>
-        </div>
+        </motion.div>
 
         <div className="mb-12">
             <CategoryBar />
