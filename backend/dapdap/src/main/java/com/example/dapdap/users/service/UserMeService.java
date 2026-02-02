@@ -68,12 +68,12 @@ public class UserMeService {
         User user = getUser(userDetails);
         Long userId = user.getId();
 
-        Integer latestSttScore = findLatestSttScore(userId);
+        Double averageSttScore = findRecentAverageSttScore(userId);
         long totalInterviewCount = interviewRepository.countByUser_IdAndDeletedAtIsNull(userId);
         int currentStreakDays = interviewStreakService.getCurrentStreak(userId).getCurrentStreak();
         long scrapCount = scrapRepository.countByUserIdAndDeletedAtIsNull(userId);
 
-        return new MyPageSummaryResponse(latestSttScore, totalInterviewCount, currentStreakDays, scrapCount);
+        return new MyPageSummaryResponse(averageSttScore, totalInterviewCount, currentStreakDays, scrapCount);
     }
 
     @Transactional(readOnly = true)
@@ -247,10 +247,14 @@ public class UserMeService {
         return user.getSocialType() != null && !user.getSocialType().isBlank();
     }
 
-    private Integer findLatestSttScore(Long userId) {
-        var scores = interviewTurnRepository.findLatestSttScores(userId, PageRequest.of(0, 1));
-        return scores.isEmpty() ? null : scores.get(0);
+    private Double findRecentAverageSttScore(Long userId) {
+        var interviewIds = interviewRepository.findRecentIdsByUserId(userId, PageRequest.of(0, 10));
+        if (interviewIds.isEmpty()) {
+            return null;
+        }
+        return interviewTurnRepository.findAverageSttScoreByInterviewIds(interviewIds);
     }
+
 
     private UserProfileUpdateResponse toProfileUpdateResponse(User user) {
         return new UserProfileUpdateResponse(
