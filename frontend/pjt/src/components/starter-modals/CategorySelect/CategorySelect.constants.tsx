@@ -30,21 +30,21 @@ export const ITEM_VARIANTS = {
 
 export const STYLES = {
   backButton: "flex items-center gap-2 text-text-muted hover:text-text-main transition-colors group",
-  headerContainer: "mb-5 text-left animate-in slide-in-from-left-2 duration-300",
-  title: "text-text-main mb-1 tracking-tight",
+  headerContainer: "mb-5 text-center animate-in slide-in-from-top-2 duration-300",
+  title: "text-text-main text-xl font-bold mb-1 tracking-tight",
   description: "text-text-muted text-xs font-medium",
   categoryGrid: "grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100",
   categoryItemBase: "relative flex flex-col items-center justify-center p-4 rounded-3xl border bg-bg-card border-border-subtle transition-all duration-300 group min-h-[100px] hover:scale-[1.02]",
   categoryItemIconWrapper: "mb-2 transition-transform group-hover:scale-110",
   categoryItemName: "font-bold text-sm text-text-muted group-hover:text-text-main",
-  modeSelectContainer: "flex-1 flex flex-col animate-in slide-in-from-right-2 duration-300",
-  selectedCategoryCard: "flex items-center justify-between p-3.5 px-4 rounded-xl border mb-5 animate-in zoom-in duration-300",
+  modeSelectContainer: "flex-1 flex flex-col items-center animate-in zoom-in duration-500",
+  selectedCategoryCard: "w-full flex items-center justify-between p-3.5 px-4 rounded-xl border border-border-subtle bg-bg-card mb-6 animate-in slide-in-from-bottom-2 duration-300",
   selectedCategoryIconWrapper: "flex items-center gap-3",
-  selectedCategoryIcon: "w-5 h-5",
-  selectedCategoryName: "text-base font-bold text-text-main",
-  modeButtonGrid: "flex-1 grid grid-cols-1 gap-3 content-start animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200",
-  modeButtonBase: "group relative flex items-center p-4 px-5 rounded-2xl border transition-all duration-300 hover:scale-[1.01] text-left",
-  modeButtonIconWrapper: "mr-4 p-3 rounded-full transition-transform group-hover:scale-105",
-  modeButtonTitle: "text-lg font-bold text-text-main",
-  modeButtonDescription: "text-xs text-text-muted font-medium"
+  selectedCategoryIcon: "w-4 h-4",
+  selectedCategoryName: "text-xs font-bold text-text-main",
+  modeButtonGrid: "grid grid-cols-2 gap-3 w-full animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200",
+  modeButtonBase: "group relative flex flex-col items-center justify-center p-5 rounded-2xl border transition-all duration-300 hover:scale-[1.01] text-center",
+  modeButtonIconWrapper: "mb-2 p-2.5 rounded-full transition-transform group-hover:scale-105",
+  modeButtonTitle: "text-sm font-bold text-text-main",
+  modeButtonDescription: "text-[10px] text-text-muted text-center leading-tight mt-1"
 };

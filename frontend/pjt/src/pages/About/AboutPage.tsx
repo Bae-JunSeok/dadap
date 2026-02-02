@@ -10,7 +10,7 @@ const StickySection: React.FC<{
 }> = ({ children, className, index }) => {
   return (
     <div 
-      className={`sticky top-0 h-screen w-full flex flex-col justify-center overflow-hidden border-t border-white/10 ${className}`}
+      className={`sticky top-0 h-screen w-full flex flex-col justify-center overflow-hidden border-t border-border-subtle ${className}`}
       style={{ zIndex: index }}
     >
       {children}
@@ -41,7 +41,7 @@ const AboutPage: React.FC = () => {
     <div className="relative w-full h-screen overflow-y-auto bg-black font-sans selection:bg-blue-500 selection:text-black [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
       
       {/* 1. HERO: Black & White (Reverted) */}
-      <StickySection index={10} className="bg-black text-white">
+      <StickySection index={10} className="bg-bg-main text-text-main">
         <div className="max-w-7xl mx-auto px-6 w-full">
           <motion.div 
             initial={{ opacity: 0, y: 50 }}
@@ -50,23 +50,23 @@ const AboutPage: React.FC = () => {
             className="flex flex-col items-start"
           >
             <div className="flex items-center gap-4 mb-8">
-              <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse" />
-              <span className="text-blue-500 font-mono text-sm tracking-widest uppercase">System Operational</span>
+              <div className="w-3 h-3 bg-accent-primary rounded-full animate-pulse" />
+              <span className="text-accent-primary font-mono text-sm tracking-widest uppercase">System Operational</span>
             </div>
-            <h1 className="text-[10vw] leading-[0.9] font-black tracking-tighter uppercase mb-12 mix-blend-difference">
-              Dadap<span className="text-blue-500">.</span><br/>
+            <h1 className="text-[10vw] leading-[0.9] font-black tracking-tighter uppercase mb-12 text-text-main">
+              Dadap<span className="text-accent-primary">.</span><br/>
               Interview<br/>
               Mastery
             </h1>
-            <div className="w-full h-px bg-white/20 mb-12" />
+            <div className="w-full h-px bg-border-main mb-12" />
             <div className="flex flex-col md:flex-row justify-between items-end w-full gap-8">
-              <p className="max-w-xl text-xl text-zinc-400 font-medium leading-relaxed">
+              <p className="max-w-xl text-xl text-text-sub font-medium leading-relaxed">
                 AI 기반 실시간 피드백과 CS 아카이브.<br/>
                 개발자 면접의 새로운 기준을 제시합니다.
               </p>
               <button 
                 onClick={() => navigate('/signup')}
-                className="group flex items-center gap-4 px-8 py-4 bg-white text-black font-bold text-lg hover:bg-blue-500 transition-colors"
+                className="group flex items-center gap-4 px-8 py-4 bg-text-main text-bg-main font-bold text-lg hover:bg-accent-primary hover:text-white transition-colors"
               >
                 Start Journey <ArrowRight className="group-hover:translate-x-1 transition-transform" />
               </button>
@@ -76,16 +76,16 @@ const AboutPage: React.FC = () => {
       </StickySection>
 
       {/* 2. FEATURES: Tech Spec Grid */}
-      <StickySection index={20} className="bg-zinc-950 text-white">
+      <StickySection index={20} className="bg-bg-surface text-text-main">
         <div className="max-w-7xl mx-auto px-6 w-full h-full flex flex-col justify-center">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-white/10 pb-8">
+          <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-border-main pb-8">
             <div>
               <h2 className="text-4xl md:text-6xl font-bold tracking-tighter mb-2">Core System</h2>
-              <p className="text-zinc-400">Advanced modules for interview mastery.</p>
+              <p className="text-text-sub">Advanced modules for interview mastery.</p>
             </div>
             <div className="hidden md:block text-right">
-               <div className="text-xs font-mono text-blue-500 mb-1">STATUS: ONLINE</div>
-               <div className="text-xs font-mono text-zinc-600">V.2.0.4</div>
+               <div className="text-xs font-mono text-accent-primary mb-1">STATUS: ONLINE</div>
+               <div className="text-xs font-mono text-text-muted">V.2.0.4</div>
             </div>
           </div>
 
@@ -116,11 +116,11 @@ const AboutPage: React.FC = () => {
                 sub: "Achievement System"
               }
             ].map((feature, i) => (
-              <div key={i} className="group bg-white/5 backdrop-blur-md border border-white/10 p-10 rounded-[2rem] hover:bg-white/10 transition-all duration-300 relative overflow-hidden">
-                <feature.icon size={40} className="text-zinc-500 group-hover:text-blue-500 transition-colors duration-300 mb-6" />
+              <div key={i} className="group bg-bg-card backdrop-blur-md border border-border-subtle p-10 rounded-[2rem] hover:bg-bg-surface transition-all duration-300 relative overflow-hidden">
+                <feature.icon size={40} className="text-text-muted group-hover:text-accent-primary transition-colors duration-300 mb-6" />
                 <h3 className="text-2xl font-bold mb-2">{feature.title}</h3>
-                <p className="text-zinc-400 mb-4">{feature.desc}</p>
-                <span className="text-xs font-mono text-blue-500/50 group-hover:text-blue-500 transition-colors uppercase tracking-wider">
+                <p className="text-text-sub mb-4">{feature.desc}</p>
+                <span className="text-xs font-mono text-accent-primary/50 group-hover:text-accent-primary transition-colors uppercase tracking-wider">
                   [{feature.sub}]
                 </span>
               </div>
