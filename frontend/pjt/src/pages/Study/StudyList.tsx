@@ -114,8 +114,10 @@ const StudyList: React.FC = () => {
             category: finalCategory || '',
             author: 'DADAP_Archive',
             date: '',
-            views: 0,
-            comments: 0,
+            views: (it.views !== undefined && it.views !== null) ? it.views : 0,
+            comments: it.comments ?? 0,
+            likes: it.likes ?? 0,
+            isLiked: it.liked ?? false,
             content: '',
             _catId: catId // 내부 정렬용
           };

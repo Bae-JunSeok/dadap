@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
-  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight
+  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight, Eye
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -20,6 +20,8 @@ import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 import { boardsService } from '../../api/myBoardsService';
 import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsService';
+
+// NOTE: we use a global pending map below to dedupe in-flight requests
 const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
@@ -142,10 +144,12 @@ export const CommunityList: React.FC = () => {
 export const CommunityDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [post, setPost] = React.useState<BoardPost | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [likeLoading, setLikeLoading] = React.useState(false);
+  const [isScrapped, setIsScrapped] = React.useState(false);
   const [commentContent, setCommentContent] = React.useState('');
   const [commentLoading, setCommentLoading] = React.useState(false);
   const [commentError, setCommentError] = React.useState<string | null>(null);
@@ -169,18 +173,80 @@ export const CommunityDetail: React.FC = () => {
   const isAuthor = post && post.authorName === currentUser;
 
   React.useEffect(() => {
-    if (!id) return;
-    boardsService.getBoard(Number(id))
-      .then((data) => {
-        setPost(data);
-        console.log('[boardsService.getBoard] 응답:', data);
-        console.debug('[CommunityDetail] currentUser vs authorName:', currentUser, data.authorName);
-      })
-      .catch((err) => {
-        setError('게시물을 불러오지 못했습니다.');
-        console.error('[boardsService.getBoard] 에러:', err);
-      })
-      .finally(() => setLoading(false));
+      if (!id) return;
+      // dedupe in-flight requests to avoid duplicate GETs (StrictMode mounts)
+      const PENDING: Map<string, Promise<BoardPost>> = (window as any).__DADAP_PENDING_BOARD_REQUESTS ||= new Map();
+      const pendingKey = `pending_board_${id}`;
+      const existing = PENDING.get(pendingKey);
+      if (existing) {
+        existing.then((data) => {
+          setPost(data);
+        }).catch((err) => {
+          setError('게시물을 불러오지 못했습니다.');
+          console.error('[boardsService.getBoard] 에러 (pending):', err);
+        }).finally(() => setLoading(false));
+        return;
+      }
+
+      const reqPromise = boardsService.getBoard(Number(id))
+        .then((data) => {
+          setPost(data);
+          console.log('[boardsService.getBoard] 응답:', data);
+          console.debug('[CommunityDetail] currentUser vs authorName:', currentUser, data.authorName);
+          return data;
+        })
+        .catch((err) => {
+          setError('게시물을 불러오지 못했습니다.');
+          console.error('[boardsService.getBoard] 에러:', err);
+          throw err;
+        })
+        .finally(() => {
+          PENDING.delete(pendingKey);
+          setLoading(false);
+        });
+
+      PENDING.set(pendingKey, reqPromise);
+    
+      // initialize scrapped state from local saved boards (scrap)
+      (async () => {
+        try {
+          const { getSavedBoards } = await import('../../utils/myPageStore');
+          const exists = getSavedBoards().some(l => Number(l.id) === Number(id));
+          setIsScrapped(Boolean(exists));
+        } catch (e) { /* ignore */ }
+      })();
+    }, [id]);
+
+  // Listen for myPage storage updates so this detail view updates when likes/saves change elsewhere
+  React.useEffect(() => {
+    const handlerSaved = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getSavedBoards } = await import('../../utils/myPageStore');
+        const saved = getSavedBoards().some(s => Number(s.id) === qid);
+        setIsScrapped(Boolean(saved));
+      } catch (e) { console.error('scrapUpdated handler failed', e); }
+    };
+
+    const handlerLiked = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getLikedPosts } = await import('../../utils/myPageStore');
+        const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'board');
+        // Only update the liked boolean here. Numeric likes are updated from server response
+        // in handleLike (setPost with res.likes). Avoid double-incrementing by not touching counts.
+        setPost(prev => prev ? { ...prev, liked: Boolean(liked) } : prev);
+      } catch (e) { console.error('likedUpdated handler failed', e); }
+    };
+
+    window.addEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
+    window.addEventListener('myPage:likedUpdated', handlerLiked as EventListener);
+    return () => {
+      window.removeEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
+      window.removeEventListener('myPage:likedUpdated', handlerLiked as EventListener);
+    };
   }, [id]);
 
   // 게시글 삭제
@@ -233,6 +299,10 @@ export const CommunityDetail: React.FC = () => {
         };
         if (res.liked) addLikedPost(likedPost);
         else removeLikedPost(post.postId, 'board');
+          try {
+            const { getLikedPosts } = await import('../../utils/myPageStore');
+            console.debug('[CommunityPage] after persist liked posts:', getLikedPosts().map(p => `${p.type}:${p.id}`));
+          } catch (e) {}
       } catch (e) {
         console.error('Failed to persist liked board to localStorage', e);
       }
@@ -241,6 +311,30 @@ export const CommunityDetail: React.FC = () => {
       console.error('[boardsService.likeBoard] 에러:', err);
     } finally {
       setLikeLoading(false);
+    }
+  };
+
+  // 스크랩: 별도 저장소에 보관하여 좋아요와 분리
+  const handleScrap = async () => {
+    if (!post) return;
+    try {
+      const { getSavedBoards, addSavedBoard, removeSavedBoard } = await import('../../utils/myPageStore');
+      const exists = getSavedBoards().some(l => Number(l.id) === post.postId);
+      const item = {
+        id: post.postId,
+        title: post.title,
+        author: post.authorName,
+        date: post.createdAt?.slice(0,10),
+      };
+      if (!exists) {
+        addSavedBoard(item);
+        setIsScrapped(true);
+      } else {
+        removeSavedBoard(post.postId);
+        setIsScrapped(false);
+      }
+    } catch (e) {
+      console.error('handleScrap failed', e);
     }
   };
 
@@ -305,36 +399,62 @@ export const CommunityDetail: React.FC = () => {
 
       <div className="relative z-10 max-w-4xl mx-auto pt-48 pb-20 px-4">
         <header className="mb-10">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold">
+          <button onClick={() => {
+              const fromPath = (location.state as any)?.from as string | undefined;
+              if (fromPath) navigate(fromPath);
+              else if (window.history.length > 1) navigate(-1);
+              else navigate('/community');
+            }} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold">
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
             목록으로 돌아가기
           </button>
           <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tighter leading-tight mb-5">{post.title}</h1>
-          <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
-            <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-                <img
-                  src="/images/cat_logo.png"
-                  alt="Author"
-                  className="w-full h-full object-cover"
-                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
-                />
-            </div>
-            <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
-            <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
-            {isAuthor && (
-              <>
-                <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="ml-2 px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
-                <button
-                  onClick={handleDelete}
-                  disabled={deleteLoading}
-                  className="ml-2 px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
-                >
-                  {deleteLoading ? '삭제중...' : '삭제'}
+            <div className="flex items-center justify-between gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
+              <div className="flex items-center gap-4">
+                <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
+                  <img
+                    src="/images/cat_logo.png"
+                    alt="Author"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
+                    <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
+                    <span className="text-sm text-zinc-500 flex items-center gap-2">
+                      <Eye size={14} /> <span className="text-zinc-400">조회수 {post.views ?? 0}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-3 py-1 rounded-lg border transition-colors group ${post?.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                  {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
+                  <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
                 </button>
-                {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
-              </>
-            )}
-          </div>
+
+                <button onClick={handleScrap} className={`p-2 rounded-lg border group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                  <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
+                </button>
+
+                {isAuthor && (
+                  <>
+                    <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
+                    <button
+                      onClick={handleDelete}
+                      disabled={deleteLoading}
+                      className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
+                    >
+                      {deleteLoading ? '삭제중...' : '삭제'}
+                    </button>
+                    {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
+                  </>
+                )}
+              </div>
+            </div>
         </header>
 
         <main className="bg-transparent min-h-[300px]">
@@ -453,8 +573,6 @@ export const CommunityDetail: React.FC = () => {
             <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group" disabled>
               <MessageCircle size={16} className="group-hover:text-blue-400 transition-colors" /><span className="font-semibold text-sm">{post.comments.length}</span>
             </button>
-            <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors group ${post.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>{likeLoading ? '...' : <Heart size={16} className={post.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}<span className="font-semibold text-sm">{post.likes}</span></button>
-            <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group"><Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" /></button>
         </footer>
       </div>
     </div>

@@ -76,6 +76,11 @@ const authSlice = createSlice({
       state.email = action.payload.email;
       state.profileImage = action.payload.profileImage || null;
       state.socialType = action.payload.socialType || null;
+      try {
+        // trigger myPage rehydrate listeners after login
+        window.dispatchEvent(new CustomEvent('myPage:savedUpdated'));
+        window.dispatchEvent(new CustomEvent('myPage:likedUpdated'));
+      } catch {}
     },
     setLogout: (state) => {
       state.isLoggedIn = false;
@@ -86,6 +91,11 @@ const authSlice = createSlice({
       state.email = null;
       state.profileImage = null;
       state.socialType = null;
+      try {
+        // notify UI that auth changed (components can reload scoped data)
+        window.dispatchEvent(new CustomEvent('myPage:savedUpdated'));
+        window.dispatchEvent(new CustomEvent('myPage:likedUpdated'));
+      } catch {}
     },
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
