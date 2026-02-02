@@ -99,6 +99,9 @@ const MyPage: React.FC = () => {
 
   const [recentScore, setRecentScore] = useState<number | null>(null);
   const [isRecentLoaded, setIsRecentLoaded] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<string>(() => {
+    return new Date().toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, '');
+  });
 
   React.useEffect(() => {
     let mounted = true;
@@ -146,6 +149,15 @@ const MyPage: React.FC = () => {
         if (!latest) {
           if (mounted) setIsRecentLoaded(true);
           return;
+        }
+
+        // set header's last updated date from latest interview (finishedAt > startedAt)
+        try {
+          const dt = latest.finishedAt ?? latest.startedAt ?? latest.createdAt ?? new Date().toISOString();
+          const formatted = new Date(dt).toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, '');
+          if (mounted) setLastUpdated(formatted);
+        } catch (e) {
+          if (mounted) setLastUpdated(new Date().toLocaleDateString('ko-KR').replace(/\. /g, '.').replace(/\.$/, ''));
         }
 
         const result = await interviewService.getInterviewResult(latest.interviewId);
@@ -219,7 +231,7 @@ const MyPage: React.FC = () => {
       <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
         <StatCard
           icon={<BarChart3 size={16}/>} 
-          label="최근 면접 점수"
+          label="최근 면접 평균점수"
           value={!isRecentLoaded ? '-' : (recentScore != null ? String(Math.round(Number(recentScore))) : '-')}
           color="text-indigo-400"
         />
@@ -247,7 +259,7 @@ const MyPage: React.FC = () => {
       <section className="flex-1 flex flex-col min-h-0">
         <div className="flex items-end justify-between px-2 mb-6 shrink-0">
            <h3 className="text-4xl font-black italic tracking-tighter uppercase text-white leading-none">Performance <br/> <span className="text-cyan-500">Archives</span></h3>
-           <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Updated: 2026.02.02</span>
+           <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Updated: {lastUpdated}</span>
         </div>
         
         <div className="grid gap-4 flex-1">
