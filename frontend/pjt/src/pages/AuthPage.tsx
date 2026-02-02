@@ -56,21 +56,21 @@ export function AuthPage() {
 
   return (
     <>
-      <div className="flex justify-center items-center min-h-screen bg-black text-zinc-300 font-sans p-4 overflow-hidden">
+      <div className="flex justify-center items-center min-h-screen bg-bg-main text-text-sub font-sans p-4 overflow-hidden">
         <motion.div 
           key={location.pathname}
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 w-full max-w-md p-8 space-y-6 bg-zinc-900/50 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl shadow-indigo-500/10"
+          className="relative z-10 w-full max-w-md p-8 space-y-6 card-standard"
         >
           <motion.div variants={itemVariants} className="flex flex-col items-center space-y-4">
-            <div className="w-24 h-24 p-2 bg-white/10 rounded-full border border-white/20 shadow-lg">
+            <div className="w-24 h-24 p-2 bg-bg-card rounded-full border border-border-main shadow-lg">
               <img src="/images/cat_mascot.png" alt="DADAP Mascot" className="w-full h-full object-contain" />
             </div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-500">
+            <h3 className="text-text-main">
               {getTitle()}
-            </h2>
+            </h3>
           </motion.div>
           
           <motion.div variants={itemVariants}>

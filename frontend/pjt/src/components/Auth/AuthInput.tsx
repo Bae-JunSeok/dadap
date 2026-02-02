@@ -23,11 +23,13 @@ const AuthInput: React.FC<AuthInputProps> = ({
   onChange,
   required = false,
 }) => {
+  const errorId = `${id}-error`;
+
   return (
     <div className="flex flex-col space-y-1.5">
       <label 
         htmlFor={id} 
-        className="text-sm font-semibold text-zinc-400 ml-1"
+        className="text-sm font-semibold text-text-sub ml-1"
       >
         {label}
       </label>
@@ -38,10 +40,20 @@ const AuthInput: React.FC<AuthInputProps> = ({
         value={value} 
         onChange={onChange} 
         required={required} 
-        className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-lg text-white focus:outline-none focus:border-indigo-500 transition-all"
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : undefined}
+        className="w-full px-4 py-3 bg-bg-card border border-border-subtle rounded-lg text-text-main focus:outline-none focus:border-accent-primary transition-all"
         placeholder={placeholder || label}
       />
-      {error && <p className="text-xs text-red-400 mt-1 ml-1 font-medium">{error}</p>}
+      {error && (
+        <p 
+          id={errorId}
+          className="text-xs text-red-400 mt-1 ml-1 font-medium"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 };
