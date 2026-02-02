@@ -1,10 +1,10 @@
 import ModalFrame from '../../../starter-modals/ModalFrame';
-import Step1SelectDocType from '../../../starter-modals/Step1SelectDocType';
+import Step1SelectDocType from '../../../starter-modals/Step1SelectDocType/Step1SelectDocType';
 import Step1DocumentType from '../../../starter-modals/Step1DocumentType';
 import Step2UploadForm from '../../../starter-modals/Step2UploadForm';
 import Step2HistoryList from '../../../starter-modals/Step2HistoryList';
 import Step3Final from '../../../starter-modals/Step3Final';
-import CSCategorySelect from '../../../starter-modals/CategorySelect';
+import CSCategorySelect from '../../../starter-modals/CategorySelect/CategorySelect';
 import { STARTER_STYLES, STARTER_CARD_DATA } from './Starter.constants';
 import { useStarter } from './useStarter';
 

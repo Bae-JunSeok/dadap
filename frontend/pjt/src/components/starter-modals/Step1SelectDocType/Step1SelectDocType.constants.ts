@@ -1,0 +1,23 @@
+export const SELECT_DOC_VARIANTS = {
+  hidden: { opacity: 0, x: 20 },
+  visible: { 
+    opacity: 1, 
+    x: 0,
+    transition: { duration: 0.5, ease: "easeOut" }
+  }
+};
+
+export const STYLES = {
+  container: "text-text-main flex flex-col",
+  backButton: "flex items-center gap-2 text-text-muted hover:text-text-main transition-colors group px-8 pt-7 pb-2",
+  contentWrapper: "p-8 pt-4 pb-12 flex flex-col",
+  headerWrapper: "mb-6 text-left",
+  title: "text-text-main mb-1.5 tracking-tight",
+  description: "text-text-muted text-xs font-medium leading-relaxed",
+  buttonGrid: "flex flex-col gap-3.5 mb-2",
+  docButtonBase: "flex items-center justify-between p-5 rounded-2xl bg-bg-card border border-border-subtle hover:bg-bg-surface transition-all group",
+  iconWrapper: "p-3 rounded-xl transition-colors",
+  label: "font-bold text-base text-text-main block",
+  subLabel: "text-[10px] text-text-muted font-medium italic",
+  arrowIcon: "w-5 h-5 text-text-muted/20 group-hover:translate-x-1 group-hover:text-text-main transition-all"
+};
