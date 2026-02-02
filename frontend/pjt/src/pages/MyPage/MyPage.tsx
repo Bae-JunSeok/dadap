@@ -4,12 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Award, BarChart3, Bookmark, Activity
 } from 'lucide-react'; 
-import StatCard from '../components/MyPage/StatCard';
-import { getSavedProblems, getLikedPosts } from '../utils/myPageStore';
-import { mypageService } from '../api/services/mypageService';
-import { interviewService } from '../api/interviewService';
-import ContentCard from '../components/MyPage/ContentCard';
-import MypageModal from '../components/MyPage/MypageModal';
+import StatCard from "../../components/MyPage/StatCard";
+import { getSavedProblems, getLikedPosts } from "../../utils/myPageStore";
+import { mypageService } from "../../api/services/mypageService";
+import { interviewService } from "../../api/interviewService";
+import ContentCard from '../../components/MyPage/ContentCard';
+import MypageModal from '../../components/MyPage/MypageModal';
 
 const CONTENT_SECTIONS = [
   { 
@@ -71,8 +71,8 @@ const MyPage: React.FC = () => {
       // fall back to getLikedPosts for backwards compatibility
       let boards = 0;
       try {
-        // dynamic import to avoid circular issues in some bundlers
-        const m = require('../utils/myPageStore');
+      // dynamic import to avoid circular issues in some bundlers
+      const m = require('../../utils/myPageStore');
         boards = (m.getSavedBoards ? m.getSavedBoards() : []).length || (m.getLikedPosts ? m.getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
       } catch (e) {
         boards = getLikedPosts().filter(p => p.type === 'board').length;
@@ -189,7 +189,7 @@ const MyPage: React.FC = () => {
         const saved = getSavedProblems().length;
         let boards = 0;
         try {
-          const { getSavedBoards, getLikedPosts } = await import('../utils/myPageStore');
+          const { getSavedBoards, getLikedPosts } = await import('../../utils/myPageStore');
           boards = (getSavedBoards ? getSavedBoards().length : 0) || (getLikedPosts ? getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
         } catch (e) {
           boards = getLikedPosts().filter(p => p.type === 'board').length;
