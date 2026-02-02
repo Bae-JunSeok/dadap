@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
-  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight, Eye
+  MessageCircle, Heart, ArrowLeft, ChevronLeft, ChevronRight, Eye
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -22,7 +22,7 @@ import { boardsService } from '../../api/myBoardsService';
 import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsService';
 
 // NOTE: we use a global pending map below to dedupe in-flight requests
-const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
+const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: number, data: { likes: number; liked: boolean; views?: number }) => void }> = ({ post, onToggleLike }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
   const title = post.title || '(제목 없음)';
@@ -34,25 +34,52 @@ const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
       onClick={() => navigate(`/community/${post.postId}`)}
       className="group relative block bg-transparent border-b border-zinc-800/50 p-6 transition-all duration-300 hover:bg-white/[0.02] cursor-pointer"
     >
-      <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="flex-1">
-          <h3 className="text-xl font-bold text-white group-hover:text-indigo-400 transition-colors mb-2">
+          <div className="flex items-center gap-3 mb-2">
+            {post.category && (
+              <span className="inline-block text-xs px-3 py-1 rounded-full bg-zinc-900/60 text-indigo-400 border border-zinc-800">{post.category}</span>
+            )}
+          </div>
+          <h3 className="text-2xl md:text-3xl font-extrabold text-indigo-400 group-hover:text-indigo-300 transition-colors mb-2">
             {title}
           </h3>
         </div>
-        <div className="flex items-center gap-6 text-zinc-500 text-xs font-medium mt-2 sm:mt-0 w-full sm:w-auto justify-between sm:justify-end">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-                <img src="/images/cat_logo.png" alt="user" className="w-full h-full object-cover" />
+        <div className="flex items-center gap-6 text-zinc-500 text-sm font-medium mt-2 sm:mt-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
+              <img src="/images/cat_logo.png" alt="user" className="w-full h-full object-cover" />
             </div>
             <span className="text-zinc-400">{authorName}</span>
           </div>
-          <span className="hidden sm:block text-zinc-600">|</span>
-          <span>{createdAt}</span>
-          <div className="flex items-center gap-4 ml-4">
-            <div className="flex items-center gap-1.5 hover:text-rose-400 transition-colors">
-                <Heart size={14} /> <span>{likes}</span>
-            </div>
+          <span className="text-zinc-600 hidden sm:block">{createdAt}</span>
+          <div
+            className={`flex items-center gap-2 transition-colors ${post.liked ? 'text-rose-400' : 'hover:text-rose-400'}`}
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                const res = await boardsService.likeBoard(post.postId);
+                onToggleLike && onToggleLike(post.postId, { likes: res.likes, liked: res.liked, views: res.views });
+                try {
+                  const { addLikedPost, removeLikedPost } = await import('../../utils/myPageStore');
+                  const likedPost = {
+                    id: post.postId,
+                    type: 'board' as const,
+                    title: post.title,
+                    author: post.authorName,
+                    date: post.createdAt?.slice(0,10),
+                    likes: res.likes,
+                  };
+                  if (res.liked) addLikedPost(likedPost);
+                  else removeLikedPost(post.postId, 'board');
+                } catch (e) { console.error('persist liked post failed', e); }
+              } catch (err) {
+                console.error('[CommunityItem] like failed', err);
+              }
+            }}
+          >
+            <Heart size={16} />
+            <span className="font-semibold">{likes}</span>
           </div>
         </div>
       </div>
@@ -121,7 +148,15 @@ export const CommunityList: React.FC = () => {
             </div>
           ) : Array.isArray(posts) && posts.length > 0 ? (
             // posts가 배열일 때 무조건 렌더링 (key는 postId 없으면 idx)
-            posts.map((post, idx) => <CommunityItem key={post?.postId ?? idx} post={post} />)
+            posts.map((post, idx) => (
+              <CommunityItem
+                key={post?.postId ?? idx}
+                post={post}
+                onToggleLike={(postId, data) => {
+                  setPosts(prev => prev.map(p => p.postId === postId ? { ...p, likes: data.likes, liked: data.liked, views: data.views ?? p.views } : p));
+                }}
+              />
+            ))
           ) : (
             <div className="text-center py-20 border-b border-zinc-800/50">
               <p className="text-zinc-500">게시글이 없습니다.</p>
@@ -149,7 +184,7 @@ export const CommunityDetail: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [likeLoading, setLikeLoading] = React.useState(false);
-  const [isScrapped, setIsScrapped] = React.useState(false);
+  
   const [commentContent, setCommentContent] = React.useState('');
   const [commentLoading, setCommentLoading] = React.useState(false);
   const [commentError, setCommentError] = React.useState<string | null>(null);
@@ -207,28 +242,11 @@ export const CommunityDetail: React.FC = () => {
 
       PENDING.set(pendingKey, reqPromise);
     
-      // initialize scrapped state from local saved boards (scrap)
-      (async () => {
-        try {
-          const { getSavedBoards } = await import('../../utils/myPageStore');
-          const exists = getSavedBoards().some(l => Number(l.id) === Number(id));
-          setIsScrapped(Boolean(exists));
-        } catch (e) { /* ignore */ }
-      })();
+      
     }, [id]);
 
   // Listen for myPage storage updates so this detail view updates when likes/saves change elsewhere
   React.useEffect(() => {
-    const handlerSaved = async () => {
-      const qid = Number(id);
-      if (!qid) return;
-      try {
-        const { getSavedBoards } = await import('../../utils/myPageStore');
-        const saved = getSavedBoards().some(s => Number(s.id) === qid);
-        setIsScrapped(Boolean(saved));
-      } catch (e) { console.error('scrapUpdated handler failed', e); }
-    };
-
     const handlerLiked = async () => {
       const qid = Number(id);
       if (!qid) return;
@@ -241,10 +259,8 @@ export const CommunityDetail: React.FC = () => {
       } catch (e) { console.error('likedUpdated handler failed', e); }
     };
 
-    window.addEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
     window.addEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     return () => {
-      window.removeEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
       window.removeEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     };
   }, [id]);
@@ -314,29 +330,7 @@ export const CommunityDetail: React.FC = () => {
     }
   };
 
-  // 스크랩: 별도 저장소에 보관하여 좋아요와 분리
-  const handleScrap = async () => {
-    if (!post) return;
-    try {
-      const { getSavedBoards, addSavedBoard, removeSavedBoard } = await import('../../utils/myPageStore');
-      const exists = getSavedBoards().some(l => Number(l.id) === post.postId);
-      const item = {
-        id: post.postId,
-        title: post.title,
-        author: post.authorName,
-        date: post.createdAt?.slice(0,10),
-      };
-      if (!exists) {
-        addSavedBoard(item);
-        setIsScrapped(true);
-      } else {
-        removeSavedBoard(post.postId);
-        setIsScrapped(false);
-      }
-    } catch (e) {
-      console.error('handleScrap failed', e);
-    }
-  };
+  
 
   // 댓글 작성
   const handleCommentSubmit = async (e: React.FormEvent) => {
@@ -435,10 +429,7 @@ export const CommunityDetail: React.FC = () => {
                   {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
                   <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
                 </button>
-
-                <button onClick={handleScrap} className={`p-2 rounded-lg border group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                  <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
-                </button>
+                
 
                 {isAuthor && (
                   <>
