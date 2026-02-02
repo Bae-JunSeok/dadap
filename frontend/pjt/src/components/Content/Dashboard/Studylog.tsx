@@ -484,8 +484,14 @@ const StudyLog: React.FC = () => {
                 <div className="bg-[#111111] border border-zinc-800 rounded-2xl p-5 shrink-0">
                   <h3 className="text-base font-bold text-white mb-3 flex items-center gap-2"><ScanLine size={16}/> 학습 기여도</h3>
                                     <div className="grid grid-cols-2 gap-4 text-center">
-                                        <div><p className="text-3xl font-bold text-blue-400">{totalDays}</p><p className="text-xs text-gray-400 mt-1">총 학습일</p></div>
-                                        <div><p className="text-3xl font-bold text-emerald-400">{streak?.currentStreak ?? 0}</p><p className="text-xs text-gray-400 mt-1">최대 연속일</p></div>
+                                        <div>
+                                            <p className="text-3xl font-bold text-blue-400">{totalDays}</p>
+                                            <p className="text-xs text-gray-400 mt-1">{`${selectedDate.getMonth() + 1}월 총 학습일`}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-3xl font-bold text-emerald-400">{streak?.currentStreak ?? 0}</p>
+                                            <p className="text-xs text-gray-400 mt-1">최대 연속일</p>
+                                        </div>
                                     </div>
                 </div>
                 <div className="bg-[#111111] border border-gray-800 rounded-2xl p-6 shrink-0">

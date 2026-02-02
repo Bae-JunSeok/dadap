@@ -1,5 +1,5 @@
 // filepath: src/pages/Study/StudyDetail.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -21,6 +21,9 @@ const StudyDetail: React.FC = () => {
   
   const dispatch = useDispatch();
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [scrapLoading, setScrapLoading] = useState(false);
+  const [isScrapped, setIsScrapped] = useState(false);
+  const initRef = useRef(false);
 
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
@@ -39,24 +42,125 @@ const StudyDetail: React.FC = () => {
     navigate(`/study/category/${target}?page=${page}`);
   };
 
-  const handleToggleLike = () => {
-    if (post) dispatch(toggleLike(post.id));
+  const handleToggleLike = async () => {
+    if (!post) return;
+    const newLiked = !post.isLiked;
+    // Update redux state for immediate UI
+    dispatch(toggleLike(post.id));
+
+    // Persist liked post to localStorage for MyPage
+    try {
+      const likedPost = {
+        id: post.id,
+        type: 'study' as const,
+        title: post.title,
+        author: post.author,
+        date: post.date,
+        likes: newLiked ? (post.likes + 1) : (post.likes - 1),
+      };
+      if (newLiked) {
+        const { addLikedPost } = await import('../../utils/myPageStore');
+        addLikedPost(likedPost);
+      } else {
+        const { removeLikedPost } = await import('../../utils/myPageStore');
+        removeLikedPost(post.id, 'study');
+      }
+    } catch (e) {
+      console.error('Failed persisting liked post to localStorage', e);
+    }
   };
+
+  // Initialize scrap/like state from localStorage once the post is available in Redux
+  useEffect(() => {
+    const qid = Number(id);
+    if (!qid) return;
+    if (initRef.current) return;
+
+    (async () => {
+      try {
+        const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+        // saved state can be set immediately
+        try {
+          const saved = getSavedProblems().some(s => Number(s.id) === qid);
+          setIsScrapped(Boolean(saved));
+        } catch (e) { console.error('init saved check failed', e); }
+
+        // For liked state, wait until the post exists in Redux posts, then update Redux
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          try {
+            const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+            if (liked && !existing.isLiked) {
+              const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+              dispatch(setPosts(updated));
+            }
+          } catch (e) { console.error('init liked check failed', e); }
+
+          initRef.current = true;
+        }
+      } catch (e) {
+        console.error('failed to init mypage state', e);
+        initRef.current = true;
+      }
+    })();
+  }, [id, posts, dispatch]);
+
+  // Listen for myPage storage updates so UI inside this page updates when user unlikes/unsaves elsewhere
+  useEffect(() => {
+    const savedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getSavedProblems } = await import('../../utils/myPageStore');
+        const saved = getSavedProblems().some(s => Number(s.id) === qid);
+        setIsScrapped(Boolean(saved));
+      } catch (e) { console.error('savedUpdated handler failed', e); }
+    };
+
+    const likedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getLikedPosts } = await import('../../utils/myPageStore');
+        const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          if (!liked && existing.isLiked) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: false, likes: Math.max(0, (p.likes || 0) - 1) } : p);
+            dispatch(setPosts(updated));
+          } else if (liked && !existing.isLiked) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+            dispatch(setPosts(updated));
+          }
+        }
+      } catch (e) { console.error('likedUpdated handler failed', e); }
+    };
+
+    window.addEventListener('myPage:savedUpdated', savedHandler as EventListener);
+    window.addEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', savedHandler as EventListener);
+      window.removeEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    };
+  }, [id, posts, dispatch]);
 
   useEffect(() => {
     const qid = Number(id);
     if (!qid) return;
 
-    // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
-    const localViews = incrementViewCount(qid);
-
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
+      // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
+      const localViews = incrementViewCount(qid);
+
       const fetchDetail = async () => {
         try {
           setLoadingDetail(true);
           const res = await interviewService.getQuestionDetail(qid);
           const data: any = res;
+          // determine scrap state from backend response if provided
+          const scrapFlag = data?.scrapExists ?? data?.isScraped ?? data?.scrapped ?? false;
+          setIsScrapped(Boolean(scrapFlag));
           
           console.log("API Response Data:", data); 
 
@@ -91,6 +195,26 @@ const StudyDetail: React.FC = () => {
             content,
             modelAnswer,
           };
+
+          // Apply local persisted saved/liked overrides so UI reflects localStorage on refresh
+          try {
+            const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+            try {
+              const saved = getSavedProblems().some(s => Number(s.id) === qid);
+              // prefer backend scrapFlag but fallback to local saved
+              if (saved) setIsScrapped(true);
+            } catch (e) { console.error('apply local saved check failed', e); }
+
+            try {
+              const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+              if (liked && !newPost.isLiked) {
+                newPost.isLiked = true;
+                newPost.likes = (newPost.likes || 0) + 1;
+              }
+            } catch (e) { console.error('apply local liked check failed', e); }
+          } catch (e) {
+            console.error('failed to apply local mypage overrides', e);
+          }
 
           if (idx >= 0) {
             updatedPosts[idx] = newPost;
@@ -248,8 +372,45 @@ const StudyDetail: React.FC = () => {
               <Eye size={16} className="group-hover:text-amber-400 transition-colors" />
               <span className="font-semibold text-sm">{post.views}</span>
             </button>
-            <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group">
-              <Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" />
+            <button
+              onClick={async () => {
+                if (!post) return;
+                setScrapLoading(true);
+                try {
+                  const qid = post.id;
+                  if (!isScrapped) {
+                    await interviewService.addQuestionScrap(qid);
+                    setIsScrapped(true);
+                    try {
+                      const { addSavedProblem } = await import('../../utils/myPageStore');
+                      addSavedProblem({
+                        id: qid,
+                        category: post.category || 'CS',
+                        subCategory: post.category || 'General',
+                        title: post.title,
+                        difficulty: 'Medium',
+                        savedDate: new Date().toISOString().slice(0,10),
+                        tags: [],
+                      });
+                    } catch (e) { console.error('persist saved problem failed', e); }
+                  } else {
+                    await interviewService.removeQuestionScrap(qid);
+                    setIsScrapped(false);
+                    try {
+                      const { removeSavedProblem } = await import('../../utils/myPageStore');
+                      removeSavedProblem(qid);
+                    } catch (e) { console.error('remove saved problem failed', e); }
+                  }
+                } catch (e) {
+                  console.error('Failed to toggle scrap', e);
+                } finally {
+                  setScrapLoading(false);
+                }
+              }}
+              disabled={scrapLoading}
+              className={`p-2 rounded-lg transition-colors ${isScrapped ? 'text-indigo-400 bg-zinc-900/30 border border-indigo-500/30' : 'text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800'}`}
+            >
+              <Bookmark size={16} className="transition-colors" />
             </button>
         </footer>
       </div>
