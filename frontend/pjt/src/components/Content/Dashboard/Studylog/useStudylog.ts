@@ -93,9 +93,15 @@ export const useStudylog = () => {
   }, [logs]);
 
   const calendarDays = useMemo(() => {
+    // 선택된 날짜가 속한 주의 일요일을 시작일로 설정하여 한 주를 보여줍니다.
+    // 이렇게 하면 같은 주 내의 날짜를 클릭할 때 달력이 움직이지 않습니다.
+    const startOfWeek = new Date(selectedDate);
+    const day = startOfWeek.getDay(); // 0(일) ~ 6(토)
+    startOfWeek.setDate(selectedDate.getDate() - day);
+
     return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(selectedDate);
-      d.setDate(selectedDate.getDate() + (i - 3));
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
       return d;
     });
   }, [selectedDate]);
