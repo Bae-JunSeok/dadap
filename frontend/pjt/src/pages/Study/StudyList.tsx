@@ -226,7 +226,7 @@ const StudyList: React.FC = () => {
         <footer className="flex justify-center items-center gap-3 mt-16 pb-16">
           <button
             onClick={() => setPage(0)}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page <= 0}
             title="First Page"
           >
@@ -234,7 +234,7 @@ const StudyList: React.FC = () => {
           </button>
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page <= 0}
           >
             <ChevronLeft size={18} />
@@ -252,8 +252,8 @@ const StudyList: React.FC = () => {
                   onClick={() => setPage(p)}
                   className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${
                     p === page
-                      ? 'bg-indigo-600 border border-indigo-500 text-white'
-                      : 'bg-bg-card border-border-main text-text-sub hover:text-text-main'
+                      ? 'bg-accent-primary border border-accent-primary text-white shadow-lg shadow-accent-primary/20'
+                      : 'bg-bg-card border border-border-main text-text-sub hover:text-text-main hover:border-accent-primary/30'
                   }`}
                 >
                   {p + 1}
@@ -263,14 +263,14 @@ const StudyList: React.FC = () => {
           })()}
           <button
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page >= totalPages - 1}
           >
             <ChevronRight size={18} />
           </button>
           <button
             onClick={() => setPage(totalPages - 1)}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page >= totalPages - 1}
             title="Last Page"
           >
