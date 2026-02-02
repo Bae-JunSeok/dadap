@@ -100,6 +100,7 @@ public class InterviewQueryService {
                         t.getTurnIndex(),
                         t.isFollowUp(),
                         (t.getParentTurn() != null ? t.getParentTurn().getId() : null),
+                        (t.getQuestion() != null ? t.getQuestion().getId() : null),
                         t.getQuestionText(),
                         t.getAnswerText(),
                         t.getFeedbackText(),
