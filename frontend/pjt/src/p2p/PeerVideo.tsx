@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Peer from 'peerjs';
+import { initPeerWithShortId } from './peerId';
 
 const PeerVideo: React.FC = () => {
   const myVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -11,26 +11,19 @@ const PeerVideo: React.FC = () => {
   const currentCallRef = React.useRef<any>(null);
 
   useEffect(() => {
-    // localStorage에 저장된 peerId가 있으면 재사용
-    const savedId = localStorage.getItem('peerId') || undefined;
-    const p = new Peer(savedId, {
+    const p = initPeerWithShortId({
       host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
       port: 443,
-      path: '/dadab-peer',
-      secure: true, // 로컬 HTTP 테스트용
+      path: '/dadab-peer', 
+      secure: true,
       config: {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
       }
-    });
+    }, 'peerId', 6, 3);
 
     p.on('open', (id: string) => {
       setMyId(id);
       console.log('Peer open id=', id);
-      try {
-        localStorage.setItem('peerId', id);
-      } catch (e) {
-        // ignore
-      }
     });
 
     // 에러/상태 로그 추가

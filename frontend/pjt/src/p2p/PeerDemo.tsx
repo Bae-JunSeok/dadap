@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Peer from 'peerjs';
+import { initPeerWithShortId } from './peerId';
 
 const PeerDemo: React.FC = () => {
   const myVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -11,23 +11,19 @@ const PeerDemo: React.FC = () => {
   const currentCallRef = React.useRef<any>(null);
 
   useEffect(() => {
-    const savedId = localStorage.getItem('peerId') || undefined;
-    const p = new Peer(savedId, {
-          host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
-          port: 443,
-          path: '/dadab-peer',
-          secure: true, // 로컬 HTTP 테스트용
-          config: {
-            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-          }
-        });
+    const p = initPeerWithShortId({
+      host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
+      port: 443,
+      path: '/dadab-peer',
+      secure: true,
+      config: {
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      }
+    }, 'peerId', 6, 3);
 
     p.on('open', (id: string) => {
       setMyId(id);
       console.log('Peer open id=', id);
-      try {
-        localStorage.setItem('peerId', id);
-      } catch (e) {}
     });
 
     // 에러/상태 로그 추가
@@ -45,7 +41,7 @@ const PeerDemo: React.FC = () => {
     p.on('disconnected', () => {
       console.warn('Peer disconnected');
     });
-
+ 
     p.on('close', () => {
       console.warn('Peer closed');
     });
