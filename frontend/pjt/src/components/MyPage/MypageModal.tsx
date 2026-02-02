@@ -1,7 +1,6 @@
 import React from 'react';
 import MypageModalFrame from './MypageModalFrame';
 
-
 interface MypageModalProps {
   open: boolean;
   message: string;
@@ -13,15 +12,14 @@ interface MypageModalProps {
   onCancel?: () => void;
   confirmText?: string;
   cancelText?: string;
-  confirmType?: 'success' | 'error' | 'info'; // 확인/취소 모드의 경고 스타일 지정
+  confirmType?: 'success' | 'error' | 'info';
 }
-
 
 const MypageModal: React.FC<MypageModalProps> = ({
   open,
   message,
   onClose,
-  type = 'success',
+  type = 'info', // 기본값 변경: success -> info
   title,
   buttonText,
   onConfirm,
@@ -30,10 +28,8 @@ const MypageModal: React.FC<MypageModalProps> = ({
   cancelText = '취소',
   confirmType = 'success',
 }) => {
-  // 기본 타이틀 지정
   const defaultTitle = type === 'success' ? '성공' : type === 'error' ? '오류 발생' : type === 'confirm' ? '확인' : '알림';
 
-  // 확인/취소 모드 지원
   if (type === 'confirm') {
     return (
       <MypageModalFrame
@@ -42,7 +38,6 @@ const MypageModal: React.FC<MypageModalProps> = ({
         type={type}
         title={title || defaultTitle}
         message={message}
-        buttonText={undefined}
         onConfirm={onConfirm}
         onCancel={onCancel}
         confirmText={confirmText}
@@ -52,7 +47,6 @@ const MypageModal: React.FC<MypageModalProps> = ({
     );
   }
 
-  // 기존 단일 버튼 모드
   return (
     <MypageModalFrame
       open={open}
