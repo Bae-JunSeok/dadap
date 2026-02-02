@@ -136,7 +136,7 @@ const SavedProblems: React.FC = () => {
                         <Bookmark size={16} />
                       </button>
 
-                      <button onClick={() => navigate(`/community/${entry.data.id}`)} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white">View</button>
+                      <button onClick={() => navigate(`/community/${entry.data.id}`, { state: { from: '/mypage/saved' } })} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white">View</button>
                     </div>
                   </div>
                 </motion.div>

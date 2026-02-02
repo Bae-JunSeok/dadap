@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
   MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight, Eye
 } from 'lucide-react';
@@ -144,6 +144,7 @@ export const CommunityList: React.FC = () => {
 export const CommunityDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [post, setPost] = React.useState<BoardPost | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -364,49 +365,62 @@ export const CommunityDetail: React.FC = () => {
 
       <div className="relative z-10 max-w-4xl mx-auto pt-48 pb-20 px-4">
         <header className="mb-10">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold">
+          <button onClick={() => {
+              const fromPath = (location.state as any)?.from as string | undefined;
+              if (fromPath) navigate(fromPath);
+              else if (window.history.length > 1) navigate(-1);
+              else navigate('/community');
+            }} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold">
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
             목록으로 돌아가기
           </button>
           <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tighter leading-tight mb-5">{post.title}</h1>
-            <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
-            <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-                <img
-                  src="/images/cat_logo.png"
-                  alt="Author"
-                  className="w-full h-full object-cover"
-                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
-                />
-            </div>
-            <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
-            <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
-            <span className="text-sm text-zinc-500 flex items-center gap-2">
-              <Eye size={14} /> <span className="text-zinc-400">조회수 {post.views ?? 0}</span>
-            </span>
-            {/* 상단 좋아요 / 스크랩 버튼 */}
-            <div className="flex items-center gap-3 ml-4">
-              <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-3 py-1 rounded-lg border transition-colors group ${post?.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
-                <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
-              </button>
-              <button onClick={handleScrap} className={`p-2 rounded-lg border ${isScrapped ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                <Bookmark size={16} />
-              </button>
-            </div>
-            {isAuthor && (
-              <>
-                <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="ml-2 px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
-                <button
-                  onClick={handleDelete}
-                  disabled={deleteLoading}
-                  className="ml-2 px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
-                >
-                  {deleteLoading ? '삭제중...' : '삭제'}
+            <div className="flex items-center justify-between gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
+              <div className="flex items-center gap-4">
+                <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
+                  <img
+                    src="/images/cat_logo.png"
+                    alt="Author"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
+                    <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
+                    <span className="text-sm text-zinc-500 flex items-center gap-2">
+                      <Eye size={14} /> <span className="text-zinc-400">조회수 {post.views ?? 0}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-3 py-1 rounded-lg border transition-colors group ${post?.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                  {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
+                  <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
                 </button>
-                {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
-              </>
-            )}
-          </div>
+
+                <button onClick={handleScrap} className={`p-2 rounded-lg border ${isScrapped ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                  <Bookmark size={16} />
+                </button>
+
+                {isAuthor && (
+                  <>
+                    <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
+                    <button
+                      onClick={handleDelete}
+                      disabled={deleteLoading}
+                      className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
+                    >
+                      {deleteLoading ? '삭제중...' : '삭제'}
+                    </button>
+                    {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
+                  </>
+                )}
+              </div>
+            </div>
         </header>
 
         <main className="bg-transparent min-h-[300px]">
@@ -525,8 +539,6 @@ export const CommunityDetail: React.FC = () => {
             <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group" disabled>
               <MessageCircle size={16} className="group-hover:text-blue-400 transition-colors" /><span className="font-semibold text-sm">{post.comments.length}</span>
             </button>
-            <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors group ${post.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>{likeLoading ? '...' : <Heart size={16} className={post.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}<span className="font-semibold text-sm">{post.likes}</span></button>
-            <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group"><Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" /></button>
         </footer>
       </div>
     </div>

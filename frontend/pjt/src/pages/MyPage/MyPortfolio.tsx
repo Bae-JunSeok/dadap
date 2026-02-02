@@ -7,6 +7,8 @@ import { boardsService } from '../../api/myBoardsService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { type RootState } from '../../redux/store';
 import FileItem from '../../components/MyPage/FileItem';
+import MyPageHeader from '../../components/MyPage/MyPageHeader';
+import ModalFrame from '../../components/starter-modals/ModalFrame';
 import { getLikedPosts, type LikedPost } from '../../utils/myPageStore';
 import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
 
