@@ -153,6 +153,10 @@ export const CommunityDetail: React.FC = () => {
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const [commentToDelete, setCommentToDelete] = React.useState<number | null>(null);
 
+  // image error / retry handling for external CDN images
+  const [imgError, setImgError] = React.useState(false);
+  const [imgRetryCount, setImgRetryCount] = React.useState(0);
+
   // 현재 로그인한 사용자 정보 확인: localStorage의 `userInfo`에서 nickname 사용
   let currentUser = '';
   try {
@@ -217,6 +221,21 @@ export const CommunityDetail: React.FC = () => {
       const res = await boardsService.likeBoard(post.postId);
       setPost((prev) => prev ? { ...prev, likes: res.likes, liked: res.liked, views: res.views } : prev);
       console.log('[boardsService.likeBoard] 응답:', res);
+      try {
+        const { addLikedPost, removeLikedPost } = await import('../../utils/myPageStore');
+        const likedPost = {
+          id: post.postId,
+          type: 'board' as const,
+          title: post.title,
+          author: post.authorName,
+          date: post.createdAt?.slice(0,10),
+          likes: res.likes,
+        };
+        if (res.liked) addLikedPost(likedPost);
+        else removeLikedPost(post.postId, 'board');
+      } catch (e) {
+        console.error('Failed to persist liked board to localStorage', e);
+      }
     } catch (err) {
       alert('좋아요 처리 실패');
       console.error('[boardsService.likeBoard] 에러:', err);
@@ -345,16 +364,38 @@ export const CommunityDetail: React.FC = () => {
             </ReactMarkdown>
             {/* 이미지 */}
             {post.imageUrl && (
-              <div className="my-8 flex justify-center">
-                <img
-                  src={post.imageUrl}
-                  alt="게시글 이미지"
-                  className="max-h-96 rounded-lg border border-zinc-800"
-                  onError={(e) => {
-                    // 이미지 로드 실패 시 placeholder로 교체
-                    (e.currentTarget as HTMLImageElement).src = '/images/image_placeholder.png';
-                  }}
-                />
+              <div className="my-8 flex justify-center relative">
+                {!imgError ? (
+                  <img
+                    key={`${post.imageUrl}?r=${imgRetryCount}`}
+                    src={`${post.imageUrl}?r=${imgRetryCount}`}
+                    alt="게시글 이미지"
+                    className="max-h-96 rounded-lg border border-zinc-800"
+                    onError={(e) => {
+                      const failedUrl = (e.currentTarget as HTMLImageElement).src;
+                      console.error('[CommunityDetail] 이미지 로드 실패 URL:', failedUrl);
+                      setImgError(true);
+                    }}
+                  />
+                ) : (
+                  <div className="w-full flex flex-col items-center gap-3">
+                    <img src="/images/image_placeholder.png" alt="이미지 없음" className="max-h-96 rounded-lg border border-zinc-800" />
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          // retry: bump query param to bypass caches and try loading again
+                          setImgRetryCount(c => c + 1);
+                          setImgError(false);
+                          console.log('[CommunityDetail] 이미지 재시도', post.imageUrl);
+                        }}
+                        className="px-3 py-1 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700"
+                      >
+                        재시도
+                      </button>
+                      <a href={post.imageUrl} target="_blank" rel="noreferrer" className="text-sm text-zinc-400 hover:underline">원본 열기</a>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
         </main>
