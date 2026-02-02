@@ -1,7 +1,7 @@
 // filepath: src/pages/Study/StudyDetail.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';
+import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -23,6 +23,7 @@ const StudyDetail: React.FC = () => {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [scrapLoading, setScrapLoading] = useState(false);
   const [isScrapped, setIsScrapped] = useState(false);
+  const [showFollowUps, setShowFollowUps] = useState(false);
   const initRef = useRef(false);
 
   // Redux에서 모든 게시글 가져오기
@@ -244,6 +245,7 @@ const StudyDetail: React.FC = () => {
             isLiked: post?.isLiked || false,
             content,
             modelAnswer,
+            followUpQuestions: data.followUpQuestions || [],
           };
 
           // Apply local persisted saved/liked overrides so UI reflects localStorage on refresh
@@ -287,6 +289,16 @@ const StudyDetail: React.FC = () => {
       fetchDetail();
     }
   }, [id, post, posts, dispatch, locationState]); 
+
+  // id가 변경될 때(다른 게시물로 이동할 때) 항상 맨 위로 스크롤합니다.
+  React.useEffect(() => {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    } catch (e) {
+      // 안전하게 실패 무시
+      try { window.scrollTo(0, 0); } catch (err) {}
+    }
+  }, [id]);
 
   // 아이콘 선택 (백엔드 값 기준, 최소 매핑)
   const getIcon = (category: string) => {
@@ -410,6 +422,48 @@ const StudyDetail: React.FC = () => {
                     <ReactMarkdown components={MarkdownComponents as any}>
                         {post.modelAnswer}
                     </ReactMarkdown>
+                  </div>
+                )}
+                {post.followUpQuestions && post.followUpQuestions.length > 0 && (
+                  <div className="mt-8 border-t border-zinc-800 pt-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-indigo-300 flex items-center gap-3">
+                        <span>후속 질문</span>
+                        <button
+                          onClick={() => setShowFollowUps((s) => !s)}
+                          className="p-1 rounded-md bg-zinc-900/30 hover:bg-zinc-900/50 transition-colors flex items-center justify-center"
+                          aria-expanded={showFollowUps}
+                          aria-controls="followup-list"
+                          title={showFollowUps ? '후속 질문 숨기기' : `후속 질문 보기 (${post.followUpQuestions.length})`}
+                        >
+                          {showFollowUps ? <ChevronUp size={18} className="text-indigo-200" /> : <ChevronDown size={18} className="text-indigo-200" />}
+                        </button>
+                      </h3>
+                      <div />
+                    </div>
+
+                    <div id="followup-list" className={`${showFollowUps ? 'block' : 'hidden'}`}>
+                      <div className="space-y-6">
+                        {post.followUpQuestions.map((f) => (
+                          <div
+                            key={f.questionId}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => navigate(`/study/post/${f.questionId}`, { state: { title: f.content, category: post.category, page: 0 } })}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/study/post/${f.questionId}`, { state: { title: f.content, category: post.category, page: 0 } }); }}
+                            className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-4 cursor-pointer hover:shadow-lg hover:border-indigo-500 transition-all"
+                          >
+                            <p className="text-md text-zinc-200 font-semibold mb-2">{f.content}</p>
+                            {f.modelAnswer && (
+                              <div className="text-sm text-zinc-400">
+                                <strong className="text-emerald-400">모범 답안: </strong>
+                                <span>{f.modelAnswer}</span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
               </>
