@@ -1,6 +1,7 @@
 package com.example.dapdap.auth.jwt;
 
 import com.example.dapdap.auth.domain.CustomUserDetails;
+import com.example.dapdap.auth.domain.UserStatus;
 import com.example.dapdap.users.entity.User;
 import com.example.dapdap.users.repository.UserRepository;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -67,6 +68,11 @@ public class JwtFilter extends OncePerRequestFilter {
 
         if (user == null) {
             unauthorized(response, "user not found");
+            return;
+        }
+
+        if (user.getStatus() == UserStatus.INACTIVE) {
+            unauthorized(response, "user inactive");
             return;
         }
 

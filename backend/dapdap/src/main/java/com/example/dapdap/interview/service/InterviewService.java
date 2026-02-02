@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -124,13 +125,17 @@ public class InterviewService {
             }
             List<Long> usedIds = turnRepository.findUsedPortfolioQuestionIds(interviewId);
 
-            PortfolioQuestion picked = usedIds.isEmpty()
+                PortfolioQuestion picked = usedIds.isEmpty()
                     ? portfolioQuestionRepository.findRandomMainByPortfolio(portfolioId)
                     .orElseThrow(() -> new IllegalArgumentException("해당 포트폴리오에서 질문을 찾을 수 없습니다. portfolioId=" + portfolioId))
                     : portfolioQuestionRepository.findRandomMainByPortfolioExclude(portfolioId, usedIds)
                     .orElseThrow(() -> new IllegalArgumentException("사용 가능한 질문이 더 이상 없습니다. portfolioId=" + portfolioId));
+                // 포트폴리오 질문의 topic/intent를 keywords로 채움
+                List<String> kw = new ArrayList<>();
+                if (picked.getTopic() != null && !picked.getTopic().isBlank()) kw.add(picked.getTopic());
+                if (picked.getIntent() != null && !picked.getIntent().isBlank()) kw.add(picked.getIntent());
 
-            turn = InterviewTurn.builder()
+                turn = InterviewTurn.builder()
                     .interview(interview)
                     .turnIndex(nextIndex)
                     .followUp(false)
@@ -140,6 +145,10 @@ public class InterviewService {
                     .questionText(picked.getContent())
                     .analysisStatus(AnalysisStatus.PENDING)
                     .build();
+
+                if (!kw.isEmpty()) {
+                keywords = kw;
+                }
         }
 
                 InterviewTurn savedTurn = turnRepository.save(turn);
