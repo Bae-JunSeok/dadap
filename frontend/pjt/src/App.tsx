@@ -20,7 +20,7 @@ import AboutPage from './pages/About/AboutPage';
 
 // 학습 커뮤니티 페이지 임포트
 import StudyList from './pages/Study/StudyList';
-import StudyDetail from './pages/Study/StudyDetail';
+import StudyDetail from './pages/Study/StudyDetail/StudyDetail';
 
 // 커뮤니티 페이지 임포트
 import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
