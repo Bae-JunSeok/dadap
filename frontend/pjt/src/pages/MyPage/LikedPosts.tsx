@@ -16,17 +16,26 @@ const LikedPosts: React.FC = () => {
   const posts = useSelector(selectAllPosts);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState(() => getLikedPosts());
+  const [category, setCategory] = useState<'ALL' | 'STUDY' | 'COMMUNITY'>('ALL');
   useEffect(() => {
     const handler = () => setItems(getLikedPosts());
     window.addEventListener('myPage:likedUpdated', handler as EventListener);
     return () => window.removeEventListener('myPage:likedUpdated', handler as EventListener);
   }, []);
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const filteredItems = useMemo(() => {
+    return items.filter(p => {
+      if (category === 'ALL') return p.type === 'board' || p.type === 'study';
+      if (category === 'COMMUNITY') return p.type === 'board';
+      return p.type === 'study';
+    });
+  }, [items, category]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
 
   const paged = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
-    return items.slice(start, start + PAGE_SIZE);
-  }, [items, page]);
+    return filteredItems.slice(start, start + PAGE_SIZE);
+  }, [filteredItems, page]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -48,6 +57,19 @@ const LikedPosts: React.FC = () => {
         showDot={false}
       />
 
+      {/* Category tabs */}
+      <div className="flex gap-3 mb-6">
+        {(['ALL','STUDY','COMMUNITY'] as const).map((c) => (
+          <button
+            key={c}
+            onClick={() => { setCategory(c as any); setPage(1); }}
+            className={`px-4 py-2 rounded-full text-sm font-semibold ${category === c ? 'bg-indigo-500 text-white shadow-[0_6px_20px_rgba(99,102,241,0.3)]' : 'bg-white/5 text-zinc-300 hover:bg-white/10'}`}
+          >
+            {c === 'ALL' ? 'ALL' : c === 'STUDY' ? 'STUDY' : 'COMMUNITY'}
+          </button>
+        ))}
+      </div>
+
       <motion.div
         variants={{
           hidden: { opacity: 0, y: 20 },
@@ -56,7 +78,7 @@ const LikedPosts: React.FC = () => {
         className="p-12 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-2xl"
       >
         <div className="grid grid-cols-1 gap-6">
-          {items.length === 0 ? (
+          {items.filter(p => (category === 'ALL' ? true : category === 'COMMUNITY' ? p.type === 'board' : p.type === 'study')).length === 0 ? (
             <p className="text-zinc-400 text-center py-12">좋아요한 글이 없습니다.</p>
             ) : (
             paged.map((item) => (
@@ -90,7 +112,10 @@ const LikedPosts: React.FC = () => {
                       </button>
                       <button onClick={() => {
                         if (item.type === 'study') navigate(`/study/post/${item.id}`);
-                        else navigate(`/community/${item.id}`);
+                        else {
+                          // Navigate to MyPage Docs/Portfolio area with board id query so user can view image in MyPage context
+                          navigate(`/mypage/docs?type=board&id=${item.id}`);
+                        }
                       }} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white shadow-md">View</button>
                     </div>
                 </div>

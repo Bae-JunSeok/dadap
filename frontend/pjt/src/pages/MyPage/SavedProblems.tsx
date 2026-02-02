@@ -3,32 +3,69 @@ import { motion } from 'framer-motion';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import SavedProblemItem from '../../components/MyPage/SavedProblemItem';
 import type { SavedProblem } from '../../components/MyPage/SavedProblemItem';
-import { getSavedProblems, removeSavedProblem } from '../../utils/myPageStore';
+import { getSavedProblems, removeSavedProblem, getLikedPosts, removeLikedPost } from '../../utils/myPageStore';
+import type { LikedPost } from '../../utils/myPageStore';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Bookmark } from 'lucide-react';
 
 const PAGE_SIZE = 7;
 
 const SavedProblems: React.FC = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<SavedProblem[]>(() => getSavedProblems());
+  const [savedItems, setSavedItems] = useState<SavedProblem[]>(() => getSavedProblems());
+  const [likedBoards, setLikedBoards] = useState<LikedPost[]>(() => getLikedPosts().filter(p => p.type === 'board'));
+  const [category, setCategory] = useState<'ALL' | 'STUDY' | 'COMMUNITY'>('ALL');
 
   useEffect(() => {
-    const handler = () => setItems(getSavedProblems());
-    window.addEventListener('myPage:savedUpdated', handler as EventListener);
-    return () => window.removeEventListener('myPage:savedUpdated', handler as EventListener);
+    const savedHandler = () => setSavedItems(getSavedProblems());
+    const likedHandler = () => setLikedBoards(getLikedPosts().filter(p => p.type === 'board'));
+    window.addEventListener('myPage:savedUpdated', savedHandler as EventListener);
+    window.addEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', savedHandler as EventListener);
+      window.removeEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    };
   }, []);
 
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const combined = useMemo(() => {
+    // Represent liked board items as simple objects for display alongside saved problems
+    const boardsAsSaved = likedBoards.map(b => ({
+      id: b.id,
+      title: b.title,
+      source: 'community',
+      author: b.author,
+      date: b.date,
+      __isBoard: true as const,
+    }));
+    // savedItems are problems; keep their shape. We'll render differently for boards.
+    return { problems: savedItems, boards: boardsAsSaved };
+  }, [savedItems, likedBoards]);
+
+  const allEntries = useMemo(() => {
+    return [
+      ...combined.problems.map(p => ({ kind: 'problem' as const, data: p })),
+      ...combined.boards.map(b => ({ kind: 'board' as const, data: b })),
+    ];
+  }, [combined]);
+
+  const filteredEntries = useMemo(() => {
+    if (category === 'ALL') return allEntries;
+    if (category === 'COMMUNITY') return allEntries.filter(e => e.kind === 'board');
+    // STUDY
+    return allEntries.filter(e => e.kind === 'problem');
+  }, [allEntries, category]);
+
+  const totalCount = filteredEntries.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [totalPages, page]);
 
   const paged = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
-    return items.slice(start, start + PAGE_SIZE);
-  }, [items, page]);
+    return filteredEntries.slice(start, start + PAGE_SIZE);
+  }, [filteredEntries, page]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -50,6 +87,19 @@ const SavedProblems: React.FC = () => {
         showDot={false}
       />
 
+      {/* Category tabs - match LikedPosts style */}
+      <div className="flex gap-3 mb-6">
+        {(['ALL','STUDY','COMMUNITY'] as const).map((c) => (
+          <button
+            key={c}
+            onClick={() => { setCategory(c as any); setPage(1); }}
+            className={`px-4 py-2 rounded-full text-sm font-semibold ${category === c ? 'bg-indigo-500 text-white shadow-[0_6px_20px_rgba(99,102,241,0.3)]' : 'bg-white/5 text-zinc-300 hover:bg-white/10'}`}
+          >
+            {c === 'ALL' ? 'ALL' : c === 'STUDY' ? 'STUDY' : 'COMMUNITY'}
+          </button>
+        ))}
+      </div>
+
       <motion.div
         variants={{
           hidden: { opacity: 0, y: 20 },
@@ -58,22 +108,45 @@ const SavedProblems: React.FC = () => {
         className="p-12 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-2xl"
       >
         <div className="grid grid-cols-1 gap-6">
-          {items.length === 0 ? (
-            <p className="text-zinc-400 text-center py-12">저장된 문제 목록이 없습니다.</p>
+          {totalCount === 0 ? (
+            <p className="text-zinc-400 text-center py-12">저장된 항목이 없습니다.</p>
           ) : (
-            paged.map((p) => (
-              <SavedProblemItem
-                key={p.id}
-                problem={p}
-                onSolve={(id) => navigate(`/study/post/${id}`)}
-                onDelete={(id, e) => { e.stopPropagation(); removeSavedProblem(id); }}
-              />
+            paged.map((entry, idx) => (
+              entry.kind === 'problem' ? (
+                <SavedProblemItem
+                  key={`p-${entry.data.id}`}
+                  problem={entry.data}
+                  onSolve={(id) => navigate(`/study/post/${id}`)}
+                  onDelete={(id, e) => { e.stopPropagation(); removeSavedProblem(id); }}
+                />
+              ) : (
+                // simple board card
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} key={`b-${entry.data.id}`} className="group relative">
+                  <div className="p-6 rounded-2xl border border-white/10 bg-white/[0.02] flex justify-between items-center">
+                    <div className="flex-1 pr-6">
+                      <h3 className="text-lg md:text-xl font-bold text-white line-clamp-2">{entry.data.title}</h3>
+                      <div className="text-sm text-zinc-500 mt-2">{entry.data.author ?? 'community'} • {entry.data.date}</div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); removeLikedPost(entry.data.id, 'board'); }}
+                        title="Unsave"
+                        className="w-9 h-9 rounded-md flex items-center justify-center border border-white/10 bg-white/5 text-zinc-300 hover:bg-rose-600/10 hover:text-rose-400 hover:border-rose-400 transition-colors"
+                      >
+                        <Bookmark size={16} />
+                      </button>
+
+                      <button onClick={() => navigate(`/community/${entry.data.id}`)} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white">View</button>
+                    </div>
+                  </div>
+                </motion.div>
+              )
             ))
           )}
         </div>
 
         {/* Pagination controls */}
-        {items.length > PAGE_SIZE && (
+        {totalCount > PAGE_SIZE && (
           <div className="mt-8 flex items-center justify-center gap-3">
             <button
               onClick={() => setPage(1)}

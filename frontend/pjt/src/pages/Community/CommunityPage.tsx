@@ -148,6 +148,7 @@ export const CommunityDetail: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [likeLoading, setLikeLoading] = React.useState(false);
+  const [isScrapped, setIsScrapped] = React.useState(false);
   const [commentContent, setCommentContent] = React.useState('');
   const [commentLoading, setCommentLoading] = React.useState(false);
   const [commentError, setCommentError] = React.useState<string | null>(null);
@@ -204,6 +205,15 @@ export const CommunityDetail: React.FC = () => {
         });
 
       PENDING.set(pendingKey, reqPromise);
+    
+      // initialize scrapped state from local liked posts
+      (async () => {
+        try {
+          const { getLikedPosts } = await import('../../utils/myPageStore');
+          const exists = getLikedPosts().some(l => Number(l.id) === Number(id) && l.type === 'board');
+          setIsScrapped(Boolean(exists));
+        } catch (e) { /* ignore */ }
+      })();
     }, [id]);
 
   // 게시글 삭제
@@ -264,6 +274,32 @@ export const CommunityDetail: React.FC = () => {
       console.error('[boardsService.likeBoard] 에러:', err);
     } finally {
       setLikeLoading(false);
+    }
+  };
+
+  // 스크랩: 좋아요와 동일한 로컬목록에 추가하도록 처리 (MyPage의 이미지/좋아요 목록에 표시되도록)
+  const handleScrap = async () => {
+    if (!post) return;
+    try {
+      const { getLikedPosts, addLikedPost, removeLikedPost } = await import('../../utils/myPageStore');
+      const exists = getLikedPosts().some(l => Number(l.id) === post.postId && l.type === 'board');
+      const likedPost = {
+        id: post.postId,
+        type: 'board' as const,
+        title: post.title,
+        author: post.authorName,
+        date: post.createdAt?.slice(0,10),
+        likes: post.likes,
+      };
+      if (!exists) {
+        addLikedPost(likedPost);
+        setIsScrapped(true);
+      } else {
+        removeLikedPost(post.postId, 'board');
+        setIsScrapped(false);
+      }
+    } catch (e) {
+      console.error('handleScrap failed', e);
     }
   };
 
@@ -347,6 +383,16 @@ export const CommunityDetail: React.FC = () => {
             <span className="text-sm text-zinc-500 flex items-center gap-2">
               <Eye size={14} /> <span className="text-zinc-400">조회수 {post.views ?? 0}</span>
             </span>
+            {/* 상단 좋아요 / 스크랩 버튼 */}
+            <div className="flex items-center gap-3 ml-4">
+              <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-3 py-1 rounded-lg border transition-colors group ${post?.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
+                <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
+              </button>
+              <button onClick={handleScrap} className={`p-2 rounded-lg border ${isScrapped ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                <Bookmark size={16} />
+              </button>
+            </div>
             {isAuthor && (
               <>
                 <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="ml-2 px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
