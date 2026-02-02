@@ -12,7 +12,7 @@ const PeerVideo: React.FC = () => {
   useEffect(() => {
     const p = initPeerWithShortId({
       host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
-      port: 8443,
+      port: 443,
       path: '/dadab-peer',
       secure: true,
       config: {
