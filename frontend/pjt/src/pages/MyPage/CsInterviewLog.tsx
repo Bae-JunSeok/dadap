@@ -109,7 +109,6 @@ const CsInterviewLog: React.FC = () => {
       <MyPageHeader
         title="CS Interview Log"
         description="컴퓨터 사이언스 지식 테스트 상세 기록입니다."
-        backLabel="Dashboard"
       >
         <div className="flex gap-4">
           <StatsCard label="TOTAL" value={logs.length.toString()} icon={<FileText size={14} />} />

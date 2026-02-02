@@ -3,7 +3,7 @@ export type SavedProblem = {
   category: string;
   subCategory: string;
   title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard' | string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
   savedDate: string;
   tags: string[];
 };

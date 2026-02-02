@@ -8,13 +8,13 @@ import MainLayout from './components/Layout/MainLayout';
 import ProtectedRoute from './components/Common/ProtectedRoute';
 // ... (rest of the page imports are the same)
 import Main from './pages/Main';
-import { AuthPage } from './pages/AuthPage'; // 통합 인증 페이지
+import { AuthPage } from './pages/Auth/AuthPage'; // 통합 인증 페이지
 import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
 import Chatbot from './components/Common/Chatbot';
-import MyPage from './pages/MyPage'; // MyPage 메인
+import MyPage from './pages/MyPage/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
-import SavedProblems from './pages/MyPage/SavedProblems'; // 저장된 문제
+import SavedProblems from './pages/MyPage/SavedProblems/SavedProblems'; // 저장된 문제
 import AccountSettings from './pages/MyPage/AccountSettings'; // 계정 설정
 import AboutPage from './pages/About/AboutPage';
 
@@ -41,9 +41,9 @@ import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 // P2P demo
 import PeerDemo from './p2p/PeerDemo';
 
-import MyPortfolio from './pages/MyPage/MyPortfolio';
-import LikedPosts from './pages/MyPage/LikedPosts';
-import MyStories from './pages/MyPage/MyStories';
+import MyPortfolio from './pages/MyPage/MyPortfolio/MyPortfolio';
+import LikedPosts from './pages/MyPage/LikedPosts/LikedPosts';
+import MyStories from './pages/MyPage/MyStories/MyStories';
 import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
