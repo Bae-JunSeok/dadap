@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 
 import VoiceSettings from './VoiceSettings';
 import type { VoiceOption } from './RealMode.types';
@@ -35,7 +35,6 @@ const InterviewHeader: React.FC<InterviewHeaderProps> = ({
   return (
     <header className="px-6 py-4 flex items-center justify-between bg-[#121212] border-b border-white/5 z-10 flex-shrink-0">
       <div className="flex items-center gap-4">
-        <Menu className="w-6 h-6 text-zinc-400" />
         <h1 className="text-xl font-bold italic text-red-500 tracking-wider">Real Mode</h1>
         <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
           Question {currentIndex + 1} / {targetQuestionCount}
