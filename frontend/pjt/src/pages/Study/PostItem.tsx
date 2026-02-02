@@ -34,27 +34,27 @@ const PostItem: React.FC<PostItemProps> = ({
         category: returnCategory || category, 
         page: currentPage 
       }}
-      className="block bg-zinc-900/50 border-b border-zinc-800/50 p-6 transition-all duration-300 hover:bg-zinc-900 group"
+      className="block bg-bg-card border-b border-border-main p-6 transition-all duration-300 hover:bg-bg-card/70 group"
     >
       <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-3">
             {/* 화면에 보이는 뱃지는 게시글의 원래 카테고리(CS, DB 등)를 그대로 보여줍니다 */}
-            <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 text-[10px] font-bold rounded-full border border-indigo-500/20 uppercase">
+            <span className="px-3 py-1 bg-accent-primary/10 text-accent-primary text-[10px] font-bold rounded-full border border-accent-primary/20 uppercase">
               {category}
             </span>
           </div>
-          <h3 className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors">
+          <h3 className="text-lg font-bold text-text-main group-hover:text-accent-primary transition-colors">
             {title}
           </h3>
         </div>
         
-        <div className="flex items-center gap-6 text-zinc-500 text-xs font-medium mt-2 sm:mt-0 w-full sm:w-auto justify-between">
+        <div className="flex items-center gap-6 text-text-muted text-xs font-medium mt-2 sm:mt-0 w-full sm:w-auto justify-between">
           <div className="flex items-center gap-2">
-            <img src="/images/cat_logo.png" alt="Author" className="w-6 h-6 rounded-full bg-zinc-800" />
+            <img src="/images/cat_logo.png" alt="Author" className="w-6 h-6 rounded-full bg-bg-surface" />
             <span>{author}</span>
           </div>
-          <span className="hidden sm:block text-zinc-600">{date}</span>
+          <span className="hidden sm:block text-text-muted">{date}</span>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <Eye size={14} /> {views}
