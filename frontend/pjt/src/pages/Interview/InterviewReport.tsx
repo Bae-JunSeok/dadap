@@ -670,7 +670,7 @@ const InterviewReport: React.FC = () => {
 
                 <div>
                   <p className="text-center text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest font-mono">Your Answer</p>
-                  <div className="p-6 bg-white border border-slate-200 rounded-[2rem] text-xl font-medium leading-loose text-slate-700 min-h-[120px] flex items-center justify-center text-center whitespace-pre-wrap">
+                  <div className="p-6 bg-white border border-slate-200 rounded-[2rem] text-3xl font-medium leading-loose text-slate-700 min-h-[120px] flex items-center justify-center text-center whitespace-pre-wrap">
                     {currentAnswerText}
                   </div>
                 </div>

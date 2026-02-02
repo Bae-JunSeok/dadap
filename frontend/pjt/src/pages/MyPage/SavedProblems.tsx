@@ -3,30 +3,169 @@ import { motion } from 'framer-motion';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import SavedProblemItem from '../../components/MyPage/SavedProblemItem';
 import type { SavedProblem } from '../../components/MyPage/SavedProblemItem';
-import { getSavedProblems, removeSavedProblem, getLikedPosts, removeLikedPost } from '../../utils/myPageStore';
+import { getLikedPosts, removeLikedPost } from '../../utils/myPageStore';
 import type { LikedPost } from '../../utils/myPageStore';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Bookmark } from 'lucide-react';
+import { interviewService } from '../../api/interviewService';
 
 const PAGE_SIZE = 7;
 
 const SavedProblems: React.FC = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
-  const [savedItems, setSavedItems] = useState<SavedProblem[]>(() => getSavedProblems());
+  const [savedItems, setSavedItems] = useState<SavedProblem[]>([]);
   const [likedBoards, setLikedBoards] = useState<LikedPost[]>(() => getLikedPosts().filter(p => p.type === 'board'));
   const [category, setCategory] = useState<'ALL' | 'STUDY' | 'COMMUNITY'>('ALL');
+  const [totalPagesState, setTotalPagesState] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
 
   useEffect(() => {
-    const savedHandler = () => setSavedItems(getSavedProblems());
-    const likedHandler = () => setLikedBoards(getLikedPosts().filter(p => p.type === 'board'));
-    window.addEventListener('myPage:savedUpdated', savedHandler as EventListener);
+    // Log current localStorage and liked posts for debugging
+    try {
+      console.debug('[SavedProblems] localStorage keys:', Object.keys(localStorage).filter(k => k.includes('dadap')));
+      const lp = getLikedPosts();
+      console.debug('[SavedProblems] initial getLikedPosts ->', lp);
+    } catch (e) { console.debug('[SavedProblems] debug read failed', e); }
+
+    const likedHandler = () => {
+      const lp = getLikedPosts().filter(p => p.type === 'board');
+      console.debug('[SavedProblems] likedUpdated ->', lp);
+      setLikedBoards(lp);
+    };
+
     window.addEventListener('myPage:likedUpdated', likedHandler as EventListener);
     return () => {
-      window.removeEventListener('myPage:savedUpdated', savedHandler as EventListener);
       window.removeEventListener('myPage:likedUpdated', likedHandler as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    let canceled = false;
+    (async () => {
+      try {
+        // Migrate legacy saved problems from localStorage (if any) to backend scrap API.
+        try {
+          const legacyPrefix = 'dadap_saved_problems_v1';
+          const keys = Object.keys(localStorage).filter(k => k.startsWith(legacyPrefix));
+          if (keys.length > 0) {
+            console.debug('[SavedProblems] migrating legacy saved problems', keys);
+            for (const k of keys) {
+              try {
+                const raw = localStorage.getItem(k);
+                if (!raw) continue;
+                const arr = JSON.parse(raw);
+                for (const item of arr) {
+                  const qid = Number(item?.id ?? item?.questionId ?? item);
+                  if (!Number.isNaN(qid)) {
+                    try { await interviewService.addQuestionScrap(qid); } catch (e) { console.debug('[SavedProblems] migration add failed', qid, e); }
+                  }
+                }
+                try { localStorage.removeItem(k); } catch (e) { console.debug('[SavedProblems] remove legacy key failed', k, e); }
+              } catch (e) { console.debug('[SavedProblems] parse legacy key failed', k, e); }
+            }
+          }
+        } catch (e) { console.debug('[SavedProblems] legacy migration check failed', e); }
+
+        const res = await interviewService.getScrappedQuestions({ page: Math.max(0, page - 1), size: PAGE_SIZE });
+        const body = (res as any).data ?? res;
+        console.debug('[SavedProblems] scrapped list body:', body);
+        let items: any[] = [];
+        if (Array.isArray(body)) items = body;
+        else if (Array.isArray(body?.data)) items = body.data;
+        else if (Array.isArray(body?.items)) items = body.items;
+        else if (Array.isArray(body?.data?.items)) items = body.data.items;
+        else items = body?.items ?? body?.data ?? [];
+        if (canceled) return;
+        const mapped: SavedProblem[] = (items || []).map((it: any) => ({
+          id: it.questionId,
+          category: it.categoryName ?? String(it.categoryId ?? ''),
+          subCategory: '',
+          title: it.title,
+          difficulty: (it.difficulty === 1 ? 'Easy' : it.difficulty === 2 ? 'Medium' : 'Hard'),
+          savedDate: '',
+          tags: [],
+        }));
+        // If server returned nothing, fall back to legacy localStorage entries so users still see their saved items.
+        if ((!mapped || mapped.length === 0)) {
+          try {
+            const legacyKey = 'dadap_saved_problems_v1';
+            const legacyKeys = Object.keys(localStorage).filter(k => k.startsWith(legacyKey));
+            if (legacyKeys.length > 0) {
+              const legacyItems: SavedProblem[] = [];
+              for (const k of legacyKeys) {
+                try {
+                  const raw = localStorage.getItem(k);
+                  if (!raw) continue;
+                  const arr = JSON.parse(raw);
+                  for (const it of arr) {
+                    const qid = Number(it?.id ?? it?.questionId ?? it);
+                    if (Number.isNaN(qid)) continue;
+                    legacyItems.push({
+                      id: qid,
+                      category: it.category || String(it.categoryId ?? ''),
+                      subCategory: '',
+                      title: it.title || it.content || `Question ${qid}`,
+                      difficulty: 'Medium',
+                      savedDate: it.savedDate || '',
+                      tags: it.tags || [],
+                    });
+                  }
+                } catch (e) { console.debug('[SavedProblems] parse legacy savedProblems failed', e); }
+              }
+              if (legacyItems.length > 0) {
+                setSavedItems(legacyItems);
+                setTotalElements(legacyItems.length);
+                setTotalPagesState(Math.max(1, Math.ceil(legacyItems.length / PAGE_SIZE)));
+                return;
+              }
+            }
+            // Also check legacy saved boards (community scrapes)
+            const legacyBoardsKey = 'dadap_saved_boards_v1';
+            const legacyBoardKeys = Object.keys(localStorage).filter(k => k.startsWith(legacyBoardsKey));
+            if (legacyBoardKeys.length > 0) {
+              const legacyBoards: SavedProblem[] = [];
+              for (const k of legacyBoardKeys) {
+                try {
+                  const raw = localStorage.getItem(k);
+                  if (!raw) continue;
+                  const arr = JSON.parse(raw);
+                  for (const it of arr) {
+                    const id = Number(it?.id ?? it?.postId ?? it);
+                    if (Number.isNaN(id)) continue;
+                    legacyBoards.push({
+                      id,
+                      category: 'COMMUNITY',
+                      subCategory: '',
+                      title: it.title || it.title || `Post ${id}`,
+                      difficulty: 'Medium',
+                      savedDate: it.date || '',
+                      tags: [],
+                    });
+                  }
+                } catch (e) { console.debug('[SavedProblems] parse legacy savedBoards failed', e); }
+              }
+              if (legacyBoards.length > 0) {
+                setSavedItems(legacyBoards);
+                setTotalElements(legacyBoards.length);
+                setTotalPagesState(Math.max(1, Math.ceil(legacyBoards.length / PAGE_SIZE)));
+                return;
+              }
+            }
+          } catch (e) { console.debug('[SavedProblems] legacy fallback failed', e); }
+        }
+
+        setSavedItems(mapped);
+        const total = Number(body?.totalElements ?? body?.data?.totalElements ?? mapped.length) || mapped.length;
+        const pages = Number(body?.totalPages ?? body?.data?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE))) || Math.max(1, Math.ceil(total / PAGE_SIZE));
+        setTotalElements(total);
+        setTotalPagesState(pages);
+      } catch (e) {
+        console.error('Failed to fetch scrapped questions', e);
+      }
+    })();
+    return () => { canceled = true; };
+  }, [page]);
 
   const combined = useMemo(() => {
     // Represent liked board items as simple objects for display alongside saved problems
@@ -57,7 +196,7 @@ const SavedProblems: React.FC = () => {
   }, [allEntries, category]);
 
   const totalCount = filteredEntries.length;
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const totalPages = totalPagesState;
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [totalPages, page]);
@@ -117,7 +256,16 @@ const SavedProblems: React.FC = () => {
                   key={`p-${entry.data.id}`}
                   problem={entry.data}
                   onSolve={(id) => navigate(`/study/post/${id}`)}
-                  onDelete={(id, e) => { e.stopPropagation(); removeSavedProblem(id); }}
+                  onDelete={async (id, e) => {
+                    e.stopPropagation();
+                    try {
+                      await interviewService.removeQuestionScrap(id);
+                      setSavedItems(prev => prev.filter(p => p.id !== id));
+                      setTotalElements(t => Math.max(0, t - 1));
+                    } catch (err) {
+                      console.error('Failed to remove scrap', err);
+                    }
+                  }}
                 />
               ) : (
                 // simple board card
