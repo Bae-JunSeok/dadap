@@ -7,18 +7,20 @@ export const DocTypeButton: React.FC<DocTypeButtonProps> = ({
   label, 
   subLabel, 
   icon, 
-  accentColor, 
+  iconColorClass, 
   onClick 
 }) => {
+  const colorBase = iconColorClass.replace('text-', '');
+
   return (
     <button 
       onClick={onClick} 
-      className={`${STYLES.docButtonBase} hover:border-${accentColor}/50`}
+      className={`${STYLES.docButtonBase} hover:border-${colorBase}/50`}
     >
       <div className="flex items-center gap-4 text-left">
-        <div className={`${STYLES.iconWrapper} bg-${accentColor}/10 group-hover:bg-${accentColor}/20`}>
-          {React.cloneElement(icon as React.ReactElement, { 
-            className: `w-6 h-6 text-${accentColor}` 
+        <div className={`${STYLES.iconWrapper} bg-${colorBase}/10 group-hover:bg-${colorBase}/20`}>
+          {React.cloneElement(icon as React.ReactElement<{ className?: string }>, {
+            className: `w-6 h-6 ${iconColorClass}` 
           })}
         </div>
         <div>

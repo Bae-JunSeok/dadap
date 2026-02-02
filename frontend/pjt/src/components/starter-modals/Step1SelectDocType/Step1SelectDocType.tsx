@@ -38,7 +38,7 @@ const Step1SelectDocType: React.FC<Step1SelectDocTypeProps> = ({ onSelect, onBac
             label="자기소개서"
             subLabel="Resume"
             icon={<FileText />}
-            accentColor="accent-primary"
+            iconColorClass="text-accent-primary"
             onClick={() => onSelect('RESUME')}
           />
 
@@ -47,7 +47,7 @@ const Step1SelectDocType: React.FC<Step1SelectDocTypeProps> = ({ onSelect, onBac
             label="포트폴리오"
             subLabel="Portfolio"
             icon={<Briefcase />}
-            accentColor="accent-secondary"
+            iconColorClass="text-accent-secondary"
             onClick={() => onSelect('PORTFOLIO')}
           />
         </div>
