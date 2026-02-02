@@ -58,6 +58,8 @@ export const useRealMode = () => {
   const [isRecording, setIsRecording] = useState(false);
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
+  const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [debugMsg, setDebugMsg] = useState<string>("초기화 중...");
@@ -497,6 +499,24 @@ export const useRealMode = () => {
     }
   };
 
+  const handleSkipToNextQuestion = () => {
+    if (nextQuestionForSkip) {
+      setIsTransitioning(true);
+      // Faking transition time
+      setTimeout(() => {
+        dispatch(addQuestion(nextQuestionForSkip));
+        dispatch(nextQuestion());
+        setAnswerTime(0);
+        setIsTransitioning(false);
+        setLastRecordedVideoUrl(null);
+        setNextQuestionForSkip(null);
+        setIsProcessing(false);
+        expressionHistoryRef.current = [];
+        prevNoseRef.current = null;
+      }, 500);
+    }
+  };
+
   const uploadAndAnalyze = async (videoBlob: Blob, audioBlob: Blob, turnId: number, duration: number) => {
     try {
       const videoFile = new File([videoBlob], `v_${turnId}.webm`, { type: 'video/webm' });
@@ -526,59 +546,49 @@ export const useRealMode = () => {
 
       if (finished) {
         handleFinish();
+        setIsProcessing(false);
         return;
       }
 
       const hasNextTurn = !!nextTurn?.questionText;
       const questionCountReached = questions.length >= targetQuestionCount;
-
+      
       if (!hasNextTurn && questionCountReached) {
+        handleFinish();
+        setIsProcessing(false);
         return;
       }
 
       const canFetchMain = questions.length < targetQuestionCount;
 
       if (!hasNextTurn && !canFetchMain) {
+        handleFinish();
+        setIsProcessing(false);
         return;
       }
-
-      setIsTransitioning(true);
-      const fadeOutPromise = new Promise(resolve => setTimeout(resolve, 500));
-
+      
       let nextQ = null;
 
       if (hasNextTurn) {
         nextQ = { id: nextTurn.turnId, text: nextTurn.questionText, turnId: nextTurn.turnId, keywords: [], hint: '' };
-        await fadeOutPromise;
       } else {
-        const [nextMain] = await Promise.all([
-          interviewService.getNextQuestion(Number(interviewId)),
-          fadeOutPromise
-        ]);
+        const nextMain = await interviewService.getNextQuestion(Number(interviewId));
         if (nextMain?.questionText) {
           nextQ = { id: nextMain.turnId, text: nextMain.questionText, turnId: nextMain.turnId, keywords: [], hint: '' };
         }
       }
 
       if (nextQ) {
-        dispatch(addQuestion(nextQ));
-        dispatch(nextQuestion());
-        setAnswerTime(0);
-        setIsTransitioning(false);
+        setNextQuestionForSkip(nextQ);
       } else {
         handleFinish();
-        setIsTransitioning(false);
+        setIsProcessing(false);
       }
     } catch (error) {
       console.error("전송 오류:", error);
       alert('답변 전송 중 오류가 발생했습니다.');
       handleFinish();
-    } finally {
-      setIsRecording(false);
       setIsProcessing(false);
-      setIsTransitioning(false);
-      expressionHistoryRef.current = [];
-      prevNoseRef.current = null;
     }
   };
 
@@ -591,6 +601,7 @@ export const useRealMode = () => {
     }
 
     const videoUrl = URL.createObjectURL(videoBlob);
+    setLastRecordedVideoUrl(videoUrl);
     const turnId = Number((currentQuestion as any)?.turnId);
 
     if (!interviewId || !turnId) {
@@ -710,6 +721,10 @@ export const useRealMode = () => {
     videoRef,
     canvasRef,
 
+    // Newly added for playback and skip
+    lastRecordedVideoUrl,
+    nextQuestionForSkip,
+
     // Handlers & Setters
     setVideoRef,
     handleVideoOnPlay,
@@ -719,6 +734,7 @@ export const useRealMode = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    handleSkipToNextQuestion, // Newly added
     setIsFinishModalOpen,
     setSelectedVoice,
     setIsVoiceDropdownOpen,
