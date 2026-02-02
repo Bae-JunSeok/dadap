@@ -5,7 +5,7 @@ import {
   Award, BarChart3, Bookmark, Activity
 } from 'lucide-react'; 
 import StatCard from "../../components/MyPage/StatCard";
-import { getSavedProblems, getLikedPosts } from "../../utils/myPageStore";
+import { getSavedProblems, getLikedPosts, refreshMyPageStore } from "../../utils/myPageStore";
 import { mypageService } from "../../api/services/mypageService";
 import { interviewService } from "../../api/interviewService";
 import ContentCard from '../../components/MyPage/ContentCard';
@@ -98,6 +98,11 @@ const MyPage: React.FC = () => {
   });
 
   React.useEffect(() => {
+    // try to refresh saved/liked/scrap data from server when user is logged in
+    (async () => {
+      try { await refreshMyPageStore(); } catch (e) { /* ignore */ }
+    })();
+
     let mounted = true;
     (async () => {
       try {
