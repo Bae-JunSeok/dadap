@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Peer from 'peerjs';
+import { initPeerWithShortId } from '../../p2p/peerId';
 
 const PeerVideo: React.FC = () => {
   const myVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -10,15 +10,15 @@ const PeerVideo: React.FC = () => {
   const [friendId, setFriendId] = useState<string>('');
 
   useEffect(() => {
-    const p = new Peer(undefined, {
+    const p = initPeerWithShortId({
       host: 'www.dadap.site', // 사용자가 제공한 로컬 IP
       port: 8443,
       path: '/dadab-peer',
-      secure: true, // 로컬 HTTP 테스트용
+      secure: true,
       config: {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
       }
-    });
+    }, 'peerId', 6, 3);
 
     p.on('open', (id: string) => {
       setMyId(id);
