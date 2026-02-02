@@ -1,8 +1,10 @@
-import React, { Ref, LegacyRef } from 'react';
+import React, { LegacyRef } from 'react';
 
 interface VideoFeedProps {
   stream: MediaStream | null;
   isRecording: boolean;
+  isProcessing: boolean;
+  lastRecordedVideoUrl: string | null;
   debugMsg: string;
   videoRef: LegacyRef<HTMLVideoElement> | undefined;
   canvasRef: LegacyRef<HTMLCanvasElement> | undefined;
@@ -12,6 +14,8 @@ interface VideoFeedProps {
 const VideoFeed: React.FC<VideoFeedProps> = ({
   stream,
   isRecording,
+  isProcessing,
+  lastRecordedVideoUrl,
   debugMsg,
   videoRef,
   canvasRef,
@@ -20,24 +24,35 @@ const VideoFeed: React.FC<VideoFeedProps> = ({
   return (
     <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
       <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-red-900/20">
-        {!stream && (
-          <div className="absolute inset-0 flex items-center justify-center z-50 bg-black/90">
-            <p className="text-red-400 font-bold animate-pulse">{debugMsg}</p>
-          </div>
-        )}
+        {isProcessing && lastRecordedVideoUrl ? (
+          <video
+            src={lastRecordedVideoUrl}
+            autoPlay
+            loop
+            className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
+          />
+        ) : (
+          <>
+            {!stream && (
+              <div className="absolute inset-0 flex items-center justify-center z-50 bg-black/90">
+                <p className="text-red-400 font-bold animate-pulse">{debugMsg}</p>
+              </div>
+            )}
 
-        {stream && (
-          <div className="relative w-full h-full">
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              onPlay={onVideoPlay}
-              className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
-            />
-            <canvas ref={canvasRef} className="hidden" />
-          </div>
+            {stream && (
+              <div className="relative w-full h-full">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  onPlay={onVideoPlay}
+                  className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
+                />
+                <canvas ref={canvasRef} className="hidden" />
+              </div>
+            )}
+          </>
         )}
 
         {isRecording && (

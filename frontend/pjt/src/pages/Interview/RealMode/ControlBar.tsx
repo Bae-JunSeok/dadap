@@ -1,5 +1,5 @@
 import React from 'react';
-import { Timer, Mic, MicOff, Play, Square, Loader } from 'lucide-react';
+import { Timer, Mic, MicOff, Play, Square, Loader, SkipForward } from 'lucide-react';
 
 interface ControlBarProps {
   isRecording: boolean;
@@ -7,10 +7,12 @@ interface ControlBarProps {
   isMicOn: boolean;
   answerTime: number;
   audioLevel: number;
-  isReadyForRecording: boolean; // 통합된 녹화 가능 상태
+  isReadyForRecording: boolean;
+  nextQuestionForSkip: any | null;
   onStartRecording: () => void;
   onStopRecording: () => void;
   onToggleMic: () => void;
+  onSkipToNextQuestion: () => void;
 }
 
 const formatTime = (seconds: number) => {
@@ -26,9 +28,11 @@ const ControlBar: React.FC<ControlBarProps> = ({
   answerTime,
   audioLevel,
   isReadyForRecording,
+  nextQuestionForSkip,
   onStartRecording,
   onStopRecording,
   onToggleMic,
+  onSkipToNextQuestion,
 }) => {
   return (
     <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
@@ -46,10 +50,19 @@ const ControlBar: React.FC<ControlBarProps> = ({
 
       <div className="flex-1 flex justify-center">
         {isProcessing ? (
-          <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-400 font-bold text-lg border border-zinc-700 cursor-not-allowed">
-            <Loader className="w-6 h-6 animate-spin" />
-            제출 및 분석 중...
-          </button>
+          nextQuestionForSkip ? (
+            <button
+              onClick={onSkipToNextQuestion}
+              className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all"
+            >
+              <SkipForward className="w-5 h-5" /> 다음 질문으로
+            </button>
+          ) : (
+            <button disabled className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-zinc-400 font-bold text-lg border border-zinc-700 cursor-not-allowed">
+              <Loader className="w-6 h-6 animate-spin" />
+              제출 및 분석 중...
+            </button>
+          )
         ) : !isRecording ? (
           <button
             onClick={onStartRecording}

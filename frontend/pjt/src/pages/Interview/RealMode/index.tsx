@@ -34,12 +34,16 @@ const RealMode: React.FC = () => {
     setVideoRef,
     handleVideoOnPlay,
     
+    lastRecordedVideoUrl,
+    nextQuestionForSkip,
+
     handleStartRecording,
     handleStopRecording,
     toggleMic,
     handleFinish,
     onConfirmFinish,
     handleExit,
+    handleSkipToNextQuestion,
     
     setIsFinishModalOpen,
     setSelectedVoice,
@@ -74,6 +78,8 @@ const RealMode: React.FC = () => {
         <VideoFeed
           stream={stream}
           isRecording={isRecording}
+          isProcessing={isProcessing}
+          lastRecordedVideoUrl={lastRecordedVideoUrl}
           debugMsg={debugMsg}
           videoRef={setVideoRef}
           canvasRef={canvasRef}
@@ -95,9 +101,11 @@ const RealMode: React.FC = () => {
         answerTime={answerTime}
         audioLevel={audioLevel}
         isReadyForRecording={!!currentQuestion && !isFetchingQuestion && !!stream}
+        nextQuestionForSkip={nextQuestionForSkip}
         onStartRecording={handleStartRecording}
         onStopRecording={handleStopRecording}
         onToggleMic={toggleMic}
+        onSkipToNextQuestion={handleSkipToNextQuestion}
       />
 
       <ConfirmModal 

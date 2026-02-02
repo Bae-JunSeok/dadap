@@ -700,3 +700,102 @@ dispatch(saveAnswer({
 - import { CardItem } from './FrostedCard.types';
 + import type { CardItem } from './FrostedCard.types';
 ```
+
+---
+## 2026-02-02: 실전 모드(RealMode) UX 개선
+
+### 1. 답변 제출 후 영상 재생 및 다음 질문으로 건너뛰기 기능 구현
+
+#### 변경 사항
+- **답변 영상 다시보기**: `RealMode`에서 사용자가 답변을 제출하면, AI가 분석하고 다음 질문을 준비하는 동안 방금 녹화한 본인의 답변 영상을 다시 볼 수 있도록 기능을 추가했습니다.
+- **'다음 질문으로' 버튼**: 다음 질문이 준비되면, 화면 하단에 '다음 질문으로' 버튼이 활성화됩니다. 사용자는 원하는 시점에 이 버튼을 클릭하여 다음 질문으로 넘어갈 수 있습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: 기존에는 답변을 제출하면 다음 질문이 올 때까지 특별한 피드백 없이 대기해야 했습니다. 이로 인해 사용자는 시스템이 정상적으로 동작하는지 알기 어려웠고, 대기 시간이 지루하게 느껴질 수 있었습니다.
+- **요구사항**: 답변 제출 후의 대기 시간을 활용하여 사용자 경험을 개선하고자 했습니다. 본인의 답변 모습을 바로 피드백 받는 것은 면접 연습의 효율을 높일 수 있으며, 다음 질문으로 넘어가는 시점을 사용자가 직접 제어하게 하여 편의성을 높이고자 했습니다.
+- **구현 과정**:
+    1.  **상태 추가**: `useRealMode` 훅에 `lastRecordedVideoUrl`(마지막 녹화 영상 URL)과 `nextQuestionForSkip`(다음에 올 질문 데이터)이라는 두 가지 상태를 추가했습니다.
+    2.  **영상 URL 생성**: 답변 녹화가 끝나고 `processAndAdvance` 함수가 호출될 때, `MediaRecorder`가 생성한 비디오 `Blob`으로 `URL.createObjectURL`을 사용해 임시 URL을 생성하고 `lastRecordedVideoUrl` 상태에 저장했습니다.
+    3.  **흐름 제어 로직 변경**:
+        - 기존 `uploadAndAnalyze` 함수는 다음 질문을 받아오면 즉시 화면을 전환했습니다.
+        - 변경된 로직에서는 다음 질문(`nextQ`)을 받아오면 화면을 전환하는 대신 `setNextQuestionForSkip(nextQ)`를 호출하여 '스킵 가능한 질문이 준비되었음'을 상태로 관리합니다.
+        - `isProcessing` 상태는 사용자가 '다음 질문으로' 버튼을 누르기 전까지 `true`로 유지됩니다.
+    4.  **건너뛰기 핸들러**: 사용자가 '다음 질문으로' 버튼을 클릭하면 호출될 `handleSkipToNextQuestion` 함수를 새로 만들었습니다. 이 함수는 `nextQuestionForSkip`에 저장된 질문 데이터로 화면을 전환하고, 관련 상태(`isProcessing`, `lastRecordedVideoUrl` 등)를 모두 초기화하는 역할을 합니다.
+    5.  **UI 수정**:
+        -   `VideoFeed.tsx`: `isProcessing`이 `true`이고 `lastRecordedVideoUrl`이 존재할 경우, 라이브 웹캠 대신 `lastRecordedVideoUrl`을 `src`로 갖는 비디오 플레이어를 렌더링하도록 수정했습니다. 이 비디오는 자동으로 반복 재생됩니다.
+        -   `ControlBar.tsx`: `isProcessing` 상태일 때, `nextQuestionForSkip` 데이터가 있으면 '다음 질문으로' 버튼을, 없으면 기존의 "제출 및 분석 중..." 로딩 버튼을 보여주도록 조건부 렌더링 로직을 추가했습니다.
+
+#### 코드 변경 요약
+
+**파일**: `pjt/src/pages/Interview/RealMode/useRealMode.ts`
+```typescript
+// 신규 상태 추가
+const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
+const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
+
+// 건너뛰기 핸들러 추가
+const handleSkipToNextQuestion = () => {
+  if (nextQuestionForSkip) {
+    // ... 화면 전환 및 상태 초기화 로직
+    dispatch(addQuestion(nextQuestionForSkip));
+    dispatch(nextQuestion());
+    setIsProcessing(false);
+    setLastRecordedVideoUrl(null);
+    setNextQuestionForSkip(null);
+  }
+};
+
+// 기존 로직 변경
+const uploadAndAnalyze = async (/*...*/) => {
+  // ... (API 호출 및 분석)
+  if (nextQ) {
+    setNextQuestionForSkip(nextQ); // 화면을 바로 전환하지 않고 상태에 저장
+  } else {
+    handleFinish();
+    setIsProcessing(false);
+  }
+};
+
+const processAndAdvance = useCallback(async (videoBlob: Blob, /*...*/) => {
+  const videoUrl = URL.createObjectURL(videoBlob);
+  setLastRecordedVideoUrl(videoUrl); // 녹화된 영상의 URL 저장
+  // ...
+  uploadAndAnalyze(videoBlob, audioBlob, turnId, duration);
+}, [/*...*/]);
+```
+
+**파일**: `pjt/src/pages/Interview/RealMode/VideoFeed.tsx`
+```typescript
+// ...
+{isProcessing && lastRecordedVideoUrl ? (
+  <video
+    src={lastRecordedVideoUrl}
+    autoPlay
+    loop
+    className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
+  />
+) : (
+  // 기존 웹캠 영상
+)}
+// ...
+```
+
+**파일**: `pjt/src/pages/Interview/RealMode/ControlBar.tsx`
+```typescript
+// ...
+{isProcessing ? (
+  nextQuestionForSkip ? (
+    <button onClick={onSkipToNextQuestion} /*...*/ >
+      <SkipForward className="w-5 h-5" /> 다음 질문으로
+    </button>
+  ) : (
+    <button disabled /*...*/ >
+      <Loader className="w-6 h-6 animate-spin" />
+      제출 및 분석 중...
+    </button>
+  )
+) : (
+  // 기존 녹화 시작/종료 버튼
+)}
+// ...
+```
