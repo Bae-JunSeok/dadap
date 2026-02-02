@@ -171,6 +171,9 @@ public class UserMeService {
             }
         }
 
+        removeProfileImageIfPresent(user);
+        user.updateProfileUrl(null);
+        user.updateNickname("탈퇴한 사용자#" + user.getId());
         user.softDelete();
 
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -253,6 +256,26 @@ public class UserMeService {
             return null;
         }
         return interviewTurnRepository.findAverageSttScoreByInterviewIds(interviewIds);
+    }
+
+    private void removeProfileImageIfPresent(User user) {
+        String url = user.getProfileUrl();
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        String key = extractS3Key(url);
+        if (key != null && !key.isBlank()) {
+            uploadService.deleteByKey(key);
+        }
+    }
+
+    private String extractS3Key(String url) {
+        String marker = "amazonaws.com/";
+        int idx = url.indexOf(marker);
+        if (idx == -1) {
+            return null;
+        }
+        return url.substring(idx + marker.length());
     }
 
 
