@@ -150,4 +150,19 @@
 
 ---
 
+### 추가 작업 (2026-02-02 세션)
+- **목적**: `MyPage` 통계 표시를 백엔드 스펙(`/users/me/summary`)에 맞춰 연동하고, 데이터 없음/로딩 처리 및 디버깅 로그를 보강하여 UI가 정확히 표시되도록 안정화했습니다.
+- **주요 변경 내용**:
+    - `src/api/services/mypageService.ts`: `getUserSummary()` 메서드 추가 (`GET /users/me/summary`).
+    - `src/pages/MyPage.tsx`: 백엔드 `summary.data`를 호출하여 네 개 통계 카드(`평균 STT`, `면접 총 횟수`, `연속 면접 일수`, `스크랩 수`)에 매핑하도록 구현.
+        - 로딩 플래그(`isSummaryLoaded`) 추가: 응답 전에는 `-` 표시, 응답 후 필드가 `null`이면 0(또는 `0%`)으로 표시.
+        - 오류/응답 디버깅 로그 추가: fetch 시작, 응답 객체, `setSummary` 호출, 그리고 Axios `error.response`(status, headers, data) 출력.
+        - 최근 면접 점수 추출 로직 보완 및 카드 레이블 정리.
+    - 프론트엔드 표시 로직 변경으로 초기값(0)이 실제 응답에 덮어쓰는 문제를 방지함.
+
+- **디버깅 및 권장 작업**:
+    - 개발 환경에서 `VITE_API_BASE_URL`이 비어있을 경우 Vite dev origin(5173)으로 요청이 가므로 `.env`에 `VITE_API_BASE_URL=http://localhost:8080` 설정 후 dev 서버 재시작 권장.
+    - 백엔드에서 간헐적 500 에러가 발생한 기록이 있어(콘솔 `error.response.data`에 `{status:500, message:'서버 오류가 발생했습니다.'}`), 문제가 지속되면 백엔드 로그(Gradle/Docker)에서 스택트레이스 확인 필요.
+
+
 
