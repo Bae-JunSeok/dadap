@@ -125,11 +125,10 @@ const StudyDetail: React.FC = () => {
         const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
         const existing = posts.find(p => p.id === qid);
         if (existing) {
-          if (!liked && existing.isLiked) {
-            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: false, likes: Math.max(0, (p.likes || 0) - 1) } : p);
-            dispatch(setPosts(updated));
-          } else if (liked && !existing.isLiked) {
-            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+          // Only sync the isLiked boolean here. Numeric like counts are managed
+          // by Redux actions (toggleLike) to avoid double-applying increments.
+          if (existing.isLiked !== Boolean(liked)) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: Boolean(liked) } : p);
             dispatch(setPosts(updated));
           }
         }

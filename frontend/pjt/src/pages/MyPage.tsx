@@ -6,6 +6,8 @@ import {
 } from 'lucide-react'; 
 import StatCard from '../components/MyPage/StatCard';
 import { getSavedProblems, getLikedPosts } from '../utils/myPageStore';
+import { mypageService } from '../api/services/mypageService';
+import { interviewService } from '../api/interviewService';
 import ContentCard from '../components/MyPage/ContentCard';
 import MypageModal from '../components/MyPage/MypageModal';
 
@@ -71,18 +73,121 @@ const MyPage: React.FC = () => {
   const [savedCount, setSavedCount] = useState(() => {
     try {
       const saved = getSavedProblems().length;
-      const boards = getLikedPosts().filter(p => p.type === 'board').length;
+      // boards that were previously stored in liked posts are now stored in saved boards (scraps)
+      // fall back to getLikedPosts for backwards compatibility
+      let boards = 0;
+      try {
+        // dynamic import to avoid circular issues in some bundlers
+        const m = require('../utils/myPageStore');
+        boards = (m.getSavedBoards ? m.getSavedBoards() : []).length || (m.getLikedPosts ? m.getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
+      } catch (e) {
+        boards = getLikedPosts().filter(p => p.type === 'board').length;
+      }
       return saved + boards;
     } catch (e) {
       return 0;
     }
   });
 
+  const [summary, setSummary] = useState<{
+    averageSttScore: number | null;
+    totalInterviewCount: number;
+    currentStreakDays: number;
+    scrapCount: number;
+  } | null>(null);
+  const [isSummaryLoaded, setIsSummaryLoaded] = useState(false);
+
+  const [recentScore, setRecentScore] = useState<number | null>(null);
+  const [isRecentLoaded, setIsRecentLoaded] = useState(false);
+
   React.useEffect(() => {
-    const handler = () => {
+    let mounted = true;
+    (async () => {
+      try {
+        console.debug('[MyPage] fetching summary');
+        const resp = await mypageService.getUserSummary();
+        console.debug('[MyPage] getUserSummary response', resp);
+        if (mounted) {
+          if (resp && resp.data) {
+            setSummary(resp.data);
+            console.debug('[MyPage] setSummary', resp.data);
+          } else {
+            console.debug('[MyPage] getUserSummary returned no data');
+          }
+          setIsSummaryLoaded(true);
+        }
+      } catch (e) {
+        console.error('[MyPage] getUserSummary error', e);
+        if (mounted) setIsSummaryLoaded(true);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  // fetch latest interview score
+  React.useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const list = await interviewService.getInterviews();
+        const interviews = (list as any).interviews ?? [];
+        if (!interviews.length) {
+          if (mounted) setIsRecentLoaded(true);
+          return;
+        }
+
+        // pick latest by finishedAt (fallback to startedAt)
+        interviews.sort((a: any, b: any) => {
+          const aTime = Date.parse(a.finishedAt ?? a.startedAt ?? a.createdAt ?? 0);
+          const bTime = Date.parse(b.finishedAt ?? b.startedAt ?? b.createdAt ?? 0);
+          return bTime - aTime;
+        });
+        const latest = interviews[0];
+        if (!latest) {
+          if (mounted) setIsRecentLoaded(true);
+          return;
+        }
+
+        const result = await interviewService.getInterviewResult(latest.interviewId);
+        // prefer overallScore/totalScore, else compute avg of turns' sttScore
+        let score: number | null = null;
+        if (typeof (result as any).overallScore === 'number') score = (result as any).overallScore;
+        else if (typeof (result as any).totalScore === 'number') score = (result as any).totalScore;
+        else if (Array.isArray((result as any).turns)) {
+          const turns = (result as any).turns as any[];
+          const values = turns.map(t => (typeof t?.sttScore === 'number' ? t.sttScore : null)).filter(v => v != null) as number[];
+          if (values.length) {
+            score = values.reduce((s, v) => s + v, 0) / values.length;
+          }
+        }
+
+        if (mounted) {
+          setRecentScore(score == null ? null : Number(score));
+          setIsRecentLoaded(true);
+        }
+      } catch (e) {
+        console.error('[MyPage] fetch recent interview error', e);
+        if (mounted) setIsRecentLoaded(true);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  React.useEffect(() => {
+    console.debug('[MyPage] summary changed', summary, 'loaded=', isSummaryLoaded);
+  }, [summary, isSummaryLoaded]);
+
+  React.useEffect(() => {
+    const handler = async () => {
       try {
         const saved = getSavedProblems().length;
-        const boards = getLikedPosts().filter(p => p.type === 'board').length;
+        let boards = 0;
+        try {
+          const { getSavedBoards, getLikedPosts } = await import('../utils/myPageStore');
+          boards = (getSavedBoards ? getSavedBoards().length : 0) || (getLikedPosts ? getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
+        } catch (e) {
+          boards = getLikedPosts().filter(p => p.type === 'board').length;
+        }
         setSavedCount(saved + boards);
       } catch (e) {
         setSavedCount(0);
@@ -90,9 +195,11 @@ const MyPage: React.FC = () => {
     };
     window.addEventListener('myPage:savedUpdated', handler as EventListener);
     window.addEventListener('myPage:likedUpdated', handler as EventListener);
+    window.addEventListener('myPage:scrapUpdated', handler as EventListener);
     return () => {
       window.removeEventListener('myPage:savedUpdated', handler as EventListener);
       window.removeEventListener('myPage:likedUpdated', handler as EventListener);
+      window.removeEventListener('myPage:scrapUpdated', handler as EventListener);
     };
   }, []);
 
@@ -110,17 +217,37 @@ const MyPage: React.FC = () => {
 
       {/* Stats Bar */}
       <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
-        <StatCard icon={<BarChart3 size={16}/>} label="Success Rate" value="87%" color="text-indigo-400" />
-        <StatCard icon={<Activity size={16}/>} label="Mock Count" value="36" color="text-cyan-400" />
-        <StatCard icon={<Award size={16}/>} label="Streak" value="5" color="text-sky-400" />
-        <StatCard icon={<Bookmark size={16}/>} label="Saved" value={String(savedCount)} color="text-indigo-400" />
+        <StatCard
+          icon={<BarChart3 size={16}/>} 
+          label="최근 면접 점수"
+          value={!isRecentLoaded ? '-' : (recentScore != null ? String(Math.round(Number(recentScore))) : '-')}
+          color="text-indigo-400"
+        />
+        <StatCard
+          icon={<Activity size={16}/>} 
+          label="면접 총 횟수"
+          value={!isSummaryLoaded ? '-' : String(summary?.totalInterviewCount ?? 0)}
+          color="text-cyan-400"
+        />
+        <StatCard
+          icon={<Award size={16}/>} 
+          label="연속 면접 일수"
+          value={!isSummaryLoaded ? '-' : String(summary?.currentStreakDays ?? 0)}
+          color="text-sky-400"
+        />
+        <StatCard
+          icon={<Bookmark size={16}/>} 
+          label="스크랩 수"
+          value={!isSummaryLoaded ? '-' : String(summary?.scrapCount ?? savedCount)}
+          color="text-indigo-400"
+        />
       </motion.div>
 
       {/* Activity Sections */}
       <section className="flex-1 flex flex-col min-h-0">
         <div className="flex items-end justify-between px-2 mb-6 shrink-0">
            <h3 className="text-4xl font-black italic tracking-tighter uppercase text-white leading-none">Performance <br/> <span className="text-cyan-500">Archives</span></h3>
-           <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Updated: 2026.01.25</span>
+           <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Updated: 2026.02.02</span>
         </div>
         
         <div className="grid gap-4 flex-1">
