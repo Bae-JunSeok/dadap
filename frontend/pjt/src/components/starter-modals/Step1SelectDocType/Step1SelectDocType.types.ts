@@ -12,6 +12,6 @@ export interface DocTypeButtonProps {
   label: string;
   subLabel: string;
   icon: React.ReactNode;
-  accentColor: string;
+  iconColorClass: string; // Tailwind full class (e.g., 'text-accent-primary')
   onClick: () => void;
 }
