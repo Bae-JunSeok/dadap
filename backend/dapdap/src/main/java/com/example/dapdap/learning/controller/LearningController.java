@@ -46,4 +46,14 @@ public class LearningController {
         learningService.unscrap(questionId, user.getId());
         return GlobalApiResponse.ok(null);
     }
+
+    @GetMapping("/questions/scrap")
+    public PageResponse<QuestionListItemResponse> getScrappedQuestions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
+        User user = userDetails.getUser();
+        return learningService.getScrappedQuestions(user.getId(), page, size);
+    }
 }
