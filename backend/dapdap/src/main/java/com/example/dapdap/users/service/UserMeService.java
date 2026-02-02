@@ -14,14 +14,20 @@ import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
 import com.example.dapdap.users.dto.response.UserProfileUpdateResponse;
+import com.example.dapdap.users.dto.response.MyPageSummaryResponse;
 import com.example.dapdap.users.entity.User;
 import com.example.dapdap.users.repository.UserRepository;
+import com.example.dapdap.interview.repository.InterviewRepository;
+import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.interview.service.InterviewStreakService;
+import com.example.dapdap.learning.repository.LearningQuestionScrapRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -46,11 +52,28 @@ public class UserMeService {
     private final BCryptPasswordEncoder encoder;
     private final S3UploadService uploadService;
     private final S3KeyFactory keyFactory;
+    private final InterviewRepository interviewRepository;
+    private final InterviewTurnRepository interviewTurnRepository;
+    private final InterviewStreakService interviewStreakService;
+    private final LearningQuestionScrapRepository scrapRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(CustomUserDetails userDetails) {
         User user = getUser(userDetails);
         return toMeResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public MyPageSummaryResponse getMyPageSummary(CustomUserDetails userDetails) {
+        User user = getUser(userDetails);
+        Long userId = user.getId();
+
+        Integer latestSttScore = findLatestSttScore(userId);
+        long totalInterviewCount = interviewRepository.countByUser_IdAndDeletedAtIsNull(userId);
+        int currentStreakDays = interviewStreakService.getCurrentStreak(userId).getCurrentStreak();
+        long scrapCount = scrapRepository.countByUserIdAndDeletedAtIsNull(userId);
+
+        return new MyPageSummaryResponse(latestSttScore, totalInterviewCount, currentStreakDays, scrapCount);
     }
 
     @Transactional(readOnly = true)
@@ -222,6 +245,11 @@ public class UserMeService {
 
     private boolean isSocialUser(User user) {
         return user.getSocialType() != null && !user.getSocialType().isBlank();
+    }
+
+    private Integer findLatestSttScore(Long userId) {
+        var scores = interviewTurnRepository.findLatestSttScores(userId, PageRequest.of(0, 1));
+        return scores.isEmpty() ? null : scores.get(0);
     }
 
     private UserProfileUpdateResponse toProfileUpdateResponse(User user) {

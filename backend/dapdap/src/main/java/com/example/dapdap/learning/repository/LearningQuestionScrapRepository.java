@@ -10,4 +10,5 @@ public interface LearningQuestionScrapRepository extends JpaRepository<LearningQ
     Optional<LearningQuestionScrap> findByUserIdAndQuestionId(Long userId, Long questionId);
     boolean existsByUserIdAndQuestionIdAndDeletedAtIsNull(Long userId, Long questionId);
     List<LearningQuestionScrap> findAllByUserIdAndDeletedAtIsNull(Long userId);
+    long countByUserIdAndDeletedAtIsNull(Long userId);
 }

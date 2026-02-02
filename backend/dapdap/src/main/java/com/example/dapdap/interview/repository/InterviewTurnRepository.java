@@ -5,6 +5,7 @@ import com.example.dapdap.interview.entity.InterviewTurn;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,6 +16,17 @@ public interface InterviewTurnRepository extends JpaRepository<InterviewTurn, Lo
     Optional<InterviewTurn> findByIdAndInterview_Id(Long turnId, Long interviewId);
 
     List<InterviewTurn> findByInterview_IdOrderByTurnIndexAsc(Long interviewId);
+
+    @Query("""
+        select t.sttScore
+        from InterviewTurn t
+        join t.interview i
+        where i.user.id = :userId
+          and i.deletedAt is null
+          and t.sttScore is not null
+        order by t.createdAt desc
+    """)
+    List<Integer> findLatestSttScores(@Param("userId") Long userId, Pageable pageable);
 
     /**
      * 특정 면접에서 가장 마지막 차례(turn)를 조회

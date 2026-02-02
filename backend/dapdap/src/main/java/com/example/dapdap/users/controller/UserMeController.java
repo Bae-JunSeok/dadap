@@ -10,6 +10,7 @@ import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
 import com.example.dapdap.users.dto.response.UserProfileUpdateResponse;
+import com.example.dapdap.users.dto.response.MyPageSummaryResponse;
 import com.example.dapdap.users.service.UserMeService;
 import com.example.dapdap.boards.dto.response.BoardMyPostListResponse;
 import com.example.dapdap.boards.service.BoardService;
@@ -32,6 +33,13 @@ public class UserMeController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return GlobalApiResponse.ok(userMeService.getMe(userDetails));
+    }
+
+    @GetMapping("/summary")
+    public GlobalApiResponse<MyPageSummaryResponse> getMyPageSummary(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return GlobalApiResponse.ok(userMeService.getMyPageSummary(userDetails));
     }
 
     @GetMapping("/nickname-available")
