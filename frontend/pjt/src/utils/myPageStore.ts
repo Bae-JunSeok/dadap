@@ -18,12 +18,46 @@ export type LikedPost = {
   extra?: any;
 };
 
-const SAVED_KEY = 'dadap_saved_problems_v1';
-const LIKED_KEY = 'dadap_liked_posts_v1';
+const BASE_SAVED_KEY = 'dadap_saved_problems_v1';
+const BASE_LIKED_KEY = 'dadap_liked_posts_v1';
+
+const getUserId = (): string | null => {
+  try {
+    const raw = localStorage.getItem('userInfo');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.userId?.toString() || null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const scopedKey = (base: string) => {
+  const uid = getUserId();
+  return uid ? `${base}::${uid}` : base;
+};
+
+// Migration helper: if scoped key not present but global base has data, migrate it
+const migrateIfNeeded = (base: string) => {
+  try {
+    const uid = getUserId();
+    if (!uid) return; // nothing to migrate for anonymous
+    const scoped = `${base}::${uid}`;
+    if (localStorage.getItem(scoped)) return;
+    const global = localStorage.getItem(base);
+    if (global) {
+      localStorage.setItem(scoped, global);
+    }
+  } catch (e) {
+    // ignore
+  }
+};
 
 export const getSavedProblems = (): SavedProblem[] => {
   try {
-    const raw = localStorage.getItem(SAVED_KEY);
+    migrateIfNeeded(BASE_SAVED_KEY);
+    const key = scopedKey(BASE_SAVED_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     console.error('getSavedProblems parse error', e);
@@ -32,7 +66,8 @@ export const getSavedProblems = (): SavedProblem[] => {
 };
 
 export const saveSavedProblems = (items: SavedProblem[]) => {
-  localStorage.setItem(SAVED_KEY, JSON.stringify(items));
+  const key = scopedKey(BASE_SAVED_KEY);
+  localStorage.setItem(key, JSON.stringify(items));
   try {
     window.dispatchEvent(new CustomEvent('myPage:savedUpdated'));
   } catch {}
@@ -53,7 +88,9 @@ export const removeSavedProblem = (id: number) => {
 
 export const getLikedPosts = (): LikedPost[] => {
   try {
-    const raw = localStorage.getItem(LIKED_KEY);
+    migrateIfNeeded(BASE_LIKED_KEY);
+    const key = scopedKey(BASE_LIKED_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     console.error('getLikedPosts parse error', e);
@@ -62,7 +99,8 @@ export const getLikedPosts = (): LikedPost[] => {
 };
 
 export const saveLikedPosts = (items: LikedPost[]) => {
-  localStorage.setItem(LIKED_KEY, JSON.stringify(items));
+  const key = scopedKey(BASE_LIKED_KEY);
+  localStorage.setItem(key, JSON.stringify(items));
   try {
     window.dispatchEvent(new CustomEvent('myPage:likedUpdated'));
   } catch {}
@@ -82,4 +120,20 @@ export const removeLikedPost = (id: number, type?: 'board' | 'study') => {
     return i.id !== id;
   });
   saveLikedPosts(list);
+};
+
+export const isProblemSaved = (id: number): boolean => {
+  try {
+    return getSavedProblems().some(s => Number(s.id) === Number(id));
+  } catch (e) {
+    return false;
+  }
+};
+
+export const isPostLiked = (id: number, type: 'board' | 'study'): boolean => {
+  try {
+    return getLikedPosts().some(l => Number(l.id) === Number(id) && l.type === type);
+  } catch (e) {
+    return false;
+  }
 };
