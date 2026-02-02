@@ -38,6 +38,9 @@ import GuideFAQ from './pages/Support/GuideFAQ';
 import ContactUs from './pages/Support/ContactUs';
 import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 
+// P2P demo
+import PeerDemo from './p2p/PeerDemo';
+
 import MyPortfolio from './pages/MyPage/MyPortfolio';
 import LikedPosts from './pages/MyPage/LikedPosts';
 import MyStories from './pages/MyPage/MyStories';
@@ -106,6 +109,9 @@ const App: React.FC = () => {
             <Route path="contact" element={<ContactUs />} />
             <Route path="privacy" element={<PrivacyPolicy />} />
           </Route>
+
+          {/* P2P demo page (local testing) */}
+          <Route path="/p2p" element={<PeerDemo />} />
 
         </Route>
         
