@@ -38,4 +38,6 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     List<java.sql.Date> findAllFinishedDatesDesc(@Param("userId") long userId);
 
     List<Interview> findByUser_IdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
+
+    long countByUser_IdAndDeletedAtIsNull(Long userId);
 }
