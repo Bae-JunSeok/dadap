@@ -59,7 +59,7 @@ const MyPageSidebar: React.FC = () => {
             />
           </div>
           <div className="text-center">
-            <h2 className="font-black italic tracking-tighter uppercase text-text-main mb-1">{nickname || 'User'}</h2>
+            <h3 className="font-black italic tracking-tighter uppercase text-text-main mb-1">{nickname || 'User'}</h3>
             <span className="px-3 py-1 rounded-full bg-bg-main border border-border-subtle text-xs font-black tracking-widest text-accent-primary uppercase shadow-md">
               {email || 'MEMBER'}
             </span>

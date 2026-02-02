@@ -32,7 +32,7 @@ const MyPageHeader: React.FC<MyPageHeaderProps> = ({
       <motion.button 
         variants={itemVariants}
         onClick={() => navigate(backPath)}
-        className="flex items-center gap-3 text-zinc-400 hover:text-white transition-all w-fit group px-4 py-2 rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/5 backdrop-blur-sm"
+        className="flex items-center gap-3 text-text-muted hover:text-text-main transition-all w-fit group px-4 py-2 rounded-full border border-border-subtle bg-bg-card backdrop-blur-sm"
       >
         <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
         <span className="text-xs font-bold tracking-widest uppercase">{backLabel}</span>
@@ -40,11 +40,11 @@ const MyPageHeader: React.FC<MyPageHeaderProps> = ({
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <motion.div variants={itemVariants}>
-          <h1 className="text-5xl md:text-6xl font-black text-white tracking-tighter uppercase mb-2">
-            {title}{showDot && <span className="text-indigo-500">.</span>}
-          </h1>
+          <h3 className="text-text-main">
+            {title}{showDot && <span className="text-accent-primary">.</span>}
+          </h3>
           {description && (
-            <p className="text-zinc-500 font-medium text-lg">
+            <p className="text-text-sub font-medium text-lg">
               {description}
             </p>
           )}

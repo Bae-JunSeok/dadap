@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Logo from '../components/Header/Logo';
-import { authService } from '../api/services/authService';
+import Logo from '../../components/Header/Logo';
+import { authService } from '../../api/services/authService';
 import { useDispatch } from 'react-redux';
-import { setLoginSuccess } from '../redux/slices/authSlice';
+import { setLoginSuccess } from '../../redux/slices/authSlice';
 
 const EmailLogin: React.FC = () => {
   const navigate = useNavigate();
