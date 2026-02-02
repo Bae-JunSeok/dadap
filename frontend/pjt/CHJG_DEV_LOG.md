@@ -107,13 +107,47 @@
     - `.env`에 `VITE_API_BASE_URL`을 정확히 설정하고(dev: `http://localhost:8080` 등), dev 서버 재시작 후 DELETE/POST 동작을 재검증할 것.
     - CDN/DNS 문제(`cdn.dapdap.com`)는 네트워크/인프라팀에 확인 요청 (DNS 레코드 또는 CDN 배포 상태 점검).
 
+## 날짜: 2026-02-01
+
+### 1. MyPage — 스크랩(저장)/좋아요 연동 및 UI 정비
+- **대상 파일**: `src/api/interviewService.ts`, `src/utils/myPageStore.ts`, `src/pages/Study/StudyDetail.tsx`, `src/pages/MyPage/SavedProblems.tsx`, `src/pages/MyPage/LikedPosts.tsx`, `src/components/MyPage/SavedProblemItem.tsx`
+- **변경 사항**:
+    - 백엔드 API 명세(POST/DELETE `/learning/questions/{questionId}/scrap`)에 맞춰 프론트엔드 스크랩 등록/삭제 메서드 추가 및 호출 로직 구현.
+    - `StudyDetail`에서 스크랩 토글(스크랩/해제) UI와 비동기 핸들러 추가.
+    - 로컬 저장소 기반의 중앙 유틸 `myPageStore`(`dadap_saved_problems_v1`, `dadap_liked_posts_v1`) 생성: 저장/삭제, 조회 함수와 변경 시 커스텀 이벤트(`myPage:savedUpdated`, `myPage:likedUpdated`) 디스패치.
+    - 마이페이지의 `SavedProblems`와 `LikedPosts` 페이지 구현/정비: 카드 레이아웃 통일, 실시간(이벤트 기반) 갱신, 페이지네이션(페이지당 7개) 적용.
+    - `LikedPosts`에 게시글 직접 언라이크(하트) 버튼 추가, `SavedProblems`는 북마크(저장) 아이콘로 언세이브 처리 — `StudyDetail`의 아이콘/동작과 일관성 유지.
+
+### 2. 기타 수정 및 주의사항
+- 라우팅: 저장/좋아요에서 특정 글 보기로 이동할 때 사용하는 경로를 `/study/post/:id`로 정리해 경로 오류 수정.
+- 타입 전용 import 문제(런타임 에러) 수정 및 스타일(퍼플 액센트) 정리, 페이지네이션 버튼 크기/스타일 조정.
+- 현재 마이페이지 목록 데이터는 로컬스토리지 기반으로 동작합니다. 서버에서 '내가 저장한 항목'/'내가 좋아요한 글' 같은 전용 API가 제공되면 해당 API로 전환하는 것을 권장합니다.
+- 개발환경 설정: `.env`에 `VITE_API_BASE_URL`을 추가하고(dev 예: `http://localhost:8080`) dev 서버를 재시작해야 백엔드 호출이 올바르게 동작합니다.
+
 ## 날짜: 2026-02-02
 
-"""
-ERROR: Patch too large to apply cleanly via assistant. Please reopen and attempt smaller edits.
-"""
-    - 로컬 조회수 시뮬레이션을 결정적(Deterministic)으로 변경: `viewUtils.getInitialViews`의 초기값을 랜덤이 아닌 `0`으로 변경하여, 로컬 카운트가 예기치 않게 큰 값으로 시작하지 않도록 수정했습니다.
+### 오늘(요약)
+- MyPage 관련 동작 안정화 및 UI 일관성 개선 작업을 진행했습니다. 주요 내용은 로컬 영구 저장소의 사용자 스코프화, 상세/목록 뷰의 스크랩(북마크) 표시 강화, MyPage 목록의 삭제 동작 통일, 상세 조회수 위치 이동 및 중복 증가 방지 등입니다.
 
-    - 상세 페이지 진입 시 조회수 증가를 정확히 한 번만 실행하도록 강화:
+### 주요 변경 사항
+- **MyPage per-user 로컬스토리지 & 이벤트 동기화**: `myPageStore`를 사용자별 키로 분리하고(마이그레이션 포함) `myPage:savedUpdated` / `myPage:likedUpdated` 이벤트로 컴포넌트 간 실시간 동기화를 구현했습니다.
+- **스크랩 버튼 강조**: `StudyDetail`, `CommunityPage` 등 상세 페이지의 북마크 버튼에 좋아요와 유사한 시각 강조(진한 테두리, ring, 아이콘 채움)를 적용했습니다.
+- **MyPage 목록 아이템의 삭제 아이콘 통일**: `LikedPosts`, `SavedProblems`, `MyPortfolio` 등에서 좋아요/저장 카운트 및 하트/북마크 버튼을 제거하고 삭제(Trash) 아이콘으로 통일해 삭제/언라이크 동작을 명확히 했습니다.
+- **조회수 위치 이동 및 중복 방지**: 상세 페이지의 조회수를 헤더의 메타 영역으로 이동했고, 조회수 증가 호출을 한 번만 실행하도록 세션/타임스탬프 기반 중복 방지 로직을 강화했습니다.
+- **런타임/문법 오류 수정**: 브라우저에서의 `require` 사용을 모두 `import()`로 대체했고, 일부 JSX 중첩/닫힘 오류를 수정해 빌드 에러를 제거했습니다.
+- **로그인/로그아웃시 MyPage 재하이드레이트 트리거**: `authSlice`의 로그인/로그아웃 핸들러에서 커스텀 이벤트를 디스패치하도록 추가했습니다.
 
-        - `sessionStorage` 기반 플래그 유지(세션 단위 중복 방지).
+### 변경된 주요 파일 (요약)
+- `src/utils/myPageStore.ts`
+- `src/pages/Study/StudyDetail.tsx`
+- `src/pages/Study/viewUtils.ts`
+- `src/pages/Community/CommunityPage.tsx`
+- `src/pages/MyPage/LikedPosts.tsx`
+- `src/pages/MyPage/SavedProblems.tsx`
+- `src/components/MyPage/SavedProblemItem.tsx`
+- `src/pages/MyPage/MyPortfolio.tsx`
+- `src/redux/slices/authSlice.ts`
+
+---
+
+
