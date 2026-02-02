@@ -207,11 +207,11 @@ export const CommunityDetail: React.FC = () => {
 
       PENDING.set(pendingKey, reqPromise);
     
-      // initialize scrapped state from local liked posts
+      // initialize scrapped state from local saved boards (scrap)
       (async () => {
         try {
-          const { getLikedPosts } = await import('../../utils/myPageStore');
-          const exists = getLikedPosts().some(l => Number(l.id) === Number(id) && l.type === 'board');
+          const { getSavedBoards } = await import('../../utils/myPageStore');
+          const exists = getSavedBoards().some(l => Number(l.id) === Number(id));
           setIsScrapped(Boolean(exists));
         } catch (e) { /* ignore */ }
       })();
@@ -223,10 +223,10 @@ export const CommunityDetail: React.FC = () => {
       const qid = Number(id);
       if (!qid) return;
       try {
-        const { getSavedProblems } = await import('../../utils/myPageStore');
-        const saved = getSavedProblems().some(s => Number(s.id) === qid);
+        const { getSavedBoards } = await import('../../utils/myPageStore');
+        const saved = getSavedBoards().some(s => Number(s.id) === qid);
         setIsScrapped(Boolean(saved));
-      } catch (e) { console.error('savedUpdated handler failed', e); }
+      } catch (e) { console.error('scrapUpdated handler failed', e); }
     };
 
     const handlerLiked = async () => {
@@ -235,14 +235,16 @@ export const CommunityDetail: React.FC = () => {
       try {
         const { getLikedPosts } = await import('../../utils/myPageStore');
         const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'board');
-        setPost(prev => prev ? { ...prev, liked: Boolean(liked), likes: liked ? (prev.likes || 0) + 1 : Math.max(0, (prev.likes || 0) - 1) } : prev);
+        // Only update the liked boolean here. Numeric likes are updated from server response
+        // in handleLike (setPost with res.likes). Avoid double-incrementing by not touching counts.
+        setPost(prev => prev ? { ...prev, liked: Boolean(liked) } : prev);
       } catch (e) { console.error('likedUpdated handler failed', e); }
     };
 
-    window.addEventListener('myPage:savedUpdated', handlerSaved as EventListener);
+    window.addEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
     window.addEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     return () => {
-      window.removeEventListener('myPage:savedUpdated', handlerSaved as EventListener);
+      window.removeEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
       window.removeEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     };
   }, [id]);
@@ -297,6 +299,10 @@ export const CommunityDetail: React.FC = () => {
         };
         if (res.liked) addLikedPost(likedPost);
         else removeLikedPost(post.postId, 'board');
+          try {
+            const { getLikedPosts } = await import('../../utils/myPageStore');
+            console.debug('[CommunityPage] after persist liked posts:', getLikedPosts().map(p => `${p.type}:${p.id}`));
+          } catch (e) {}
       } catch (e) {
         console.error('Failed to persist liked board to localStorage', e);
       }
@@ -308,25 +314,23 @@ export const CommunityDetail: React.FC = () => {
     }
   };
 
-  // 스크랩: 좋아요와 동일한 로컬목록에 추가하도록 처리 (MyPage의 이미지/좋아요 목록에 표시되도록)
+  // 스크랩: 별도 저장소에 보관하여 좋아요와 분리
   const handleScrap = async () => {
     if (!post) return;
     try {
-      const { getLikedPosts, addLikedPost, removeLikedPost } = await import('../../utils/myPageStore');
-      const exists = getLikedPosts().some(l => Number(l.id) === post.postId && l.type === 'board');
-      const likedPost = {
+      const { getSavedBoards, addSavedBoard, removeSavedBoard } = await import('../../utils/myPageStore');
+      const exists = getSavedBoards().some(l => Number(l.id) === post.postId);
+      const item = {
         id: post.postId,
-        type: 'board' as const,
         title: post.title,
         author: post.authorName,
         date: post.createdAt?.slice(0,10),
-        likes: post.likes,
       };
       if (!exists) {
-        addLikedPost(likedPost);
+        addSavedBoard(item);
         setIsScrapped(true);
       } else {
-        removeLikedPost(post.postId, 'board');
+        removeSavedBoard(post.postId);
         setIsScrapped(false);
       }
     } catch (e) {

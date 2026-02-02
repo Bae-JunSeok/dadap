@@ -102,6 +102,9 @@ export const saveLikedPosts = (items: LikedPost[]) => {
   const key = scopedKey(BASE_LIKED_KEY);
   localStorage.setItem(key, JSON.stringify(items));
   try {
+    console.debug('[myPageStore] saveLikedPosts ->', key, items.length, items.map(i => `${i.type}:${i.id}`));
+  } catch (e) {}
+  try {
     window.dispatchEvent(new CustomEvent('myPage:likedUpdated'));
   } catch {}
 };
@@ -133,6 +136,60 @@ export const isProblemSaved = (id: number): boolean => {
 export const isPostLiked = (id: number, type: 'board' | 'study'): boolean => {
   try {
     return getLikedPosts().some(l => Number(l.id) === Number(id) && l.type === type);
+  } catch (e) {
+    return false;
+  }
+};
+
+// ----------------------------
+// Saved boards (스크랩) - separate storage so scrap != like
+// ----------------------------
+export type SavedBoard = {
+  id: number;
+  title?: string;
+  author?: string;
+  date?: string;
+  extra?: any;
+};
+
+const BASE_SCRAP_KEY = 'dadap_saved_boards_v1';
+
+export const getSavedBoards = (): SavedBoard[] => {
+  try {
+    migrateIfNeeded(BASE_SCRAP_KEY);
+    const key = scopedKey(BASE_SCRAP_KEY);
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    console.error('getSavedBoards parse error', e);
+    return [];
+  }
+};
+
+export const saveSavedBoards = (items: SavedBoard[]) => {
+  const key = scopedKey(BASE_SCRAP_KEY);
+  localStorage.setItem(key, JSON.stringify(items));
+  try {
+    window.dispatchEvent(new CustomEvent('myPage:scrapUpdated'));
+  } catch {}
+};
+
+export const addSavedBoard = (item: SavedBoard) => {
+  const list = getSavedBoards();
+  if (!list.find(i => i.id === item.id)) {
+    list.unshift(item);
+    saveSavedBoards(list);
+  }
+};
+
+export const removeSavedBoard = (id: number) => {
+  const list = getSavedBoards().filter(i => i.id !== id);
+  saveSavedBoards(list);
+};
+
+export const isBoardSaved = (id: number): boolean => {
+  try {
+    return getSavedBoards().some(s => Number(s.id) === Number(id));
   } catch (e) {
     return false;
   }
