@@ -151,9 +151,57 @@ const StudyDetail: React.FC = () => {
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
       // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
-      const localViews = incrementViewCount(qid);
+      // Use sessionStorage guard to avoid double increments caused by React StrictMode remounts
+      const sessionKey = `study_viewed_once_${qid}`;
+      let localViews = 0;
+      try {
+        // window-level guard (fast, survives StrictMode remounts within same page)
+        try {
+          const w = window as any;
+          if (!w.__studyViewedSet) w.__studyViewedSet = new Set<number>();
+          if (w.__studyViewedSet.has(qid)) {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          } else {
+            w.__studyViewedSet.add(qid);
+            const already = sessionStorage.getItem(sessionKey);
+            if (!already) {
+              try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+              console.debug('[StudyDetail] incrementing view for', qid);
+              localViews = incrementViewCount(qid);
+            } else {
+              const stored = localStorage.getItem(`study_views_${qid}`);
+              localViews = stored ? Number(stored) : 0;
+            }
+          }
+        } catch (e) {
+          // if window access throws, fall back
+          const already = sessionStorage.getItem(sessionKey);
+          if (!already) {
+            try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+            localViews = incrementViewCount(qid);
+          } else {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          }
+        }
+      } catch (e) {
+        // fallback if sessionStorage unavailable
+        localViews = incrementViewCount(qid);
+      }
 
       const fetchDetail = async () => {
+        // 전역 fetch 중복 방지: 같은 질문에 대해 동시에 여러 네트워크 요청이 가지 않도록 함
+        try {
+          const w = window as any;
+          if (!w.__studyDetailFetching) w.__studyDetailFetching = new Set<number>();
+          if (w.__studyDetailFetching.has(qid)) {
+            console.debug('[StudyDetail] fetch already in progress for', qid);
+            return;
+          }
+          w.__studyDetailFetching.add(qid);
+        } catch (e) {}
+
         try {
           setLoadingDetail(true);
           const res = await interviewService.getQuestionDetail(qid);
@@ -181,6 +229,9 @@ const StudyDetail: React.FC = () => {
           const finalViews = (data.views !== undefined && data.views !== null) 
                              ? data.views 
                              : localViews;
+
+          // 콘솔에 최종 조회수 출력
+          try { console.debug('[StudyDetail] final views for', qid, '=>', finalViews); } catch (e) {}
 
           const newPost: StudyPost = {
             id: qid,
@@ -226,6 +277,10 @@ const StudyDetail: React.FC = () => {
         } catch (e: any) {
            console.error("Failed to fetch detail", e);
         } finally {
+          try {
+            const w = window as any;
+            if (w.__studyDetailFetching) w.__studyDetailFetching.delete(qid);
+          } catch (e) {}
           setLoadingDetail(false);
         }
       };
