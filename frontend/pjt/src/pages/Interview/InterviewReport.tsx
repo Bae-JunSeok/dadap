@@ -170,7 +170,7 @@ const InterviewReport: React.FC = () => {
         const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId);
         return {
           ...apiTurn, // questionText, answerText 등 백엔드 데이터
-          videoUrl: localTurn?.videoUrl, // 로컬 Redux의 영상 URL 보강
+          videoUrl: apiTurn.videoUrl ?? localTurn?.videoUrl,
         };
       });
       const questions = apiTurns.map((t: any) => ({ text: t.questionText }));
