@@ -26,11 +26,13 @@ public class BoardController {
     @GetMapping
     public GlobalApiResponse<BoardPostListResponse> list(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestParam(required = false, defaultValue = "latest") String sort
+            @RequestParam(required = false, defaultValue = "latest") String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
         String normalized = normalizeSort(sort);
         User user = userDetails != null ? userDetails.getUser() : null;
-        return GlobalApiResponse.ok(boardService.listPosts(normalized, user));
+        return GlobalApiResponse.ok(boardService.listPosts(normalized, page, size, user));
     }
 
     @PostMapping

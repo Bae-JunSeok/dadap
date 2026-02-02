@@ -12,8 +12,9 @@ public class InterviewTurnItemResponse {
     private int turnIndex;
 
     private boolean followUp;
-    private Long parentTurnId; // 없으면 null
+    private Long parentTurnId; // ?놁쑝硫?null
 
+    private Long questionId;
     private String questionText;
     private String answerText;
     private String feedbackText;

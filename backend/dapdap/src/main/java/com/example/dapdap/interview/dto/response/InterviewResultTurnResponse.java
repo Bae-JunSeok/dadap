@@ -11,10 +11,12 @@ public class InterviewResultTurnResponse {
     private int turnIndex;
     private boolean followUp;
     private Long parentTurnId;
+    private Long questionId;
     private String questionText;
     private String answerText;
     private String feedbackText;
     private Integer sttScore;
+    private Double charsPerMin;
     private AnalysisStatus analysisStatus;
     private String audioUrl;
     private String videoUrl;

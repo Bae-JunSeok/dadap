@@ -4,11 +4,13 @@ import com.example.dapdap.auth.domain.CustomUserDetails;
 import com.example.dapdap.global.response.GlobalApiResponse;
 import com.example.dapdap.users.dto.request.PasswordChangeRequest;
 import com.example.dapdap.users.dto.request.UpdateMeRequest;
+import com.example.dapdap.users.dto.request.DeleteMeRequest;
 import com.example.dapdap.users.dto.response.NicknameAvailabilityResponse;
 import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
 import com.example.dapdap.users.dto.response.UserProfileUpdateResponse;
+import com.example.dapdap.users.dto.response.MyPageSummaryResponse;
 import com.example.dapdap.users.service.UserMeService;
 import com.example.dapdap.boards.dto.response.BoardMyPostListResponse;
 import com.example.dapdap.boards.service.BoardService;
@@ -31,6 +33,13 @@ public class UserMeController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return GlobalApiResponse.ok(userMeService.getMe(userDetails));
+    }
+
+    @GetMapping("/summary")
+    public GlobalApiResponse<MyPageSummaryResponse> getMyPageSummary(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return GlobalApiResponse.ok(userMeService.getMyPageSummary(userDetails));
     }
 
     @GetMapping("/nickname-available")
@@ -80,6 +89,15 @@ public class UserMeController {
             @Valid @RequestBody PasswordChangeRequest request
     ) {
         return GlobalApiResponse.ok(userMeService.changePassword(userDetails, request));
+    }
+
+    @DeleteMapping
+    public GlobalApiResponse<Void> deleteMe(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody(required = false) DeleteMeRequest request
+    ) {
+        userMeService.deleteMe(userDetails, request);
+        return GlobalApiResponse.ok("Account deleted.", null);
     }
 
     private String normalizeMyBoardType(String type) {

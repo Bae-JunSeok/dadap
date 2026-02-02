@@ -1,6 +1,7 @@
 package com.example.dapdap.users.service;
 
 import com.example.dapdap.auth.domain.CustomUserDetails;
+import com.example.dapdap.auth.service.AuthService;
 import com.example.dapdap.global.exception.CustomException;
 import com.example.dapdap.global.exception.ErrorCode;
 import com.example.dapdap.storage.service.S3KeyFactory;
@@ -8,18 +9,25 @@ import com.example.dapdap.storage.service.S3UploadService;
 import com.example.dapdap.users.domain.JobTitle;
 import com.example.dapdap.users.dto.request.PasswordChangeRequest;
 import com.example.dapdap.users.dto.request.UpdateMeRequest;
+import com.example.dapdap.users.dto.request.DeleteMeRequest;
 import com.example.dapdap.users.dto.response.PasswordChangeResponse;
 import com.example.dapdap.users.dto.response.ProfileImageResponse;
 import com.example.dapdap.users.dto.response.UserMeResponse;
 import com.example.dapdap.users.dto.response.UserProfileUpdateResponse;
+import com.example.dapdap.users.dto.response.MyPageSummaryResponse;
 import com.example.dapdap.users.entity.User;
 import com.example.dapdap.users.repository.UserRepository;
+import com.example.dapdap.interview.repository.InterviewRepository;
+import com.example.dapdap.interview.repository.InterviewTurnRepository;
+import com.example.dapdap.interview.service.InterviewStreakService;
+import com.example.dapdap.learning.repository.LearningQuestionScrapRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -40,14 +48,32 @@ public class UserMeService {
 
 
     private final UserRepository userRepository;
+    private final AuthService authService;
     private final BCryptPasswordEncoder encoder;
     private final S3UploadService uploadService;
     private final S3KeyFactory keyFactory;
+    private final InterviewRepository interviewRepository;
+    private final InterviewTurnRepository interviewTurnRepository;
+    private final InterviewStreakService interviewStreakService;
+    private final LearningQuestionScrapRepository scrapRepository;
 
     @Transactional(readOnly = true)
     public UserMeResponse getMe(CustomUserDetails userDetails) {
         User user = getUser(userDetails);
         return toMeResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public MyPageSummaryResponse getMyPageSummary(CustomUserDetails userDetails) {
+        User user = getUser(userDetails);
+        Long userId = user.getId();
+
+        Double averageSttScore = findRecentAverageSttScore(userId);
+        long totalInterviewCount = interviewRepository.countByUser_IdAndDeletedAtIsNull(userId);
+        int currentStreakDays = interviewStreakService.getCurrentStreak(userId).getCurrentStreak();
+        long scrapCount = scrapRepository.countByUserIdAndDeletedAtIsNull(userId);
+
+        return new MyPageSummaryResponse(averageSttScore, totalInterviewCount, currentStreakDays, scrapCount);
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +156,31 @@ public class UserMeService {
         return new PasswordChangeResponse(true);
     }
 
+
+    @Transactional
+    public void deleteMe(CustomUserDetails userDetails, DeleteMeRequest request) {
+        User user = getUser(userDetails);
+
+        if (!isSocialUser(user)) {
+            String raw = request != null ? request.getPassword() : null;
+            if (raw == null || raw.isBlank()) {
+                throw new CustomException(ErrorCode.INVALID_PARAMETER, "Password is required.");
+            }
+            if (user.getPassword() == null || !encoder.matches(raw, user.getPassword())) {
+                throw new CustomException(ErrorCode.UNAUTHORIZED, "Password is invalid.");
+            }
+        }
+
+        removeProfileImageIfPresent(user);
+        user.updateProfileUrl(null);
+        user.updateNickname("탈퇴한 사용자#" + user.getId());
+        user.softDelete();
+
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            authService.logout(user.getEmail());
+        }
+    }
+
     private User getUser(CustomUserDetails userDetails) {
         Long userId = userDetails.getUser().getId();
         return userRepository.findById(userId)
@@ -198,6 +249,35 @@ public class UserMeService {
     private boolean isSocialUser(User user) {
         return user.getSocialType() != null && !user.getSocialType().isBlank();
     }
+
+    private Double findRecentAverageSttScore(Long userId) {
+        var interviewIds = interviewRepository.findRecentIdsByUserId(userId, PageRequest.of(0, 10));
+        if (interviewIds.isEmpty()) {
+            return null;
+        }
+        return interviewTurnRepository.findAverageSttScoreByInterviewIds(interviewIds);
+    }
+
+    private void removeProfileImageIfPresent(User user) {
+        String url = user.getProfileUrl();
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        String key = extractS3Key(url);
+        if (key != null && !key.isBlank()) {
+            uploadService.deleteByKey(key);
+        }
+    }
+
+    private String extractS3Key(String url) {
+        String marker = "amazonaws.com/";
+        int idx = url.indexOf(marker);
+        if (idx == -1) {
+            return null;
+        }
+        return url.substring(idx + marker.length());
+    }
+
 
     private UserProfileUpdateResponse toProfileUpdateResponse(User user) {
         return new UserProfileUpdateResponse(
