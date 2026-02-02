@@ -217,6 +217,36 @@ export const CommunityDetail: React.FC = () => {
       })();
     }, [id]);
 
+  // Listen for myPage storage updates so this detail view updates when likes/saves change elsewhere
+  React.useEffect(() => {
+    const handlerSaved = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getSavedProblems } = await import('../../utils/myPageStore');
+        const saved = getSavedProblems().some(s => Number(s.id) === qid);
+        setIsScrapped(Boolean(saved));
+      } catch (e) { console.error('savedUpdated handler failed', e); }
+    };
+
+    const handlerLiked = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getLikedPosts } = await import('../../utils/myPageStore');
+        const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'board');
+        setPost(prev => prev ? { ...prev, liked: Boolean(liked), likes: liked ? (prev.likes || 0) + 1 : Math.max(0, (prev.likes || 0) - 1) } : prev);
+      } catch (e) { console.error('likedUpdated handler failed', e); }
+    };
+
+    window.addEventListener('myPage:savedUpdated', handlerSaved as EventListener);
+    window.addEventListener('myPage:likedUpdated', handlerLiked as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', handlerSaved as EventListener);
+      window.removeEventListener('myPage:likedUpdated', handlerLiked as EventListener);
+    };
+  }, [id]);
+
   // 게시글 삭제
   const handleDelete = async () => {
     if (!post) return;
@@ -402,8 +432,8 @@ export const CommunityDetail: React.FC = () => {
                   <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
                 </button>
 
-                <button onClick={handleScrap} className={`p-2 rounded-lg border ${isScrapped ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                  <Bookmark size={16} />
+                <button onClick={handleScrap} className={`p-2 rounded-lg border group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
+                  <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
                 </button>
 
                 {isAuthor && (

@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import { getLikedPosts, removeLikedPost } from '../../utils/myPageStore';
-import { Heart } from 'lucide-react';
+import { Heart, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectAllPosts, setPosts } from '../../redux/slices/studySlice';
@@ -88,7 +88,6 @@ const LikedPosts: React.FC = () => {
                   <div className="text-sm text-zinc-500 mt-2">{item.author} • {item.date}</div>
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className="text-sm text-zinc-400">{item.likes ?? ''}</div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => {
@@ -105,10 +104,10 @@ const LikedPosts: React.FC = () => {
                             console.error('failed to remove liked post', e);
                           }
                         }}
-                        title="Unlike"
+                        title="Remove"
                         className="w-9 h-9 rounded-md flex items-center justify-center border border-white/10 bg-white/5 text-zinc-300 hover:bg-rose-600/10 hover:text-rose-400 hover:border-rose-400 transition-colors"
                       >
-                        <Heart size={16} />
+                        <Trash2 size={16} />
                       </button>
                       <button onClick={() => {
                         if (item.type === 'study') navigate(`/study/post/${item.id}`);

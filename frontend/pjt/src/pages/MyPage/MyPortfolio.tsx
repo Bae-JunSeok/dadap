@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, FilePlus, Loader2 } from 'lucide-react';
+import { Upload, FilePlus, Loader2, Trash2 } from 'lucide-react';
 import { portfolioService, type PortfolioFile } from '../../api/services/portfolioService';
 import { boardsService } from '../../api/myBoardsService';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { type RootState } from '../../redux/store';
 import FileItem from '../../components/MyPage/FileItem';
 import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import ModalFrame from '../../components/starter-modals/ModalFrame';
-import { getLikedPosts, type LikedPost } from '../../utils/myPageStore';
+import { getLikedPosts, type LikedPost, removeLikedPost } from '../../utils/myPageStore';
 import Step2UploadForm from '../../components/starter-modals/Step2UploadForm';
 
 const MyPortfolio: React.FC = () => {
@@ -265,36 +265,50 @@ const MyPortfolio: React.FC = () => {
                                 <div className="text-zinc-500 text-sm">{item.author ?? ''} • {item.date ?? ''}</div>
                               </div>
                               <div className="flex flex-col items-end gap-2">
-                                <div className="text-sm text-zinc-400">{item.likes ?? 0}</div>
-                                <button
-                                  onClick={async () => {
-                                    if (item.type === 'board') {
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => {
                                       try {
-                                        const b = await boardsService.getBoard(item.id);
-                                        if (b?.imageUrl) {
-                                          setModalImageUrl(b.imageUrl);
-                                          setIsImageModalOpen(true);
-                                        } else {
+                                        removeLikedPost(item.id, item.type as any);
+                                        setLikedPosts(getLikedPosts());
+                                      } catch (e) { console.error('failed to remove liked post', e); }
+                                    }}
+                                    title="Remove"
+                                    className="w-9 h-9 rounded-md flex items-center justify-center border border-white/10 bg-white/5 text-zinc-300 hover:bg-rose-600/10 hover:text-rose-400 hover:border-rose-400 transition-colors"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+
+                                  <button
+                                    onClick={async () => {
+                                      if (item.type === 'board') {
+                                        try {
+                                          const b = await boardsService.getBoard(item.id);
+                                          if (b?.imageUrl) {
+                                            setModalImageUrl(b.imageUrl);
+                                            setIsImageModalOpen(true);
+                                          } else {
+                                            navigate(`/community/${item.id}`);
+                                          }
+                                        } catch (e) {
+                                          console.error('failed to open board image', e);
                                           navigate(`/community/${item.id}`);
                                         }
-                                      } catch (e) {
-                                        console.error('failed to open board image', e);
-                                        navigate(`/community/${item.id}`);
-                                      }
-                                    } else {
-                                      const url = item.extra?.imageUrl as string | undefined;
-                                      if (url) {
-                                        setModalImageUrl(url);
-                                        setIsImageModalOpen(true);
                                       } else {
-                                        navigate(`/study/${item.id}`);
+                                        const url = item.extra?.imageUrl as string | undefined;
+                                        if (url) {
+                                          setModalImageUrl(url);
+                                          setIsImageModalOpen(true);
+                                        } else {
+                                          navigate(`/study/${item.id}`);
+                                        }
                                       }
-                                    }
-                                  }}
-                                  className="px-3 py-1 rounded-lg bg-white/6 text-sm hover:bg-white/10"
-                                >
-                                  View
-                                </button>
+                                    }}
+                                    className="px-3 py-1 rounded-lg bg-white/6 text-sm hover:bg-white/10"
+                                  >
+                                    View
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           </div>

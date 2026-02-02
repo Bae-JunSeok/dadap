@@ -5,6 +5,7 @@ import {
   Award, BarChart3, Bookmark, Activity
 } from 'lucide-react'; 
 import StatCard from '../components/MyPage/StatCard';
+import { getSavedProblems, getLikedPosts } from '../utils/myPageStore';
 import ContentCard from '../components/MyPage/ContentCard';
 import MypageModal from '../components/MyPage/MypageModal';
 
@@ -67,6 +68,34 @@ const MyPage: React.FC = () => {
     }
   };
 
+  const [savedCount, setSavedCount] = useState(() => {
+    try {
+      const saved = getSavedProblems().length;
+      const boards = getLikedPosts().filter(p => p.type === 'board').length;
+      return saved + boards;
+    } catch (e) {
+      return 0;
+    }
+  });
+
+  React.useEffect(() => {
+    const handler = () => {
+      try {
+        const saved = getSavedProblems().length;
+        const boards = getLikedPosts().filter(p => p.type === 'board').length;
+        setSavedCount(saved + boards);
+      } catch (e) {
+        setSavedCount(0);
+      }
+    };
+    window.addEventListener('myPage:savedUpdated', handler as EventListener);
+    window.addEventListener('myPage:likedUpdated', handler as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', handler as EventListener);
+      window.removeEventListener('myPage:likedUpdated', handler as EventListener);
+    };
+  }, []);
+
   return (
     <>
       {/* 마이페이지용 모달 예시 */}
@@ -81,10 +110,10 @@ const MyPage: React.FC = () => {
 
       {/* Stats Bar */}
       <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
-         <StatCard icon={<BarChart3 size={16}/>} label="Success Rate" value="92%" color="text-indigo-400" />
-         <StatCard icon={<Activity size={16}/>} label="Mock Count" value="24" color="text-cyan-400" />
-         <StatCard icon={<Award size={16}/>} label="Streak" value="12" color="text-sky-400" />
-         <StatCard icon={<Bookmark size={16}/>} label="Saved" value="156" color="text-indigo-400" />
+        <StatCard icon={<BarChart3 size={16}/>} label="Success Rate" value="87%" color="text-indigo-400" />
+        <StatCard icon={<Activity size={16}/>} label="Mock Count" value="36" color="text-cyan-400" />
+        <StatCard icon={<Award size={16}/>} label="Streak" value="5" color="text-sky-400" />
+        <StatCard icon={<Bookmark size={16}/>} label="Saved" value={String(savedCount)} color="text-indigo-400" />
       </motion.div>
 
       {/* Activity Sections */}

@@ -393,6 +393,12 @@ const StudyDetail: React.FC = () => {
             <img src="/images/cat_logo.png" alt="Author" className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700" />
             <span className="text-sm font-semibold text-zinc-300">{post.author}</span>
             <span className="text-sm">{post.date}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-zinc-900/50 border border-zinc-800 px-3 py-1 rounded-lg">
+                <Eye size={16} className="text-amber-400" />
+                <span className="text-sm font-semibold text-zinc-300">{post.views}</span>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -423,10 +429,7 @@ const StudyDetail: React.FC = () => {
               <Heart size={16} className={post.isLiked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />
               <span className="font-semibold text-sm">{post.likes}</span>
             </button>
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
-              <Eye size={16} className="group-hover:text-amber-400 transition-colors" />
-              <span className="font-semibold text-sm">{post.views}</span>
-            </button>
+            {/* 조회수는 헤더로 이동됨 */}
             <button
               onClick={async () => {
                 if (!post) return;
@@ -463,9 +466,9 @@ const StudyDetail: React.FC = () => {
                 }
               }}
               disabled={scrapLoading}
-              className={`p-2 rounded-lg transition-colors ${isScrapped ? 'text-indigo-400 bg-zinc-900/30 border border-indigo-500/30' : 'text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800'}`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}
             >
-              <Bookmark size={16} className="transition-colors" />
+              <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
             </button>
         </footer>
       </div>
