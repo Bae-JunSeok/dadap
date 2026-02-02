@@ -28,6 +28,23 @@ public interface InterviewTurnRepository extends JpaRepository<InterviewTurn, Lo
     """)
     List<Integer> findLatestSttScores(@Param("userId") Long userId, Pageable pageable);
 
+    @Query("""
+        select avg(t.sttScore)
+        from InterviewTurn t
+        join t.interview i
+        where i.user.id = :userId
+          and t.sttScore is not null
+    """)
+    Double findAverageSttScore(@Param("userId") Long userId);
+
+    @Query("""
+        select avg(t.sttScore)
+        from InterviewTurn t
+        where t.interview.id in :interviewIds
+          and t.sttScore is not null
+    """)
+    Double findAverageSttScoreByInterviewIds(@Param("interviewIds") List<Long> interviewIds);
+
     /**
      * 특정 면접에서 가장 마지막 차례(turn)를 조회
      * @param interviewId 면접 ID

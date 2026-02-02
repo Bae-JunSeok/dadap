@@ -6,7 +6,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class MyPageSummaryResponse {
-    private Integer latestSttScore;
+    private Double averageSttScore;
     private long totalInterviewCount;
     private int currentStreakDays;
     private long scrapCount;

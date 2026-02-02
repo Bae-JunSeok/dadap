@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
     Optional<Interview> findByIdAndUser_IdAndDeletedAtIsNull(Long interviewId, Long userId);
@@ -40,4 +41,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     List<Interview> findByUser_IdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
     long countByUser_IdAndDeletedAtIsNull(Long userId);
+
+    @Query("select i.id from Interview i where i.user.id = :userId order by i.createdAt desc")
+    List<Long> findRecentIdsByUserId(@Param("userId") Long userId, Pageable pageable);
 }

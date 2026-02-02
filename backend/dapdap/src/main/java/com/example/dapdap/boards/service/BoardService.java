@@ -23,6 +23,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,13 +46,15 @@ public class BoardService {
     private final S3KeyFactory keyFactory;
 
     @Transactional(readOnly = true)
-    public BoardPostListResponse listPosts(String sort, User user) {
-        List<BoardPost> posts = switch (sort) {
-            case "likes" -> postRepository.findAllByOrderByLikesDescCreatedAtDesc();
-            case "views" -> postRepository.findAllByOrderByViewsDescCreatedAtDesc();
-            case null, default -> postRepository.findAllByOrderByCreatedAtDesc();
+    public BoardPostListResponse listPosts(String sort, int page, int size, User user) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<BoardPost> result = switch (sort) {
+            case "likes" -> postRepository.findAllByOrderByLikesDescCreatedAtDesc(pageable);
+            case "views" -> postRepository.findAllByOrderByViewsDescCreatedAtDesc(pageable);
+            case null, default -> postRepository.findAllByOrderByCreatedAtDesc(pageable);
         };
 
+        List<BoardPost> posts = result.getContent();
         List<Long> postIds = posts.stream().map(BoardPost::getId).toList();
         var likedPostIds = resolveLikedPostIds(postIds, user);
 
@@ -66,7 +71,13 @@ public class BoardService {
                         p.getUpdatedAt()
                 ))
                 .toList();
-        return new BoardPostListResponse(items);
+        return new BoardPostListResponse(
+                items,
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
+        );
     }
 
     @Transactional(readOnly = true)

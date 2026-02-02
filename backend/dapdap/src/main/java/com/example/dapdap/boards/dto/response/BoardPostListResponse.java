@@ -9,4 +9,8 @@ import java.util.List;
 @AllArgsConstructor
 public class BoardPostListResponse {
     private List<BoardPostListItemResponse> posts;
+    private int page;
+    private int size;
+    private long totalElements;
+    private int totalPages;
 }
