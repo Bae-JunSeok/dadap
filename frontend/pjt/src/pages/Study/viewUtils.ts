@@ -1,13 +1,9 @@
 // 로컬 스토리지 키 prefix
 const VIEW_KEY_PREFIX = 'study_views_';
 
-// ID 기반으로 고정된 난수 생성 (항상 같은 ID에는 같은 초기 조회수가 나오도록)
-const getInitialViews = (id: number) => {
-  // 간단한 해시 함수
-  const seed = id * 123456789;
-  const random = Math.sin(seed) * 10000;
-  // 50 ~ 300 사이의 값 리턴
-  return Math.floor((random - Math.floor(random)) * 250) + 50;
+// Initial views: deterministic 0 so each view increments by exactly 1
+const getInitialViews = (_id: number) => {
+  return 0;
 };
 
 export const getViewCount = (id: number): number => {
