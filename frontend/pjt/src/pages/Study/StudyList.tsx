@@ -156,18 +156,18 @@ const StudyList: React.FC = () => {
   }, [currentCategory, location.search]);
 
   return (
-    <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg-main pb-20 font-sans text-text-main overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute inset-0 bg-[#050505] bg-[radial-gradient(#1E1E1E_1px,transparent_1px)] [background-size:16px_16px]"></div>
-          <div className="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_500px_at_50%_200px,#312e81,transparent)]"></div>
+          <div className="absolute inset-0 bg-bg-main bg-[radial-gradient(var(--bg-surface)_1px,transparent_1px)] [background-size:16px_16px]"></div>
+          <div className="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_500px_at_50%_200px,var(--accent-secondary),transparent)]"></div>
         </div>
 
       <div className="relative z-10 max-w-5xl mx-auto pt-32 px-6">
         <div className="text-center mb-16">
-          <h1 className="text-7xl md:text-8xl font-black text-white tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
+          <h1 className="text-7xl md:text-8xl font-black text-text-main tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
             {currentCategory === 'ALL' ? 'CS STUDY' : currentCategory}
           </h1>
-          <p className="text-zinc-400 font-bold tracking-[0.2em] uppercase text-sm">
+          <p className="text-text-sub font-bold tracking-[0.2em] uppercase text-sm">
             Knowledge Archive & Community
           </p>
         </div>
@@ -176,10 +176,10 @@ const StudyList: React.FC = () => {
             <CategoryBar />
         </div>
 
-        <main className="border-t border-zinc-800/50">
+        <main className="border-t border-border-main">
           {loading ? (
             <div className="text-center py-20">
-              <p className="text-zinc-500">로딩 중...</p>
+              <p className="text-text-muted">로딩 중...</p>
             </div>
           ) : filteredPosts.length > 0 ? (
             filteredPosts.map((post: StudyPost) => (
@@ -206,7 +206,7 @@ const StudyList: React.FC = () => {
             ))
           ) : (
             <div className="text-center py-20">
-              <p className="text-zinc-500">해당 카테고리에 게시물이 없습니다.</p>
+              <p className="text-text-muted">해당 카테고리에 게시물이 없습니다.</p>
             </div>
           )}
         </main>
@@ -214,7 +214,7 @@ const StudyList: React.FC = () => {
         <footer className="flex justify-center items-center gap-3 mt-16 pb-16">
           <button
             onClick={() => setPage(0)}
-            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
             disabled={page <= 0}
             title="First Page"
           >
@@ -222,7 +222,7 @@ const StudyList: React.FC = () => {
           </button>
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
             disabled={page <= 0}
           >
             <ChevronLeft size={18} />
@@ -240,8 +240,8 @@ const StudyList: React.FC = () => {
                   onClick={() => setPage(p)}
                   className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${
                     p === page
-                      ? 'bg-indigo-600 text-white border border-indigo-500'
-                      : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'
+                      ? 'bg-indigo-600 border border-indigo-500 text-white'
+                      : 'bg-bg-card border-border-main text-text-sub hover:text-text-main'
                   }`}
                 >
                   {p + 1}
@@ -251,14 +251,14 @@ const StudyList: React.FC = () => {
           })()}
           <button
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
             disabled={page >= totalPages - 1}
           >
             <ChevronRight size={18} />
           </button>
           <button
             onClick={() => setPage(totalPages - 1)}
-            className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white hover:border-white/30 transition-all"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
             disabled={page >= totalPages - 1}
             title="Last Page"
           >
