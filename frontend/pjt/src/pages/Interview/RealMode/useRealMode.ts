@@ -23,7 +23,7 @@ import {
 } from '../../../utils/faceScore';
 
 import type { ExpressionData, VoiceOption } from './RealMode.types';
-import { VOICE_PRESETS } from './RealMode.constants';
+import { VOICE_PRESETS, COUNTDOWN_DURATION } from './RealMode.constants';
 import { buildVideoSummaryPayload } from '../shared/videoAnalysis';
 
 /**
@@ -54,6 +54,7 @@ export const useRealMode = () => {
   const audioThrottleRef = useRef(0);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const prevNoseRef = useRef<faceapi.Point | null>(null);
+  const isSkippingTTS = useRef(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioRecorderRef = useRef<MediaRecorder | null>(null);
@@ -88,6 +89,8 @@ export const useRealMode = () => {
     return saved ? (JSON.parse(saved).pitch ?? 1.0) : 1.0;
   });
   const [isPanelMode, setIsPanelMode] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [isReadyToStart, setIsReadyToStart] = useState(false);
 
   // 미디어 스트림 및 타이머 정리 (Cleanup)
   const stopMedia = () => {
@@ -127,6 +130,14 @@ export const useRealMode = () => {
       }
     };
     loadModels();
+  }, []);
+
+  // 초기 진입 시 TTS 시작 지연 (사용자 준비 시간 확보)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsReadyToStart(true);
+    }, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   // Effect: 웹캠 스트림 및 오디오 분석기(AudioContext) 초기화
@@ -312,77 +323,152 @@ export const useRealMode = () => {
     fetchInitialQuestion();
   }, [modelsLoaded, questions.length, interviewId, dispatch]);
 
+  // TTS 완료 핸들러
+  const handleTTSComplete = useCallback(() => {
+    if (isSkippingTTS.current) return;
+    setCountdown(COUNTDOWN_DURATION);
+  }, []);
+
+  // 알림음 재생 함수 (딩동)
+  const playAttentionSound = useCallback(() => {
+    return new Promise<void>((resolve) => {
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const t = ctx.currentTime;
+
+        // '딩' (E5)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(659.25, t);
+        gain1.gain.setValueAtTime(0.05, t);
+        gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+        osc1.start(t);
+        osc1.stop(t + 0.6);
+
+        // '동' (C5)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(523.25, t + 0.5);
+        gain2.gain.setValueAtTime(0.05, t + 0.5);
+        gain2.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+        osc2.start(t + 0.5);
+        osc2.stop(t + 1.5);
+
+        setTimeout(() => {
+          ctx.close();
+          resolve();
+        }, 1000);
+      } catch (e) {
+        resolve();
+      }
+    });
+  }, []);
+
   // 질문 텍스트가 변경되면 TTS로 읽어주기
   useEffect(() => {
-    if (currentQuestion?.text && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
-        audioPlayerRef.current = null;
-      }
+    let isCancelled = false;
 
-      let targetVoice = selectedVoice;
-      let targetRate = rate;
-      let targetPitch = pitch;
-
-      // 패널 모드일 경우 랜덤 목소리/톤 적용
-      if (isPanelMode && voiceOptions.length > 0) {
-        const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
-        const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
-        targetVoice = voiceOptions[randomVoiceIdx];
-        targetRate = VOICE_PRESETS[randomPresetIdx].rate;
-        targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
-      }
-
-      // Google Translate TTS (비공식 API) 사용 시
-      if (targetVoice?.type === 'google') {
-        const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
-        let index = 0;
-
-        const playNext = () => {
-          if (index >= sentences.length) return;
-
-          const sentence = sentences[index].trim();
-          if (!sentence) {
-            index++;
-            playNext();
-            return;
-          }
-
-          const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
-          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
-          
-          const audio = new Audio(url);
-          audio.playbackRate = targetRate;
-          
-          audio.onended = () => { index++; playNext(); };
-          audio.onerror = () => { index++; playNext(); };
-
-          audio.play().catch(e => console.error("Google TTS Error:", e));
-          audioPlayerRef.current = audio;
-        };
-
-        playNext();
-      } else {
-        // 브라우저 내장 Web Speech API 사용 시
-        const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
-        utterance.lang = 'ko-KR';
-        if (targetVoice?.voice) {
-          utterance.voice = targetVoice.voice;
-        }
-        utterance.rate = targetRate;
-        utterance.pitch = targetPitch;
-        window.speechSynthesis.speak(utterance);
-      }
-
-      return () => {
+    const playSequence = async () => {
+      if (isReadyToStart && currentQuestion?.text && window.speechSynthesis) {
         window.speechSynthesis.cancel();
         if (audioPlayerRef.current) {
           audioPlayerRef.current.pause();
+          audioPlayerRef.current = null;
         }
-      };
-    }
-  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions]);
+        setCountdown(null); // 질문 변경 시 카운트다운 초기화
+
+        // 알림음 재생 (비동기 대기)
+        await playAttentionSound();
+
+        if (isCancelled) return;
+
+        let targetVoice = selectedVoice;
+        let targetRate = rate;
+        let targetPitch = pitch;
+
+        // 패널 모드일 경우 랜덤 목소리/톤 적용
+        if (isPanelMode && voiceOptions.length > 0) {
+          const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
+          const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
+          targetVoice = voiceOptions[randomVoiceIdx];
+          targetRate = VOICE_PRESETS[randomPresetIdx].rate;
+          targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
+        }
+
+        // Google Translate TTS (비공식 API) 사용 시
+        if (targetVoice?.type === 'google') {
+          const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
+          let index = 0;
+
+          const playNext = () => {
+            if (isCancelled) return;
+            if (index >= sentences.length) return;
+            if (index >= sentences.length) {
+              handleTTSComplete();
+              return;
+            }
+
+            const sentence = sentences[index].trim();
+            if (!sentence) {
+              index++;
+              playNext();
+              return;
+            }
+
+            const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
+            
+            const audio = new Audio(url);
+            audio.playbackRate = targetRate;
+            
+            audio.onended = () => { index++; playNext(); };
+            audio.onerror = () => { 
+              index++; 
+              if (index >= sentences.length) {
+                handleTTSComplete();
+              } else {
+                playNext(); 
+              }
+            };
+
+            audio.play().catch(e => console.error("Google TTS Error:", e));
+            audioPlayerRef.current = audio;
+          };
+
+          playNext();
+        } else {
+          // 브라우저 내장 Web Speech API 사용 시
+          const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+          utterance.lang = 'ko-KR';
+          if (targetVoice?.voice) {
+            utterance.voice = targetVoice.voice;
+          }
+          utterance.rate = targetRate;
+          utterance.pitch = targetPitch;
+          utterance.onend = () => handleTTSComplete();
+          window.speechSynthesis.speak(utterance);
+        }
+      }
+    };
+
+    playSequence();
+
+    return () => {
+      isCancelled = true;
+      window.speechSynthesis.cancel();
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+      }
+      setCountdown(null);
+    };
+  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions, handleTTSComplete, isReadyToStart, playAttentionSound]);
 
   // 목소리 테스트 버튼 핸들러
   const handleTestVoice = () => {
@@ -584,7 +670,7 @@ export const useRealMode = () => {
   }, [currentQuestion, interviewId, currentIndex, dispatch]);
 
   // 녹화 시작 핸들러
-  const handleStartRecording = () => {
+  const handleStartRecording = useCallback(() => {
     if (!streamRef.current || !audioStreamRef.current) {
       alert("장비 권한을 확인해주세요.");
       return;
@@ -611,7 +697,39 @@ export const useRealMode = () => {
     vRecorder.start();
     aRecorder.start();
     setIsRecording(true);
-  };
+  }, []);
+
+  // TTS 스킵 핸들러 (바로 답변하기)
+  const skipTTS = useCallback(() => {
+    isSkippingTTS.current = true;
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.onended = null;
+      audioPlayerRef.current.onerror = null;
+      audioPlayerRef.current = null;
+    }
+    setCountdown(null);
+    handleStartRecording();
+    setTimeout(() => { isSkippingTTS.current = false; }, 500);
+  }, [handleStartRecording]);
+
+  // 카운트다운 및 자동 녹화 시작 이펙트
+  useEffect(() => {
+    if (countdown === null) return;
+
+    if (countdown > 0) {
+      const timer = setTimeout(() => {
+        setCountdown((prev) => (prev !== null ? prev - 1 : null));
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (countdown === 0) {
+      handleStartRecording();
+      setCountdown(null);
+    }
+  }, [countdown, handleStartRecording]);
 
   // 녹화 종료 핸들러
   const handleStopRecording = () => {
@@ -667,6 +785,7 @@ export const useRealMode = () => {
     isProcessing,
     isTransitioning,
     debugMsg,
+    countdown,
     isFetchingQuestion,
     isFinishModalOpen,
     questions,
@@ -706,6 +825,7 @@ export const useRealMode = () => {
     setRate,
     setPitch,
     setIsPanelMode,
-    handleTestVoice
+    handleTestVoice,
+    skipTTS
   };
 };
