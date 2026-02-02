@@ -70,12 +70,12 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
         style={folderFrontStyle}
       >
         <div className="text-right w-full overflow-hidden">
-          <p className="text-[8px] font-black text-text-muted uppercase tracking-[0.2em] mb-0.5">Index Section</p>
+          <p className="text-[11px] font-black text-text-main/70 uppercase tracking-[0.2em] mb-0.5">Index Section</p>
           <h4 className={`text-lg md:text-xl font-black leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
             {currentCategory.name}
           </h4>
         </div>
-        <div className="absolute top-4 left-5 font-mono text-[8px] text-text-muted tracking-widest vertical-rl">
+        <div className="absolute top-4 left-5 font-mono text-[11px] font-bold text-text-main/70 tracking-widest vertical-rl">
           REF: {2026 + index}
         </div>
       </div>
