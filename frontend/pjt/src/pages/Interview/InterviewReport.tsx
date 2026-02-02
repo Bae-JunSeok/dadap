@@ -52,7 +52,7 @@ const InterviewReport: React.FC = () => {
     setDataSource('server');
     console.log('[InterviewReport] Loaded server turn data:', turns);
 
-    const videoUrlPromises = turns
+      const videoUrlPromises = turns
       .filter((turn: any) => turn.videoKey)
       .map(async (turn: any) => {
         try {
@@ -66,12 +66,13 @@ const InterviewReport: React.FC = () => {
           return null;
         }
       });
-    const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+      const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
     const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
       acc[turnId] = url;
       return acc;
     }, {} as Record<number, string>);
     setServerVideoUrls(urlMap);
+      console.log('[InterviewReport] Presigned video URL map:', urlMap);
   };
 
   // 리포트 데이터 새로고침 함수 외부로 분리
@@ -80,6 +81,9 @@ const InterviewReport: React.FC = () => {
       setDataSource('local');
       return;
     }
+
+    // Prefer server data for both PRACTICE and REAL modes; fallback to local if server data unavailable
+    console.log(`[InterviewReport] Loading server report for interviewId ${interviewId} (runMode=${runMode})`);
 
     setIsLoadingData(true);
     let hasServerTurns = false;
@@ -169,12 +173,27 @@ const InterviewReport: React.FC = () => {
   // 백엔드 데이터가 없으면(예: 면접 직후 미리보기) Redux 데이터를 사용합니다.
   const { displayTurns, displayQuestions } = useMemo(() => {
     if (apiTurns.length > 0) {
-      const turns = apiTurns.map(apiTurn => {
-        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId);
-        return {
-          ...apiTurn, // questionText, answerText 등 백엔드 데이터
-          videoUrl: apiTurn.videoUrl ?? localTurn?.videoUrl,
-        };
+      // Merge server turns with any local redux answers so recent local updates (answerText, videoUrl)
+      // are visible even if the server-side record hasn't been updated yet.
+      const turns = apiTurns.map((apiTurn, idx) => {
+        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId || a.questionId === idx);
+        const merged = {
+          ...apiTurn,
+          // prefer server's stored answerText, fallback to local saved answer or content
+          answerText: apiTurn.answerText ?? localTurn?.answerText ?? localTurn?.content ?? null,
+          feedbackText: apiTurn.feedbackText ?? localTurn?.feedbackText ?? null,
+          sttScore: apiTurn.sttScore ?? localTurn?.sttScore ?? null,
+          videoAnalyses: apiTurn.videoAnalyses ?? localTurn?.videoAnalyses ?? [],
+          // 안전하게 서버 영상 URL 우선, 없으면 로컬 preview 사용
+          videoUrl: apiTurn.videoUrl ?? localTurn?.videoUrl ?? undefined,
+        } as any;
+        // Debug logging to help trace merging
+        console.log('[InterviewReport] Merged turn mapping', { turnId: apiTurn.turnId, idx, serverAnswerText: apiTurn.answerText, localAnswerText: localTurn?.answerText, localContent: localTurn?.content, videoKey: apiTurn.videoKey, localVideoUrl: localTurn?.videoUrl });
+        // Warn when truly missing
+        if (!merged.answerText && (!merged.videoAnalyses || merged.videoAnalyses.length === 0) && !merged.videoUrl) {
+          console.warn('[InterviewReport] Turn missing content:', { turnId: apiTurn.turnId, idx, apiTurn, localTurn });
+        }
+        return merged;
       });
       const questions = apiTurns.map((t: any) => ({ text: t.questionText }));
       return { displayTurns: turns, displayQuestions: questions };
@@ -236,19 +255,27 @@ const InterviewReport: React.FC = () => {
     ? (typeof currentQuestionItem === 'object' ? (currentQuestionItem.text || currentQuestionItem.questionText) : currentQuestionItem)
     : "질문 데이터가 없습니다.";
     
-  const currentAnswerData = displayTurns?.find((a: any) => {
-    // Prefer explicit turnIndex (1-based). If not present, try questionId heuristics.
-    if (a.turnIndex !== undefined) {
-      return a.turnIndex === currentQuestion;
-    }
-    if (a.questionId !== undefined) {
-      // Some payloads provide questionId instead of turnIndex. Try matching common conventions.
-      return a.questionId === currentQuestion || a.questionId === (currentQuestion - 1);
-    }
-    return false;
-  });
+  // Determine current answer by preferring a match on turnId from local Redux answers,
+  // then fall back to server turn index or array position.
+  const localAnswerForQuestion = reduxData.answers?.[currentQuestion - 1];
+  let currentAnswerData: any = null;
+  if (localAnswerForQuestion && localAnswerForQuestion.turnId) {
+    currentAnswerData = displayTurns?.find((t: any) => t.turnId === localAnswerForQuestion.turnId) || null;
+  }
+  // If not found by turnId, try to use server-provided turnIndex or array index
+  if (!currentAnswerData && displayTurns && displayTurns.length >= currentQuestion) {
+    currentAnswerData = displayTurns[currentQuestion - 1] || null;
+  }
+
+  // As a last resort, pick any turn that has matching questionId stored locally
+  if (!currentAnswerData && reduxData.answers && reduxData.answers.length > 0) {
+    const possible = reduxData.answers.find((a: any) => a.questionId === (currentQuestion - 1));
+    if (possible && possible.turnId) currentAnswerData = displayTurns?.find((t: any) => t.turnId === possible.turnId) || possible;
+  }
+
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
-  const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
+  const videoSource = currentAnswerData ? (serverVideoUrls[currentAnswerData.turnId] || currentAnswerData.videoUrl) : undefined;
+  console.log('[InterviewReport] Selected currentAnswerData', { currentQuestion, currentAnswerData, localAnswerForQuestion, videoSource });
 
   const currentTurn = useMemo(() => {
     if (!displayTurns?.length) return null;
