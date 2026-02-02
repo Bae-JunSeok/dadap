@@ -107,4 +107,21 @@
     - `.env`에 `VITE_API_BASE_URL`을 정확히 설정하고(dev: `http://localhost:8080` 등), dev 서버 재시작 후 DELETE/POST 동작을 재검증할 것.
     - CDN/DNS 문제(`cdn.dapdap.com`)는 네트워크/인프라팀에 확인 요청 (DNS 레코드 또는 CDN 배포 상태 점검).
 
+    ## 날짜: 2026-02-01
+
+    ### 1. MyPage — 스크랩(저장)/좋아요 연동 및 UI 정비
+    - **대상 파일**: `src/api/interviewService.ts`, `src/utils/myPageStore.ts`, `src/pages/Study/StudyDetail.tsx`, `src/pages/MyPage/SavedProblems.tsx`, `src/pages/MyPage/LikedPosts.tsx`, `src/components/MyPage/SavedProblemItem.tsx`
+    - **변경 사항**:
+        - 백엔드 API 명세(POST/DELETE `/learning/questions/{questionId}/scrap`)에 맞춰 프론트엔드 스크랩 등록/삭제 메서드 추가 및 호출 로직 구현.
+        - `StudyDetail`에서 스크랩 토글(스크랩/해제) UI와 비동기 핸들러 추가.
+        - 로컬 저장소 기반의 중앙 유틸 `myPageStore`(`dadap_saved_problems_v1`, `dadap_liked_posts_v1`) 생성: 저장/삭제, 조회 함수와 변경 시 커스텀 이벤트(`myPage:savedUpdated`, `myPage:likedUpdated`) 디스패치.
+        - 마이페이지의 `SavedProblems`와 `LikedPosts` 페이지 구현/정비: 카드 레이아웃 통일, 실시간(이벤트 기반) 갱신, 페이지네이션(페이지당 7개) 적용.
+        - `LikedPosts`에 게시글 직접 언라이크(하트) 버튼 추가, `SavedProblems`는 북마크(저장) 아이콘로 언세이브 처리 — `StudyDetail`의 아이콘/동작과 일관성 유지.
+
+    ### 2. 기타 수정 및 주의사항
+    - 라우팅: 저장/좋아요에서 특정 글 보기로 이동할 때 사용하는 경로를 `/study/post/:id`로 정리해 경로 오류 수정.
+    - 타입 전용 import 문제(런타임 에러) 수정 및 스타일(퍼플 액센트) 정리, 페이지네이션 버튼 크기/스타일 조정.
+    - 현재 마이페이지 목록 데이터는 로컬스토리지 기반으로 동작합니다. 서버에서 '내가 저장한 항목'/'내가 좋아요한 글' 같은 전용 API가 제공되면 해당 API로 전환하는 것을 권장합니다.
+    - 개발환경 설정: `.env`에 `VITE_API_BASE_URL`을 추가하고(dev 예: `http://localhost:8080`) dev 서버를 재시작해야 백엔드 호출이 올바르게 동작합니다.
+
 
