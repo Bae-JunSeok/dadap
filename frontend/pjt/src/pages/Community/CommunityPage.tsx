@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight
+  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight, Eye
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -20,6 +20,8 @@ import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 import { boardsService } from '../../api/myBoardsService';
 import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsService';
+
+// NOTE: we use a global pending map below to dedupe in-flight requests
 const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
@@ -169,19 +171,40 @@ export const CommunityDetail: React.FC = () => {
   const isAuthor = post && post.authorName === currentUser;
 
   React.useEffect(() => {
-    if (!id) return;
-    boardsService.getBoard(Number(id))
-      .then((data) => {
-        setPost(data);
-        console.log('[boardsService.getBoard] 응답:', data);
-        console.debug('[CommunityDetail] currentUser vs authorName:', currentUser, data.authorName);
-      })
-      .catch((err) => {
-        setError('게시물을 불러오지 못했습니다.');
-        console.error('[boardsService.getBoard] 에러:', err);
-      })
-      .finally(() => setLoading(false));
-  }, [id]);
+      if (!id) return;
+      // dedupe in-flight requests to avoid duplicate GETs (StrictMode mounts)
+      const PENDING: Map<string, Promise<BoardPost>> = (window as any).__DADAP_PENDING_BOARD_REQUESTS ||= new Map();
+      const pendingKey = `pending_board_${id}`;
+      const existing = PENDING.get(pendingKey);
+      if (existing) {
+        existing.then((data) => {
+          setPost(data);
+        }).catch((err) => {
+          setError('게시물을 불러오지 못했습니다.');
+          console.error('[boardsService.getBoard] 에러 (pending):', err);
+        }).finally(() => setLoading(false));
+        return;
+      }
+
+      const reqPromise = boardsService.getBoard(Number(id))
+        .then((data) => {
+          setPost(data);
+          console.log('[boardsService.getBoard] 응답:', data);
+          console.debug('[CommunityDetail] currentUser vs authorName:', currentUser, data.authorName);
+          return data;
+        })
+        .catch((err) => {
+          setError('게시물을 불러오지 못했습니다.');
+          console.error('[boardsService.getBoard] 에러:', err);
+          throw err;
+        })
+        .finally(() => {
+          PENDING.delete(pendingKey);
+          setLoading(false);
+        });
+
+      PENDING.set(pendingKey, reqPromise);
+    }, [id]);
 
   // 게시글 삭제
   const handleDelete = async () => {
@@ -310,7 +333,7 @@ export const CommunityDetail: React.FC = () => {
             목록으로 돌아가기
           </button>
           <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tighter leading-tight mb-5">{post.title}</h1>
-          <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
+            <div className="flex items-center gap-4 text-zinc-400 border-b border-zinc-800 pb-8">
             <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
                 <img
                   src="/images/cat_logo.png"
@@ -321,6 +344,9 @@ export const CommunityDetail: React.FC = () => {
             </div>
             <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
             <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
+            <span className="text-sm text-zinc-500 flex items-center gap-2">
+              <Eye size={14} /> <span className="text-zinc-400">조회수 {post.views ?? 0}</span>
+            </span>
             {isAuthor && (
               <>
                 <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="ml-2 px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
