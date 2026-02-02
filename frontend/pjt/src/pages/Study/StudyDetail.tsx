@@ -125,11 +125,10 @@ const StudyDetail: React.FC = () => {
         const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
         const existing = posts.find(p => p.id === qid);
         if (existing) {
-          if (!liked && existing.isLiked) {
-            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: false, likes: Math.max(0, (p.likes || 0) - 1) } : p);
-            dispatch(setPosts(updated));
-          } else if (liked && !existing.isLiked) {
-            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+          // Only sync the isLiked boolean here. Numeric like counts are managed
+          // by Redux actions (toggleLike) to avoid double-applying increments.
+          if (existing.isLiked !== Boolean(liked)) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: Boolean(liked) } : p);
             dispatch(setPosts(updated));
           }
         }
@@ -151,9 +150,57 @@ const StudyDetail: React.FC = () => {
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
       // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
-      const localViews = incrementViewCount(qid);
+      // Use sessionStorage guard to avoid double increments caused by React StrictMode remounts
+      const sessionKey = `study_viewed_once_${qid}`;
+      let localViews = 0;
+      try {
+        // window-level guard (fast, survives StrictMode remounts within same page)
+        try {
+          const w = window as any;
+          if (!w.__studyViewedSet) w.__studyViewedSet = new Set<number>();
+          if (w.__studyViewedSet.has(qid)) {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          } else {
+            w.__studyViewedSet.add(qid);
+            const already = sessionStorage.getItem(sessionKey);
+            if (!already) {
+              try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+              console.debug('[StudyDetail] incrementing view for', qid);
+              localViews = incrementViewCount(qid);
+            } else {
+              const stored = localStorage.getItem(`study_views_${qid}`);
+              localViews = stored ? Number(stored) : 0;
+            }
+          }
+        } catch (e) {
+          // if window access throws, fall back
+          const already = sessionStorage.getItem(sessionKey);
+          if (!already) {
+            try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+            localViews = incrementViewCount(qid);
+          } else {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          }
+        }
+      } catch (e) {
+        // fallback if sessionStorage unavailable
+        localViews = incrementViewCount(qid);
+      }
 
       const fetchDetail = async () => {
+        // 전역 fetch 중복 방지: 같은 질문에 대해 동시에 여러 네트워크 요청이 가지 않도록 함
+        try {
+          const w = window as any;
+          if (!w.__studyDetailFetching) w.__studyDetailFetching = new Set<number>();
+          if (w.__studyDetailFetching.has(qid)) {
+            console.debug('[StudyDetail] fetch already in progress for', qid);
+            return;
+          }
+          w.__studyDetailFetching.add(qid);
+        } catch (e) {}
+
         try {
           setLoadingDetail(true);
           const res = await interviewService.getQuestionDetail(qid);
@@ -181,6 +228,9 @@ const StudyDetail: React.FC = () => {
           const finalViews = (data.views !== undefined && data.views !== null) 
                              ? data.views 
                              : localViews;
+
+          // 콘솔에 최종 조회수 출력
+          try { console.debug('[StudyDetail] final views for', qid, '=>', finalViews); } catch (e) {}
 
           const newPost: StudyPost = {
             id: qid,
@@ -226,6 +276,10 @@ const StudyDetail: React.FC = () => {
         } catch (e: any) {
            console.error("Failed to fetch detail", e);
         } finally {
+          try {
+            const w = window as any;
+            if (w.__studyDetailFetching) w.__studyDetailFetching.delete(qid);
+          } catch (e) {}
           setLoadingDetail(false);
         }
       };
@@ -338,6 +392,12 @@ const StudyDetail: React.FC = () => {
             <img src="/images/cat_logo.png" alt="Author" className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700" />
             <span className="text-sm font-semibold text-zinc-300">{post.author}</span>
             <span className="text-sm">{post.date}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-zinc-900/50 border border-zinc-800 px-3 py-1 rounded-lg">
+                <Eye size={16} className="text-amber-400" />
+                <span className="text-sm font-semibold text-zinc-300">{post.views}</span>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -368,10 +428,7 @@ const StudyDetail: React.FC = () => {
               <Heart size={16} className={post.isLiked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />
               <span className="font-semibold text-sm">{post.likes}</span>
             </button>
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
-              <Eye size={16} className="group-hover:text-amber-400 transition-colors" />
-              <span className="font-semibold text-sm">{post.views}</span>
-            </button>
+            {/* 조회수는 헤더로 이동됨 */}
             <button
               onClick={async () => {
                 if (!post) return;
@@ -408,9 +465,9 @@ const StudyDetail: React.FC = () => {
                 }
               }}
               disabled={scrapLoading}
-              className={`p-2 rounded-lg transition-colors ${isScrapped ? 'text-indigo-400 bg-zinc-900/30 border border-indigo-500/30' : 'text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800'}`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}
             >
-              <Bookmark size={16} className="transition-colors" />
+              <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
             </button>
         </footer>
       </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Rocket } from 'lucide-react';
 
 import type { CategorySelectProps } from './CategorySelect.types';
 import { CATEGORIES, CATEGORY_SELECT_VARIANTS, STYLES } from './CategorySelect.constants';
@@ -24,10 +24,10 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
       variants={CATEGORY_SELECT_VARIANTS}
       initial="hidden"
       animate="visible"
-      className="flex flex-col h-full"
+      className="flex flex-col h-full text-text-main text-center"
     >
       {/* 상단 헤더: 뒤로 가기 버튼 */}
-      <div className="px-8 pt-7 pb-2">
+      <div className="px-8 pt-7 text-left">
         <button
           onClick={handleBack}
           className={STYLES.backButton}
@@ -38,7 +38,7 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
       </div>
 
       {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1 flex flex-col px-8 pt-4 pb-10">
+      <div className="flex-1 flex flex-col px-8 pt-4 pb-12">
 
         {!selectedId ? (
           // [STEP 1] 카테고리 선택 화면
@@ -62,9 +62,14 @@ const CategorySelect: React.FC<CategorySelectProps> = ({ onBack }) => {
         ) : (
           // [STEP 2] 모드 선택 화면
           <div className={STYLES.modeSelectContainer}>
+            {/* 상단 아이콘 */}
+            <div className="inline-flex items-center justify-center w-14 h-14 bg-accent-primary/10 rounded-full mb-4 mx-auto">
+                <Rocket className="w-7 h-7 text-accent-primary animate-pulse" />
+            </div>
+
             <div className={STYLES.headerContainer}>
-              <h3 className={STYLES.title}>면접 모드 선택</h3>
-              <p className={STYLES.description}>진행 방식을 선택해주세요.</p>
+              <h2 className="text-xl font-bold mb-2 tracking-tight">준비 완료!</h2>
+              <p className="text-text-sub mb-8 text-sm leading-relaxed break-keep">면접 방식을 선택해주세요.</p>
             </div>
 
             {/* 선택된 카테고리 표시 카드 */}

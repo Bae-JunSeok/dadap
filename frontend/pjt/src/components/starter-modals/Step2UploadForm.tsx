@@ -24,14 +24,14 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, 
     >
       {!isAnalyzing && !isDone ? (
         <>
-          <div className="px-8 pt-7 pb-2">
+          <div className="text-text-muted">
             <button onClick={onBack} className={STYLES.backButton}>
               <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
               <span className="font-medium text-sm">이전으로</span>
             </button>
           </div>
 
-          <div className="p-8 pt-4 pb-6 flex flex-col flex-grow justify-center">
+          <div className="p-8 pt-4 flex flex-col flex-grow">
             <h3 className={STYLES.header}>{type} 신규 등록</h3>
             
             <label className={STYLES.uploadLabel}>
@@ -49,7 +49,7 @@ const Step2UploadForm: React.FC<UploadFormProps> = ({ type, uploadType, onBack, 
               </div>
             )}
 
-            <div className="flex justify-center mt-6">
+            <div className="mt-auto">
               <button 
                 disabled={!file}
                 onClick={handleStartAnalysis}
