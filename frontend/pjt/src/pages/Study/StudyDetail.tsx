@@ -1,5 +1,5 @@
 // filepath: src/pages/Study/StudyDetail.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -23,6 +23,7 @@ const StudyDetail: React.FC = () => {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [scrapLoading, setScrapLoading] = useState(false);
   const [isScrapped, setIsScrapped] = useState(false);
+  const initRef = useRef(false);
 
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
@@ -69,15 +70,89 @@ const StudyDetail: React.FC = () => {
     }
   };
 
+  // Initialize scrap/like state from localStorage once the post is available in Redux
+  useEffect(() => {
+    const qid = Number(id);
+    if (!qid) return;
+    if (initRef.current) return;
+
+    (async () => {
+      try {
+        const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+        // saved state can be set immediately
+        try {
+          const saved = getSavedProblems().some(s => Number(s.id) === qid);
+          setIsScrapped(Boolean(saved));
+        } catch (e) { console.error('init saved check failed', e); }
+
+        // For liked state, wait until the post exists in Redux posts, then update Redux
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          try {
+            const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+            if (liked && !existing.isLiked) {
+              const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+              dispatch(setPosts(updated));
+            }
+          } catch (e) { console.error('init liked check failed', e); }
+
+          initRef.current = true;
+        }
+      } catch (e) {
+        console.error('failed to init mypage state', e);
+        initRef.current = true;
+      }
+    })();
+  }, [id, posts, dispatch]);
+
+  // Listen for myPage storage updates so UI inside this page updates when user unlikes/unsaves elsewhere
+  useEffect(() => {
+    const savedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getSavedProblems } = await import('../../utils/myPageStore');
+        const saved = getSavedProblems().some(s => Number(s.id) === qid);
+        setIsScrapped(Boolean(saved));
+      } catch (e) { console.error('savedUpdated handler failed', e); }
+    };
+
+    const likedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getLikedPosts } = await import('../../utils/myPageStore');
+        const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          if (!liked && existing.isLiked) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: false, likes: Math.max(0, (p.likes || 0) - 1) } : p);
+            dispatch(setPosts(updated));
+          } else if (liked && !existing.isLiked) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+            dispatch(setPosts(updated));
+          }
+        }
+      } catch (e) { console.error('likedUpdated handler failed', e); }
+    };
+
+    window.addEventListener('myPage:savedUpdated', savedHandler as EventListener);
+    window.addEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', savedHandler as EventListener);
+      window.removeEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    };
+  }, [id, posts, dispatch]);
+
   useEffect(() => {
     const qid = Number(id);
     if (!qid) return;
 
-    // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
-    const localViews = incrementViewCount(qid);
-
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
+      // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
+      const localViews = incrementViewCount(qid);
+
       const fetchDetail = async () => {
         try {
           setLoadingDetail(true);
@@ -120,6 +195,26 @@ const StudyDetail: React.FC = () => {
             content,
             modelAnswer,
           };
+
+          // Apply local persisted saved/liked overrides so UI reflects localStorage on refresh
+          try {
+            const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+            try {
+              const saved = getSavedProblems().some(s => Number(s.id) === qid);
+              // prefer backend scrapFlag but fallback to local saved
+              if (saved) setIsScrapped(true);
+            } catch (e) { console.error('apply local saved check failed', e); }
+
+            try {
+              const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+              if (liked && !newPost.isLiked) {
+                newPost.isLiked = true;
+                newPost.likes = (newPost.likes || 0) + 1;
+              }
+            } catch (e) { console.error('apply local liked check failed', e); }
+          } catch (e) {
+            console.error('failed to apply local mypage overrides', e);
+          }
 
           if (idx >= 0) {
             updatedPosts[idx] = newPost;

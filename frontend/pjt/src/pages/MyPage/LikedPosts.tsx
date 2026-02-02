@@ -4,12 +4,16 @@ import MyPageHeader from '../../components/MyPage/MyPageHeader';
 import { getLikedPosts, removeLikedPost } from '../../utils/myPageStore';
 import { Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { selectAllPosts, setPosts } from '../../redux/slices/studySlice';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
 const PAGE_SIZE = 7;
 
 const LikedPosts: React.FC = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const posts = useSelector(selectAllPosts);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState(() => getLikedPosts());
   useEffect(() => {
@@ -54,22 +58,27 @@ const LikedPosts: React.FC = () => {
         <div className="grid grid-cols-1 gap-6">
           {items.length === 0 ? (
             <p className="text-zinc-400 text-center py-12">좋아요한 글이 없습니다.</p>
-          ) : (
-            paged.map((p) => (
-              <div key={`${p.type}-${p.id}`} className="p-6 rounded-2xl border border-white/10 bg-white/[0.02] flex justify-between items-center">
+            ) : (
+            paged.map((item) => (
+              <div key={`${item.type}-${item.id}`} className="p-6 rounded-2xl border border-white/10 bg-white/[0.02] flex justify-between items-center">
                 <div>
-                  <h3 className="text-lg md:text-xl font-bold text-white line-clamp-2">{p.title}</h3>
-                  <div className="text-sm text-zinc-500 mt-2">{p.author} • {p.date}</div>
+                  <h3 className="text-lg md:text-xl font-bold text-white line-clamp-2">{item.title}</h3>
+                  <div className="text-sm text-zinc-500 mt-2">{item.author} • {item.date}</div>
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className="text-sm text-zinc-400">{p.likes ?? ''}</div>
+                    <div className="text-sm text-zinc-400">{item.likes ?? ''}</div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => {
-                          // remove liked post locally
+                          // remove liked post locally and update Redux posts if present
                           try {
-                            removeLikedPost(p.id, p.type as any);
+                            removeLikedPost(item.id, item.type as any);
                             setItems(getLikedPosts());
+                            // update redux posts state if this is a study post
+                            if (item.type === 'study' && posts && posts.length) {
+                              const updated = posts.map(p => p.id === item.id ? { ...p, isLiked: false, likes: Math.max(0, (p.likes || 0) - 1) } : p);
+                              dispatch(setPosts(updated));
+                            }
                           } catch (e) {
                             console.error('failed to remove liked post', e);
                           }
@@ -80,8 +89,8 @@ const LikedPosts: React.FC = () => {
                         <Heart size={16} />
                       </button>
                       <button onClick={() => {
-                        if (p.type === 'study') navigate(`/study/post/${p.id}`);
-                        else navigate(`/community/${p.id}`);
+                        if (item.type === 'study') navigate(`/study/post/${item.id}`);
+                        else navigate(`/community/${item.id}`);
                       }} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white shadow-md">View</button>
                     </div>
                 </div>
