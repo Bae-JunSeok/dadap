@@ -9,27 +9,31 @@ interface SocialLoginProps {
 
 const SocialLogin: React.FC<SocialLoginProps> = ({ onSocialLogin }) => {
   return (
-    <div>
-      <div className="flex items-center my-4">
-        <div className="flex-grow border-t border-white/10"></div>
-        <span className="flex-shrink mx-4 text-xs text-zinc-500 uppercase">Or</span>
-        <div className="flex-grow border-t border-white/10"></div>
+    <section aria-label="Social Login">
+      <div className="flex items-center my-4" role="separator">
+        <div className="flex-grow border-t border-border-subtle" aria-hidden="true"></div>
+        <span className="flex-shrink mx-4 text-xs text-text-muted uppercase">Or</span>
+        <div className="flex-grow border-t border-border-subtle" aria-hidden="true"></div>
       </div>
       <div className="flex justify-center gap-4">
         <button 
+          type="button"
           onClick={() => onSocialLogin('google')} 
-          className="w-12 h-12 flex items-center justify-center bg-black/20 border border-white/10 rounded-full hover:bg-white/10 transition-colors transform hover:scale-110"
+          aria-label="Login with Google"
+          className="w-12 h-12 flex items-center justify-center bg-bg-card border border-border-subtle rounded-full hover:bg-bg-surface transition-colors transform hover:scale-110"
         >
           <FcGoogle size={24} />
         </button>
         <button 
+          type="button"
           onClick={() => onSocialLogin('github')} 
-          className="w-12 h-12 flex items-center justify-center bg-black/20 border border-white/10 rounded-full text-white hover:bg-white/10 transition-colors transform hover:scale-110"
+          aria-label="Login with GitHub"
+          className="w-12 h-12 flex items-center justify-center bg-bg-card border border-border-subtle rounded-full text-text-main hover:bg-bg-surface transition-colors transform hover:scale-110"
         >
           <BsGithub size={24} />
         </button>
       </div>
-    </div>
+    </section>
   );
 };
 
