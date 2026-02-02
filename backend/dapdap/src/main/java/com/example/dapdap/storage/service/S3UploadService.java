@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
@@ -21,11 +22,11 @@ public class S3UploadService {
     private String bucket;
 
     /**
-     * MultipartFile을 S3에 업로드하고, 업로드된 key를 반환한다.
+     * MultipartFile??S3???낅줈?쒗븯怨? ?낅줈?쒕맂 key瑜?諛섑솚?쒕떎.
      */
     public S3UploadResponse upload(MultipartFile file, String key) {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("업로드 파일이 비어있습니다.");
+            throw new IllegalArgumentException("?낅줈???뚯씪??鍮꾩뼱?덉뒿?덈떎.");
         }
 
         String contentType = file.getContentType();
@@ -43,9 +44,21 @@ public class S3UploadService {
                     RequestBody.fromInputStream(file.getInputStream(), size)
             );
         } catch (IOException e) {
-            throw new IllegalStateException("S3 업로드 중 파일 스트림 처리 실패", e);
+            throw new IllegalStateException("S3 ?낅줈??以??뚯씪 ?ㅽ듃由?泥섎━ ?ㅽ뙣", e);
         }
 
         return new S3UploadResponse(key, size, contentType);
+    }
+
+    public void deleteByKey(String key) {
+        if (key == null || key.isBlank()) {
+            return;
+        }
+
+        DeleteObjectRequest req = DeleteObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .build();
+        s3Client.deleteObject(req);
     }
 }
