@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import type { RootState } from '../../../redux/store';
-import { interviewService } from '../../../api/interviewService';
+import type { RootState } from '../../../../redux/store';
+import { interviewService } from '../../../../api/interviewService';
 
 export const useStarter = () => {
   const navigate = useNavigate();
