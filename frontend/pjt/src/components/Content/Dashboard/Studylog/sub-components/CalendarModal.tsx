@@ -1,6 +1,6 @@
-import React from 'react';
-import { XCircle } from 'lucide-react';
-import { STUDYLOG_STYLES, WEEKDAY_LABELS } from '../Studylog.constants';
+import React, { useState } from 'react';
+import { XCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { STUDYLOG_STYLES, WEEKDAY_LABELS, MONTH_NAMES } from '../Studylog.constants';
 import type { LogData } from '../Studylog.types';
 
 interface CalendarModalProps {
@@ -13,10 +13,21 @@ interface CalendarModalProps {
 const CalendarModal: React.FC<CalendarModalProps> = ({ selectedDate, onSelect, onClose, logs }) => {
   const getFormattedDate = (d: Date) => d.toISOString().slice(0, 10);
   
-  const year = selectedDate.getFullYear();
-  const month = selectedDate.getMonth();
+  // 현재 보고 있는 연도와 월을 로컬 상태로 관리
+  const [viewDate, setViewDate] = useState(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
   const lastDate = new Date(year, month + 1, 0).getDate();
+
+  const handlePrevMonth = () => {
+    setViewDate(new Date(year, month - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setViewDate(new Date(year, month + 1, 1));
+  };
 
   const days = [];
   for (let i = 0; i < firstDay; i++) days.push(<div key={`empty-${i}`} />);
@@ -49,10 +60,25 @@ const CalendarModal: React.FC<CalendarModalProps> = ({ selectedDate, onSelect, o
     <div className={STUDYLOG_STYLES.modalOverlay} onClick={onClose}>
       <div className={STUDYLOG_STYLES.modalContent} onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-black tracking-tighter text-text-main uppercase italic">Select Date</h3>
-          <button onClick={onClose} className="text-text-muted hover:text-text-main transition-colors">
-            <XCircle size={24} />
-          </button>
+          <div className="flex flex-col">
+            <h3 className="text-xl font-black tracking-tighter text-text-main uppercase italic">Select Date</h3>
+            <div className="flex items-center gap-2 mt-1">
+               <span className="text-sm font-bold text-accent-primary">{year}년 {MONTH_NAMES[month]}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex gap-1 mr-2">
+              <button onClick={handlePrevMonth} className="p-1 rounded-lg hover:bg-bg-card text-text-muted hover:text-text-main transition-colors border border-border-main">
+                <ChevronLeft size={16} />
+              </button>
+              <button onClick={handleNextMonth} className="p-1 rounded-lg hover:bg-bg-card text-text-muted hover:text-text-main transition-colors border border-border-main">
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <button onClick={onClose} className="text-text-muted hover:text-text-main transition-colors">
+              <XCircle size={24} />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-7 gap-2 text-center mb-4">
