@@ -138,4 +138,24 @@ public class LearningService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<QuestionListItemResponse> getScrappedQuestions(Long userId, int page, int size){
+        Sort sort = Sort.by(Sort.Order.desc("createdAt"));
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<LearningQuestionScrap> result = scrapRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
+
+        List<QuestionListItemResponse> items = result.getContent()
+                .stream()
+                .map(scrap -> toListItem(scrap.getQuestion()))
+                .collect(Collectors.toList());
+
+        return new PageResponse<>(
+                items,
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
+        );
+    }
 }
