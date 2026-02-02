@@ -276,7 +276,7 @@ export const useRealMode = () => {
 
       let targetVoice = voiceOptions.find(v => v.name === savedVoiceName);
       if (!targetVoice) {
-        targetVoice = voiceOptions.find(v => v.name.includes('Heami')) || 
+        targetVoice = voiceOptions.find(v => v.name.match(/Heami/i)) || 
                       voiceOptions.find(v => v.type === 'google') || 
                       voiceOptions[0];
       }
