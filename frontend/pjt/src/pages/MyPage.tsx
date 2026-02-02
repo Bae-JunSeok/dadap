@@ -14,7 +14,7 @@ const CONTENT_SECTIONS = [
     title: "AI Interview Log", 
     description: "Deep-learning based behavioral analysis data.", 
     path: "/mypage/ai-log",
-    color: "border-l-indigo-500",
+    color: "border-l-indigo-500 hover:bg-indigo-500",
     accent: "text-indigo-400"
   },
   { 
@@ -22,7 +22,7 @@ const CONTENT_SECTIONS = [
     title: "CS Knowledge Log", 
     description: "Hierarchical retrieval performance records.",
     path: "/mypage/cs-log",
-    color: "border-l-cyan-500",
+    color: "border-l-cyan-500 hover:bg-cyan-500",
     accent: "text-cyan-400"
   },
   { 
@@ -30,7 +30,7 @@ const CONTENT_SECTIONS = [
     title: "Saved Problems", 
     description: "Curated list for intensive review.",
     path: "/mypage/saved",
-    color: "border-l-sky-500",
+    color: "border-l-sky-500 hover:bg-sky-500",
     accent: "text-sky-400"
   },
 ];
