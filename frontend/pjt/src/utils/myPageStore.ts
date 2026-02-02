@@ -21,6 +21,10 @@ export type LikedPost = {
 const BASE_SAVED_KEY = 'dadap_saved_problems_v1';
 const BASE_LIKED_KEY = 'dadap_liked_posts_v1';
 
+// In-memory stores (session-only). Do not persist scrapped/saved items to localStorage.
+let inMemorySavedProblems: SavedProblem[] = [];
+let inMemorySavedBoards: SavedBoard[] = [];
+
 const getUserId = (): string | null => {
   try {
     const raw = localStorage.getItem('userInfo');
@@ -54,30 +58,26 @@ const migrateIfNeeded = (base: string) => {
 };
 
 export const getSavedProblems = (): SavedProblem[] => {
+  // In-memory only: do not persist saved problems to localStorage anymore.
   try {
-    migrateIfNeeded(BASE_SAVED_KEY);
-    const key = scopedKey(BASE_SAVED_KEY);
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : [];
+    return [...inMemorySavedProblems];
   } catch (e) {
-    console.error('getSavedProblems parse error', e);
+    console.error('getSavedProblems read error', e);
     return [];
   }
 };
 
 export const saveSavedProblems = (items: SavedProblem[]) => {
-  const key = scopedKey(BASE_SAVED_KEY);
-  localStorage.setItem(key, JSON.stringify(items));
-  try {
-    window.dispatchEvent(new CustomEvent('myPage:savedUpdated'));
-  } catch {}
+  // store in-memory for session only and notify listeners
+  inMemorySavedProblems = [...items];
+  try { window.dispatchEvent(new CustomEvent('myPage:savedUpdated')); } catch {}
 };
 
 export const addSavedProblem = (item: SavedProblem) => {
   const list = getSavedProblems();
   if (!list.find(i => i.id === item.id)) {
-    list.unshift(item);
-    saveSavedProblems(list);
+    const next = [item, ...list];
+    saveSavedProblems(next);
   }
 };
 
@@ -155,30 +155,25 @@ export type SavedBoard = {
 const BASE_SCRAP_KEY = 'dadap_saved_boards_v1';
 
 export const getSavedBoards = (): SavedBoard[] => {
+  // In-memory only: do not persist saved boards (scrap for community) to localStorage anymore.
   try {
-    migrateIfNeeded(BASE_SCRAP_KEY);
-    const key = scopedKey(BASE_SCRAP_KEY);
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : [];
+    return [...inMemorySavedBoards];
   } catch (e) {
-    console.error('getSavedBoards parse error', e);
+    console.error('getSavedBoards read error', e);
     return [];
   }
 };
 
 export const saveSavedBoards = (items: SavedBoard[]) => {
-  const key = scopedKey(BASE_SCRAP_KEY);
-  localStorage.setItem(key, JSON.stringify(items));
-  try {
-    window.dispatchEvent(new CustomEvent('myPage:scrapUpdated'));
-  } catch {}
+  inMemorySavedBoards = [...items];
+  try { window.dispatchEvent(new CustomEvent('myPage:scrapUpdated')); } catch {}
 };
 
 export const addSavedBoard = (item: SavedBoard) => {
   const list = getSavedBoards();
   if (!list.find(i => i.id === item.id)) {
-    list.unshift(item);
-    saveSavedBoards(list);
+    const next = [item, ...list];
+    saveSavedBoards(next);
   }
 };
 
