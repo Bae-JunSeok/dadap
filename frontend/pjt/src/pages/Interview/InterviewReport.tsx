@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
-import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Loader } from 'lucide-react';
+import { Download, ChevronLeft, ChevronRight, PlayCircle, Edit3, Video, Loader } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 
@@ -458,7 +458,7 @@ const InterviewReport: React.FC = () => {
             <button
               onClick={() => setIsSaveModalOpen(true)}
               disabled={!apiReport || isSaving}
-              title={!apiReport ? "AI 분석이 완료되지 않아 저장할 수 없습니다." : "리포트 저장"}
+              title={!apiReport ? "AI 분석이 완료되지 않아 제목을 설정할 수 없습니다." : "제목 설정"}
               className={`group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none ${
                 !apiReport || isSaving
                   ? 'text-zinc-500 bg-zinc-800 cursor-not-allowed'
@@ -473,9 +473,9 @@ const InterviewReport: React.FC = () => {
                 {isSaving ? (
                   <Loader className="w-5 h-5 animate-spin" />
                 ) : (
-                  <Save className="w-5 h-5" />
+                  <Edit3 className="w-5 h-5" />
                 )}
-                <span>{isSaving ? '저장 중...' : '리포트 저장'}</span>
+                <span>{isSaving ? '저장 중...' : '제목 설정'}</span>
               </div>
             </button>
             <button 
