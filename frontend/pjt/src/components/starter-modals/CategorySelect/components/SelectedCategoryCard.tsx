@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import type { SelectedCategoryCardProps } from '../CategorySelect.types';
 import { STYLES, ITEM_VARIANTS } from '../CategorySelect.constants';
 import { motion } from 'framer-motion';
@@ -15,6 +15,6 @@ export const SelectedCategoryCard: React.FC<SelectedCategoryCardProps> = ({ cate
       </div>
       <h3 className={STYLES.selectedCategoryName}>{categoryData.name}</h3>
     </div>
-    <Check className={`${STYLES.selectedCategoryIcon} ${categoryData.colorToken}`} />
+    <CheckCircle2 className={`${STYLES.selectedCategoryIcon} ${categoryData.colorToken}`} />
   </motion.div>
 );

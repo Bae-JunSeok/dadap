@@ -15,14 +15,14 @@ export default function Step2HistoryList({ type, onBack, onConfirm }: Step2Histo
       animate="visible"
       className="text-text-main animate-in fade-in zoom-in duration-300 flex flex-col"
     >
-      <div className="px-8 pt-7 pb-2">
+      <div className="text-text-muted">
         <button onClick={onBack} className={STYLES.backButton}>
           <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           <span className="font-medium text-sm">이전으로</span>
         </button>
       </div>
 
-      <div className="p-8 pt-4 pb-12 flex flex-col">
+      <div className="p-8 pt-4 flex flex-col flex-grow">
         <h3 className={STYLES.header}>기존 {type} 선택</h3>
         
         <div className={STYLES.listContainer}>

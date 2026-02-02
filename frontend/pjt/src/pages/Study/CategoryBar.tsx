@@ -42,8 +42,8 @@ const CategoryBar: React.FC = () => {
             onClick={() => handleCategoryClick(cat)}
             className={`px-6 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all whitespace-nowrap
               ${isSelected 
-                ? 'bg-indigo-600 text-white shadow-[0_0_15px_rgba(79,70,229,0.5)] scale-105 border border-indigo-500' 
-                : 'bg-white text-zinc-400 border border-zinc-100 hover:border-indigo-200 hover:text-indigo-400 hover:bg-zinc-50'
+                ? 'bg-accent-primary text-white shadow-accent-primary/20 scale-105 border border-accent-primary' 
+                : 'bg-bg-card text-text-sub border border-border-subtle hover:border-accent-primary hover:text-accent-primary hover:bg-bg-surface'
               }`}
           >
             {cat}

@@ -85,7 +85,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setIsOpen, isInterviewPage }) =
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
-          className="w-10 h-10 flex items-center justify-center rounded-xl bg-bg-card border border-border-main text-text-muted hover:text-text-main hover:border-accent-primary/30 transition-all duration-300"
+          className="w-10 h-10 flex items-center justify-center rounded-xl bg-transparent text-text-muted hover:text-text-main transition-all duration-300"
           aria-label="Toggle Theme"
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
