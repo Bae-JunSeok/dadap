@@ -66,6 +66,15 @@ public class InterviewVideoAnalysisService {
                 });
         saved = jobRepository.save(saved);
 
+        // persist input duration from summary into interview turn (if present)
+        if (summary != null && summary.getDuration() != null) {
+            turnRepository.findByIdAndInterview_Id(turnId, interviewId)
+                    .ifPresent(turn -> {
+                        turn.updateVideoDuration(summary.getDuration());
+                        turnRepository.save(turn);
+                    });
+        }
+
         eventPublisher.publishEvent(new VideoAnalysisRequestedEvent(saved.getId(), userId));
 
         return new VideoAnalysisAcceptedResponse(interviewId, turnId, saved.getId(), "PROCESSING");

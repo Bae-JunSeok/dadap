@@ -95,21 +95,32 @@ public class InterviewQueryService {
         Map<Long, List<AnalysisJob>> jobsByTurn = jobsByTurn(interviewId);
 
         List<InterviewResultTurnResponse> items = turns.stream()
-                .map(t -> new InterviewResultTurnResponse(
-                        t.getId(),
-                        t.getTurnIndex(),
-                        t.isFollowUp(),
-                        (t.getParentTurn() != null ? t.getParentTurn().getId() : null),
-                        (t.getQuestion() != null ? t.getQuestion().getId() : null),
-                        t.getQuestionText(),
-                        t.getAnswerText(),
-                        t.getFeedbackText(),
-                        t.getSttScore(),
-                        t.getAnalysisStatus(),
-                        presignUrlOrNull(t.getAudioKey()),
-                        presignUrlOrNull(t.getVideoKey()),
-                        toJobResponses(jobsByTurn.get(t.getId()))
-                ))
+                .map(t -> {
+                    Double charsPerMin = null;
+                    String ans = t.getAnswerText();
+                    Integer dur = t.getVideoDuration();
+                    if (ans != null && dur != null && dur > 0) {
+                        int chars = ans.replaceAll("\\s+", "").length();
+                        double cpm = (chars / (double) dur) * 60.0;
+                        charsPerMin = Math.round(cpm * 100.0) / 100.0;
+                    }
+                    return new InterviewResultTurnResponse(
+                            t.getId(),
+                            t.getTurnIndex(),
+                            t.isFollowUp(),
+                            (t.getParentTurn() != null ? t.getParentTurn().getId() : null),
+                            (t.getQuestion() != null ? t.getQuestion().getId() : null),
+                            t.getQuestionText(),
+                            t.getAnswerText(),
+                            t.getFeedbackText(),
+                            t.getSttScore(),
+                            charsPerMin,
+                            t.getAnalysisStatus(),
+                            presignUrlOrNull(t.getAudioKey()),
+                            presignUrlOrNull(t.getVideoKey()),
+                            toJobResponses(jobsByTurn.get(t.getId()))
+                    );
+                })
                 .toList();
 
         return new InterviewResultResponse(

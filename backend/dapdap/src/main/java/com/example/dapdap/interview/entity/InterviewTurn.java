@@ -67,6 +67,9 @@ public class InterviewTurn extends BaseTimeEntity {
     @Column(name = "video_key", length = 500)
     private String videoKey;
 
+    @Column(name = "video_duration")
+    private Integer videoDuration;
+
     @Lob
     @Column(name = "feedback_text", columnDefinition = "TEXT")
     private String feedbackText;
@@ -87,6 +90,10 @@ public class InterviewTurn extends BaseTimeEntity {
 
     public void updateVideoKey(String videoKey) {
         this.videoKey = videoKey;
+    }
+
+    public void updateVideoDuration(Integer seconds) {
+        this.videoDuration = seconds;
     }
 
     public void markAnalysisRunning() {
