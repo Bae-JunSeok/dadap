@@ -13,7 +13,7 @@ const ModalFrame: React.FC<ModalFrameProps> = ({ isOpen, onClose, children }) =>
   return (
     <div className="fixed inset-0 z-[50] flex items-center justify-center p-6 md:p-8 bg-bg-main/70 backdrop-blur-md">
       
-      <div className="relative z-[51] w-full max-w-xl max-h-[calc(100vh-4rem)] flex flex-col bg-bg-surface border border-border-main rounded-xl shadow-lg animate-in fade-in zoom-in duration-300 overflow-hidden">
+      <div className="relative z-[51] w-full max-w-lg max-h-[calc(100vh-4rem)] flex flex-col bg-bg-surface border border-border-main rounded-xl shadow-lg animate-in fade-in zoom-in duration-300 overflow-hidden">
         
         <button 
           onClick={(e) => {
