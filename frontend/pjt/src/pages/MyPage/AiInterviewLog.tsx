@@ -18,6 +18,8 @@ const AiInterviewLog: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [logs, setLogs] = useState<AiLog[]>([]);
+  const [avgScore, setAvgScore] = useState<string>('-');
+  const [bestScore, setBestScore] = useState<string>('-');
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(0);
 
@@ -49,13 +51,79 @@ const AiInterviewLog: React.FC = () => {
               feedback: "리포트를 통해 상세 결과를 확인하세요."
             };
           });
+        // Try to fetch each interview's report to get the score. If report isn't available, fallback to result endpoint.
+        const extractReportScore = (rep: any) => {
+          if (!rep) return 0;
+          if (typeof rep.totalScore === 'number') return rep.totalScore;
+          if (typeof rep.overallScore === 'number') return rep.overallScore;
+          if (rep.data && typeof rep.data.totalScore === 'number') return rep.data.totalScore;
+          if (rep.data && typeof rep.data.overallScore === 'number') return rep.data.overallScore;
+          return 0;
+        };
+
+        const withScores = await Promise.all(mappedLogs.map(async (lg) => {
+          try {
+            // Prefer result endpoint which is less likely to 400; use report only if result lacks scores
+            const res = await interviewService.getInterviewResult(lg.id);
+            let score = 0;
+            if (res) {
+              if (typeof (res as any).overallScore === 'number') score = (res as any).overallScore;
+              else if (typeof (res as any).totalScore === 'number') score = (res as any).totalScore;
+              else if (Array.isArray((res as any).turns)) {
+                const turns = (res as any).turns as any[];
+                const vals = turns.map(t => (typeof t?.sttScore === 'number' ? t.sttScore : null)).filter(v => v != null) as number[];
+                if (vals.length) score = Math.round(vals.reduce((s, v) => s + v, 0) / vals.length);
+              }
+            }
+
+            // If result didn't provide a score, try report (may return 400 if not ready)
+            if (!score) {
+              try {
+                const rep = await interviewService.getReport(lg.id);
+                score = extractReportScore(rep) ?? 0;
+              } catch (err: any) {
+                if (!(err?.response?.status === 400 || err?.response?.status === 404)) {
+                  console.warn('Failed to fetch report for', lg.id, err);
+                } else {
+                  console.debug && console.debug('Report not available for', lg.id, err?.response?.status);
+                }
+              }
+            }
+
+            let grade = '-';
+            if (typeof score === 'number') {
+              if (score >= 85) grade = 'A';
+              else if (score >= 70) grade = 'B';
+              else if (score >= 50) grade = 'C';
+              else grade = 'D';
+            }
+            return { ...lg, score, grade };
+          } catch (err2) {
+            console.warn('Failed to fetch interview result for', lg.id, err2);
+            return lg;
+          }
+        }));
+
         // Sort by date descending
-        mappedLogs.sort((a, b) => {
+        withScores.sort((a, b) => {
           const dateA = new Date(a.date.replace(/\./g, '-') + ' ' + a.time).getTime();
           const dateB = new Date(b.date.replace(/\./g, '-') + ' ' + b.time).getTime();
           return dateB - dateA;
         });
-        setLogs(mappedLogs);
+
+        setLogs(withScores);
+
+        // compute AVG and BEST
+        const numericScores = withScores.map(w => (typeof w.score === 'number' ? w.score : null)).filter(s => s != null) as number[];
+        if (numericScores.length) {
+          const avg = Math.round(numericScores.reduce((s, v) => s + v, 0) / numericScores.length);
+          const best = Math.max(...numericScores);
+          setAvgScore(String(avg));
+          setBestScore(String(best));
+        } else {
+          setAvgScore('-');
+          setBestScore('-');
+        }
       } catch (error) {
         console.error("Failed to fetch AI logs:", error);
       } finally {
@@ -112,8 +180,8 @@ const AiInterviewLog: React.FC = () => {
       >
         <div className="flex gap-4">
           <StatsCard label="TOTAL" value={logs.length.toString()} icon={<FileText size={14} />} />
-          <StatsCard label="AVG SCORE" value="-" icon={<BarChart2 size={14} />} />
-          <StatsCard label="BEST" value="-" highlight icon={<Trophy size={14} />} />
+          <StatsCard label="AVG SCORE" value={avgScore} icon={<BarChart2 size={14} />} />
+          <StatsCard label="BEST" value={bestScore} highlight icon={<Trophy size={14} />} />
         </div>
       </MyPageHeader>
 

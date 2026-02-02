@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Database, Code, Layers, Bookmark, ArrowRight, Tag } from 'lucide-react';
+import { Database, Code, Layers, Bookmark, ArrowRight, Tag, Trash2 } from 'lucide-react';
 
 export interface SavedProblem {
   id: number;
@@ -43,12 +43,12 @@ const SavedProblemItem: React.FC<SavedProblemItemProps> = ({ problem, onSolve, o
         <div className="flex items-center gap-3">
           <button
             onClick={(e) => onDelete(problem.id, e)}
-            title="Unsave"
+            title="Remove"
             className="w-9 h-9 rounded-md flex items-center justify-center border border-white/10 bg-white/5 text-zinc-300 hover:bg-rose-600/10 hover:text-rose-400 hover:border-rose-400 transition-colors"
           >
-            <Bookmark size={16} />
+            <Trash2 size={16} />
           </button>
-
+          
           <button
             onClick={() => onSolve(problem.id)}
             className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white"

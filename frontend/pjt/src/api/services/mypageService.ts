@@ -19,6 +19,16 @@ export const mypageService = {
     return axiosInstance.get('/users/me');
   },
 
+  // 요약(마이페이지) 정보 조회
+  getUserSummary: async (): Promise<GlobalApiResponse<{
+    averageSttScore: number | null;
+    totalInterviewCount: number;
+    currentStreakDays: number;
+    scrapCount: number;
+  }>> => {
+    return axiosInstance.get('/users/me/summary');
+  },
+
   // 마이페이지 전체 데이터 조회
   getMyPageData: async (): Promise<GlobalApiResponse<MyPageData>> => {
     // 실제 API 부재로 인한 Mock 데이터 반환
