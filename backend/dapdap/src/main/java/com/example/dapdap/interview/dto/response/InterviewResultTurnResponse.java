@@ -16,6 +16,7 @@ public class InterviewResultTurnResponse {
     private String answerText;
     private String feedbackText;
     private Integer sttScore;
+    private Double charsPerMin;
     private AnalysisStatus analysisStatus;
     private String audioUrl;
     private String videoUrl;
