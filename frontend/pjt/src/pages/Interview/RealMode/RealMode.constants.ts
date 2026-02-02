@@ -10,3 +10,8 @@ export const VOICE_PRESETS: VoicePreset[] = [
   { label: '신속', rate: 1.4, pitch: 1.0 },
   { label: '무게', rate: 0.9, pitch: 0.7 },
 ];
+
+/**
+ * 답변 시작 전 카운트다운 시간 (초)
+ */
+export const COUNTDOWN_DURATION = 5;
