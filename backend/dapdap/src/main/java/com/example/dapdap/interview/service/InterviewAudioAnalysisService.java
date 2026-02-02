@@ -72,13 +72,25 @@ public class InterviewAudioAnalysisService {
             );
         } else { // PORTFOLIO
             PortfolioQuestion question = turn.getPortfolioQuestion();
+
+            List<String> keyTerms = new ArrayList<>();
+            if (question != null) {
+                if (question.getTopic() != null && !question.getTopic().isBlank()) {
+                    keyTerms.add(question.getTopic());
+                }
+                if (question.getIntent() != null && !question.getIntent().isBlank()) {
+                    // 포트폴리오에서는 intent를 CS의 키워드처럼 keyTerms에 포함합니다
+                    keyTerms.add(question.getIntent());
+                }
+            }
+
             req = new AiAnalyzeRequest(
                     interviewId, turnId, turn.getQuestionText(), turn.getAudioKey(), null,
                     question != null ? question.getId() : null,
                     question != null ? question.getIntent() : null,
 
-                    // [수정된 부분] topic이 null인지 한 번 더 체크합니다
-                    (question != null && question.getTopic() != null) ? List.of(question.getTopic()) : List.of(),
+                    // topic + intent (가능한 경우)
+                    keyTerms,
 
                     nextQuestionCandidates
             );
@@ -165,6 +177,22 @@ public class InterviewAudioAnalysisService {
                         .orElseThrow(() -> new IllegalArgumentException("portfolio_question not found. id=" + selectedQuestionId));
                 if (nextText == null || nextText.isBlank()) {
                     nextText = nextQuestion.getContent();
+                }
+                // 포트폴리오 질문이 있으면 topic/intent를 keywords로 채웁니다
+                List<String> kw = new ArrayList<>();
+                if (nextQuestion.getTopic() != null && !nextQuestion.getTopic().isBlank()) {
+                    kw.add(nextQuestion.getTopic());
+                }
+                if (nextQuestion.getIntent() != null && !nextQuestion.getIntent().isBlank()) {
+                    kw.add(nextQuestion.getIntent());
+                }
+                if (!kw.isEmpty()) {
+                    keywords = kw;
+                }
+            } else {
+                // selectedQuestionId가 없고 텍스트만 있는 경우, 텍스트를 임시 키워드로 사용
+                if (selectedQuestionText != null && !selectedQuestionText.isBlank()) {
+                    keywords = List.of(selectedQuestionText);
                 }
             }
             turnBuilder.portfolioQuestion(nextQuestion);
