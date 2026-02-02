@@ -166,4 +166,9 @@ export interface QuestionDetailResponse {
   parentId: number | null;
   content: string;
   modelAnswer: string;
+  followUpQuestions?: {
+    questionId: number;
+    content: string;
+    modelAnswer: string;
+  }[];
 }
