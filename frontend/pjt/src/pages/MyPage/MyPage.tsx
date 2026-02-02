@@ -252,8 +252,8 @@ const MyPage: React.FC = () => {
       {/* Activity Sections */}
       <section className="flex-1 flex flex-col min-h-0">
         <div className="flex items-end justify-between px-2 mb-6 shrink-0">
-           <h3 className="text-4xl font-black italic tracking-tighter uppercase text-white leading-none">Performance <br/> <span className="text-cyan-500">Archives</span></h3>
-           <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Updated: {lastUpdated}</span>
+           <h3 className="text-4xl font-black italic tracking-tighter uppercase text-text-main leading-none">Archives</h3>
+           <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Updated: {lastUpdated}</span>
         </div>
         
         <div className="grid gap-4 flex-1">
