@@ -62,6 +62,8 @@ const EnvironmentCheck: React.FC = () => {
   // ★ [Redux] 연결
   const dispatch = useDispatch();
   const status = useSelector(selectDeviceStatus);
+  // Keep track of whether an interview is already active to avoid unintended mid-session resets
+  const currentInterviewId = useSelector((s: any) => s.interview?.interviewId ?? null);
   const lastStatusRef = useRef(status);
 
   const streamRef = useRef<MediaStream | null>(null);
@@ -105,19 +107,22 @@ const EnvironmentCheck: React.FC = () => {
   useEffect(() => {
     let isMounted = true; // 마운트 상태 추적용 플래그
 
-    // ★ 수정: 모든 면접 관련 상태를 초기화하여 새 면접이 깨끗한 상태에서 시작되도록 보장합니다.
-    dispatch(resetInterview());      // interviewSlice 초기화
-    dispatch(resetSession());         // interviewSessionSlice 초기화
-    dispatch(resetInterviewUI());     // interviewUISlice 초기화
+    // Only reset when there is no active interview to avoid accidental mid-session resets
+    if (!currentInterviewId) {
+      // ★ 수정: 모든 면접 관련 상태를 초기화하여 새 면접이 깨끗한 상태에서 시작되도록 보장합니다.
+      dispatch(resetInterview());      // interviewSlice 초기화
+      dispatch(resetSession());         // interviewSessionSlice 초기화
+      dispatch(resetInterviewUI());     // interviewUISlice 초기화
 
-    // [Fix] 리덕스 상태를 초기화했으므로, 중복 디스패치 방지용 Ref도 초기 상태로 동기화해야 합니다.
-    // 그렇지 않으면 이전 상태(모두 success)를 기억하고 있어서, 실제 장비가 준비되어도 상태 업데이트를 건너뛸 수 있습니다.
-    lastStatusRef.current = {
-      webcam: 'loading',
-      mic: 'loading',
-      face: 'loading',
-      voice: 'loading'
-    };
+      // [Fix] 리덕스 상태를 초기화했으므로, 중복 디스패치 방지용 Ref도 초기 상태로 동기화해야 합니다.
+      // 그렇지 않으면 이전 상태(모두 success)를 기억하고 있어서, 실제 장비가 준비되어도 상태 업데이트를 건너뛸 수 있습니다.
+      lastStatusRef.current = {
+        webcam: 'loading',
+        mic: 'loading',
+        face: 'loading',
+        voice: 'loading'
+      };
+    }
 
     const initDevices = async () => {
       try {
@@ -388,6 +393,12 @@ const EnvironmentCheck: React.FC = () => {
   const handleStartInterview = async () => {
     if (!isAllReady || isCreatingSession) return;
     setIsCreatingSession(true);
+
+    // Explicitly clear any prior interview state to avoid carrying over previous questions/answers
+    dispatch(resetInterview());
+    dispatch(resetSession());
+    dispatch(resetInterviewUI());
+    console.log('[EnvironmentCheck] Cleared previous interview state before creating a new session.');
 
     try {
       const interviewType = (locationState.interviewType as 'CS' | 'PORTFOLIO') || 'CS';
