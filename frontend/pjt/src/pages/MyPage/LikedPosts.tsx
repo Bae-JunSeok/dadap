@@ -113,8 +113,8 @@ const LikedPosts: React.FC = () => {
                       <button onClick={() => {
                         if (item.type === 'study') navigate(`/study/post/${item.id}`);
                         else {
-                          // Navigate to MyPage Docs/Portfolio area with board id query so user can view image in MyPage context
-                          navigate(`/mypage/docs?type=board&id=${item.id}`);
+                          // Navigate directly to community detail and pass origin so "back" returns to Likes
+                          navigate(`/community/${item.id}`, { state: { from: '/mypage/likes' } });
                         }
                       }} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white shadow-md">View</button>
                     </div>
