@@ -27,7 +27,7 @@ const MainLayout: React.FC = () => {
       isOpen={isOpen} 
       setIsOpen={setIsOpen} 
       isChatVisible={isChatVisible} 
-      setIsVisible={setIsChatVisible} 
+      setIsChatVisible={setIsChatVisible} 
       isInterviewPage={isInterviewPage} 
     />
   );
@@ -40,7 +40,7 @@ const MainLayout: React.FC = () => {
 
   if (isMainPage) {
     return (
-      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-bg-main font-sans text-text-main transition-colors duration-300">
         {chatBot}
         {header}
         <main
@@ -60,7 +60,7 @@ const MainLayout: React.FC = () => {
   // to prevent it from overlapping with content.
   if (isInterviewPage) {
     return (
-      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black font-sans text-white">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-bg-main font-sans text-text-main transition-colors duration-300">
         {chatBot}
         {header}
         <main className="relative z-0 flex-1 overflow-y-auto">
@@ -72,7 +72,7 @@ const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col bg-black font-sans text-white">
+    <div className="relative flex min-h-screen w-full flex-col bg-bg-main font-sans text-text-main transition-colors duration-300">
       {chatBot}
       {header}
       <main className="relative z-0 flex-1 w-full">

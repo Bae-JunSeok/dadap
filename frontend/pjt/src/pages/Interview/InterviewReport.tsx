@@ -52,23 +52,27 @@ const InterviewReport: React.FC = () => {
     setDataSource('server');
     console.log('[InterviewReport] Loaded server turn data:', turns);
 
-    const videoUrlPromises = turns
+      const videoUrlPromises = turns
       .filter((turn: any) => turn.videoKey)
       .map(async (turn: any) => {
         try {
-          const presignedUrlRes = await axiosInstance.post<{ url: string }>('/api/storage/test/presign-download', { key: turn.videoKey });
-          return { turnId: turn.turnId, url: presignedUrlRes.url };
+          const presignedUrlRes = await axiosInstance.post('/api/storage/test/presign-download', { key: turn.videoKey });
+          // axiosInstance interceptor returns response.data. Depending on backend wrapper,
+          // the URL may be at response.url or response.data.url. Handle both.
+          const url = (presignedUrlRes && (presignedUrlRes.url ?? (presignedUrlRes.data && presignedUrlRes.data.url))) ?? undefined;
+          return { turnId: turn.turnId, url };
         } catch (e) {
           console.error(`Failed to get presigned URL for turn ${turn.turnId}`, e);
           return null;
         }
       });
-    const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
+      const resolvedUrls = (await Promise.all(videoUrlPromises)).filter(Boolean) as { turnId: number, url: string }[];
     const urlMap = resolvedUrls.reduce((acc, { turnId, url }) => {
       acc[turnId] = url;
       return acc;
     }, {} as Record<number, string>);
     setServerVideoUrls(urlMap);
+      console.log('[InterviewReport] Presigned video URL map:', urlMap);
   };
 
   // 리포트 데이터 새로고침 함수 외부로 분리
@@ -77,6 +81,9 @@ const InterviewReport: React.FC = () => {
       setDataSource('local');
       return;
     }
+
+    // Prefer server data for both PRACTICE and REAL modes; fallback to local if server data unavailable
+    console.log(`[InterviewReport] Loading server report for interviewId ${interviewId} (runMode=${runMode})`);
 
     setIsLoadingData(true);
     let hasServerTurns = false;
@@ -166,12 +173,27 @@ const InterviewReport: React.FC = () => {
   // 백엔드 데이터가 없으면(예: 면접 직후 미리보기) Redux 데이터를 사용합니다.
   const { displayTurns, displayQuestions } = useMemo(() => {
     if (apiTurns.length > 0) {
-      const turns = apiTurns.map(apiTurn => {
-        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId);
-        return {
-          ...apiTurn, // questionText, answerText 등 백엔드 데이터
-          videoUrl: localTurn?.videoUrl, // 로컬 Redux의 영상 URL 보강
-        };
+      // Merge server turns with any local redux answers so recent local updates (answerText, videoUrl)
+      // are visible even if the server-side record hasn't been updated yet.
+      const turns = apiTurns.map((apiTurn, idx) => {
+        const localTurn = reduxData.answers.find((a: any) => a.turnId === apiTurn.turnId || a.questionId === idx);
+        const merged = {
+          ...apiTurn,
+          // prefer server's stored answerText, fallback to local saved answer or content
+          answerText: apiTurn.answerText ?? localTurn?.answerText ?? localTurn?.content ?? null,
+          feedbackText: apiTurn.feedbackText ?? localTurn?.feedbackText ?? null,
+          sttScore: apiTurn.sttScore ?? localTurn?.sttScore ?? null,
+          videoAnalyses: apiTurn.videoAnalyses ?? localTurn?.videoAnalyses ?? [],
+          // 안전하게 서버 영상 URL 우선, 없으면 로컬 preview 사용
+          videoUrl: apiTurn.videoUrl ?? localTurn?.videoUrl ?? undefined,
+        } as any;
+        // Debug logging to help trace merging
+        console.log('[InterviewReport] Merged turn mapping', { turnId: apiTurn.turnId, idx, serverAnswerText: apiTurn.answerText, localAnswerText: localTurn?.answerText, localContent: localTurn?.content, videoKey: apiTurn.videoKey, localVideoUrl: localTurn?.videoUrl });
+        // Warn when truly missing
+        if (!merged.answerText && (!merged.videoAnalyses || merged.videoAnalyses.length === 0) && !merged.videoUrl) {
+          console.warn('[InterviewReport] Turn missing content:', { turnId: apiTurn.turnId, idx, apiTurn, localTurn });
+        }
+        return merged;
       });
       const questions = apiTurns.map((t: any) => ({ text: t.questionText }));
       return { displayTurns: turns, displayQuestions: questions };
@@ -233,13 +255,27 @@ const InterviewReport: React.FC = () => {
     ? (typeof currentQuestionItem === 'object' ? (currentQuestionItem.text || currentQuestionItem.questionText) : currentQuestionItem)
     : "질문 데이터가 없습니다.";
     
-  const currentAnswerData = displayTurns?.find((a: any) => {
-    if (a.questionId !== undefined) return a.questionId === (currentQuestion - 1);
-    if (a.turnIndex !== undefined) return a.turnIndex === currentQuestion;
-    return false;
-  });
+  // Determine current answer by preferring a match on turnId from local Redux answers,
+  // then fall back to server turn index or array position.
+  const localAnswerForQuestion = reduxData.answers?.[currentQuestion - 1];
+  let currentAnswerData: any = null;
+  if (localAnswerForQuestion && localAnswerForQuestion.turnId) {
+    currentAnswerData = displayTurns?.find((t: any) => t.turnId === localAnswerForQuestion.turnId) || null;
+  }
+  // If not found by turnId, try to use server-provided turnIndex or array index
+  if (!currentAnswerData && displayTurns && displayTurns.length >= currentQuestion) {
+    currentAnswerData = displayTurns[currentQuestion - 1] || null;
+  }
+
+  // As a last resort, pick any turn that has matching questionId stored locally
+  if (!currentAnswerData && reduxData.answers && reduxData.answers.length > 0) {
+    const possible = reduxData.answers.find((a: any) => a.questionId === (currentQuestion - 1));
+    if (possible && possible.turnId) currentAnswerData = displayTurns?.find((t: any) => t.turnId === possible.turnId) || possible;
+  }
+
   const currentAnswerText = currentAnswerData?.answerText || currentAnswerData?.content || "답변 내용이 없습니다.";
-  const videoSource = serverVideoUrls[currentAnswerData?.turnId] || currentAnswerData?.videoUrl;
+  const videoSource = currentAnswerData ? (serverVideoUrls[currentAnswerData.turnId] || currentAnswerData.videoUrl) : undefined;
+  console.log('[InterviewReport] Selected currentAnswerData', { currentQuestion, currentAnswerData, localAnswerForQuestion, videoSource });
 
   const currentTurn = useMemo(() => {
     if (!displayTurns?.length) return null;
@@ -409,19 +445,13 @@ const InterviewReport: React.FC = () => {
         <div className="h-24 w-full flex-shrink-0 print:hidden" />
 
         {/* 상단 버튼 영역 */}
-        <div className="max-w-4xl mx-auto my-8 px-4 flex justify-between items-center print:hidden w-full">
+        <div className="max-w-[90%] xl:max-w-[1600px] mx-auto my-8 flex justify-between items-center print:hidden w-full">
           <div className="flex items-center gap-6">
             <button 
-              onClick={() => {
-                if (location.state && location.state.fromLog) {
-                  navigate('/mypage/ai-interview-log');
-                } else {
-                  navigate(-1);
-                }
-              }}
+              onClick={() => navigate('/')}
               className="flex items-center gap-2 text-zinc-500 hover:text-white font-bold transition-all group"
             >
-              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 뒤로가기
+              <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" /> 메인으로 가기
             </button>
           </div>
           <div className="flex gap-4">
@@ -437,7 +467,7 @@ const InterviewReport: React.FC = () => {
             >
               <div className="absolute inset-0 bg-white/5 transition-opacity group-hover:opacity-0" />
               {!(!apiReport || isSaving) && (
-                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]" />
+                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-sky-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500 shadow-[0_0_20px_rgba(37,99,235,0.4)]" />
               )}
               <div className="relative z-10 flex items-center gap-2 transition-colors">
                 {isSaving ? (
@@ -450,7 +480,7 @@ const InterviewReport: React.FC = () => {
             </button>
             <button 
               onClick={() => handleDownloadPDF()}            
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-br from-indigo-500/40 via-purple-500/40 to-blue-500/40 backdrop-blur-xl border border-white/20 text-white rounded-xl font-black shadow-[0_0_25px_rgba(99,102,241,0.3)] hover:shadow-[0_0_35px_rgba(168,85,247,0.5)] transition-all active:scale-95"
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-br from-blue-600/40 via-cyan-600/40 to-sky-600/40 backdrop-blur-xl border border-white/20 text-white rounded-xl font-black shadow-[0_0_25px_rgba(59,130,246,0.3)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] transition-all active:scale-95"
               >
               <Download className="w-5 h-5" /> PDF 저장
             </button>
@@ -460,9 +490,9 @@ const InterviewReport: React.FC = () => {
         {/* 리포트 본문 */}
         <div 
           ref={reportRef}
-          className="print-root max-w-4xl mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-16 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
+          className="print-root max-w-[90%] xl:max-w-[1600px] mx-auto bg-white shadow-[0_0_80px_rgba(0,0,0,0.9)] rounded-[3rem] p-10 border border-white/5 print:shadow-none print:border-none print:m-0 print:p-8 text-slate-900"
         >
-          <div className="flex flex-col md:flex-row justify-between items-start border-b-4 border-slate-900 pb-10 mb-12 gap-6">
+          <div className="flex flex-col md:flex-row justify-between items-start border-b-4 border-slate-900 pb-6 mb-8 gap-6">
             <div>
               <h1 className="text-5xl font-black tracking-tighter mb-2 italic text-slate-900 uppercase">{title || 'Interview Report'}</h1>
               <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-xs font-mono">AI Performance Analysis & Feedback</p>
@@ -479,7 +509,7 @@ const InterviewReport: React.FC = () => {
                     data-question={q}
                     onClick={() => setCurrentQuestion(q)}
                     className={`flex-shrink-0 w-10 h-10 rounded-xl font-black text-xs transition-all ${
-                      currentQuestion === q ? 'bg-indigo-600 text-white shadow-lg scale-110' : 'text-slate-400 hover:bg-white'
+                      currentQuestion === q ? 'bg-blue-600 text-white shadow-lg scale-110' : 'text-slate-400 hover:bg-white'
                     }`}
                   >
                     {String(q).padStart(2, '0')}
@@ -492,14 +522,13 @@ const InterviewReport: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-12">
-            {/* --- Row 1: Summary --- */}
-            <div className="grid grid-cols-3 gap-16">
-              {/* Col 1.1: Video & User */}
-              <div className="col-span-1">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            {/* --- Left Column: Video, User, Overall Score --- */}
+            <div className="lg:col-span-3 flex flex-col gap-6">
+              {/* Video & User Info */}
                 <div className="flex flex-col items-center">
                   {/* 비디오 영역 */}
-                  <div className="w-full relative aspect-square bg-black rounded-[2.5rem] overflow-hidden group shadow-2xl mb-4">
+                  <div className="w-full relative aspect-video bg-black rounded-[2rem] overflow-hidden group shadow-2xl mb-4">
                     {videoSource ? (
                       <video className="w-full h-full object-cover" controls src={videoSource} key={videoSource} />
                     ) : (
@@ -525,7 +554,7 @@ const InterviewReport: React.FC = () => {
                         }
                       }}
                       disabled={!videoSource}
-                      className="w-full py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[11px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full py-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl font-black text-[10px] flex items-center justify-center gap-2 border border-white/5 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all shadow-lg overflow-hidden group/btn disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Video className="w-4 h-4 group-hover/btn:animate-bounce" /> 인터뷰 영상 PC 저장
                     </button>
@@ -536,7 +565,7 @@ const InterviewReport: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="mt-8 text-center">
+                  <div className="mt-6 text-center">
                     <h2 className="text-3xl font-black italic text-slate-900">
                       {user?.nickname || user?.name || '게스트'} <span className="text-sm not-italic text-slate-400 font-bold">님</span>
                     </h2>
@@ -554,31 +583,31 @@ const InterviewReport: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Col 1.2: Scores */}
-              <div className="col-span-2">
-                <div className="p-3 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-center">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-mono">Overall Score</p>
-                  <p className="text-8xl font-black text-indigo-600 tracking-tighter">
+              {/* Overall Score Card */}
+              <div className="w-full py-5 px-4 bg-slate-50 rounded-[2rem] border border-slate-100 text-center shadow-sm flex flex-col justify-center items-center gap-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-mono">Overall Score</p>
+                  <p className="text-4xl font-black text-blue-600 tracking-tighter flex items-baseline justify-center">
                     {isLoadingData ? (
-                      <Loader className="w-16 h-16 animate-spin mx-auto text-indigo-300" />
+                      <Loader className="w-8 h-8 animate-spin text-blue-300" />
                     ) : (
                       finalAnalysis ? result.overallScore : 0
                     )}
-                    <span className="text-3xl text-indigo-300 ml-1 italic font-light">/100</span>
+                    <span className="text-lg text-blue-300 ml-1 italic font-light">/100</span>
                   </p>
-                </div>
-                <section className="space-y-6 mt-10">
-                  <p className="text-[10px] font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Detailed Scores</p>
-                  <div className="grid grid-cols-2 gap-x-12 gap-y-8 py-4">
+              </div>
+
+              {/* Detailed Scores (Moved to Left Column) */}
+              <section className="space-y-4 mt-2">
+                  <p className="text-xl font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Detailed Scores</p>
+                  <div className="space-y-4 py-2">
                     {detailedScoreItems.map((item, idx) => (
-                      <div key={idx} className={item.label === 'EXPRESSION' ? 'space-y-1' : 'space-y-3'}>
+                      <div key={idx} className={item.label === 'EXPRESSION' ? 'space-y-1' : 'space-y-2'}>
                         <div className="flex justify-between items-center px-1">
-                          <p className="text-[11px] font-black text-slate-800 tracking-wider uppercase font-mono">
+                          <p className="text-lg font-black text-slate-800 tracking-wider uppercase font-mono">
                             {item.label}
                           </p>
-                          <span className="text-[11px] font-black text-indigo-600 italic font-mono tracking-tighter">
+                          <span className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
                             {item.label === 'EXPRESSION'
                               ? ''
                               : typeof item.value === 'number'
@@ -590,12 +619,12 @@ const InterviewReport: React.FC = () => {
                         {item.label !== 'EXPRESSION' ? (
                           <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
                             <div 
-                              className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full transition-all duration-1000 ease-out" 
+                              className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-1000 ease-out" 
                               style={{ width: `${item.value ?? 0}%` }} 
                             />
                           </div>
                         ) : (
-                          <p className="text-base font-black text-indigo-600 italic font-mono tracking-tighter">
+                          <p className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
                             {item.meta ?? 'neutral'}
                           </p>
                         )}
@@ -603,7 +632,7 @@ const InterviewReport: React.FC = () => {
                     ))}
                   </div>
                   {aggregatedScores && (
-                    <div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400">
+                    <div className="flex flex-col gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
                       <span>
                         Video 분석 {aggregatedScores.videoAnalysisCount}건 / 평균 {aggregatedScores.logicScore ?? 0}점
                       </span>
@@ -616,55 +645,58 @@ const InterviewReport: React.FC = () => {
                     </div>
                   )}
                 </section>
-              </div>
             </div>
 
-            <div className="border-b-2 border-slate-100 my-4" />
-
-            {/* --- Row 2: Question Details --- */}
-            <section className="space-y-6">
-              <div>
-                <div className="flex justify-between items-center mb-3 px-2">
-                  <p className="text-lg font-black text-slate-600 uppercase tracking-widest font-mono">
-                    Question #{currentQuestion}
-                  </p>
-                  <div className="text-right">
-                    <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest font-mono">Status</p>
-                    <p className="text-xs font-black text-indigo-900 tracking-tight font-mono uppercase">
-                      {currentAnswerData && (currentAnswerData.content || currentAnswerData.answerText) ? "ANSWERED" : "SKIPPED"}
+            {/* --- Right Column: Q&A, Details, Feedback --- */}
+            <div className="lg:col-span-9 flex flex-col gap-8">
+              {/* Question & Answer */}
+              <section className="space-y-6">
+                <div>
+                  <div className="flex justify-between items-center mb-3 px-2">
+                    <p className="text-lg font-black text-slate-600 uppercase tracking-widest font-mono">
+                      Question #{currentQuestion}
                     </p>
+                    <div className="text-right">
+                      <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest font-mono">Status</p>
+                      <p className="text-xs font-black text-blue-900 tracking-tight font-mono uppercase">
+                        {currentAnswerData && (currentAnswerData.content || currentAnswerData.answerText) ? "ANSWERED" : "SKIPPED"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="p-6 bg-slate-900 text-white rounded-[2rem] font-bold leading-snug italic shadow-xl text-lg min-h-[80px] flex items-center justify-center text-center">
+                    "{currentQuestionText}"
                   </div>
                 </div>
-                <div className="p-8 bg-slate-900 text-white rounded-[2rem] font-bold leading-snug italic shadow-2xl text-xl min-h-[100px] flex items-center justify-center text-center">
-                  "{currentQuestionText}"
-                </div>
-              </div>
 
+                <div>
+                  <p className="text-center text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest font-mono">Your Answer</p>
+                  <div className="p-6 bg-white border border-slate-200 rounded-[2rem] text-3xl font-medium leading-loose text-slate-700 min-h-[120px] flex items-center justify-center text-center whitespace-pre-wrap">
+                    {currentAnswerText}
+                  </div>
+                </div>
+              </section>
+
+              <div className="border-b-2 border-slate-100" />
+
+              {/* Analysis Grid: Detailed Scores + Feedback */}
               <div>
-                <p className="text-center text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest font-mono">Your Answer</p>
-                <div className="p-8 bg-white border border-slate-200 rounded-[2rem] text-sm font-medium leading-relaxed text-slate-500 italic min-h-[150px] flex items-center justify-center text-center">
-                  {currentAnswerText}
+                {/* Feedback */}
+                <section className="w-full p-12 bg-blue-900 text-white rounded-[2.5rem] shadow-xl relative overflow-hidden flex flex-col min-h-[400px]">
+                  <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/5 rounded-full" />
+                  <h4 className="text-3xl font-black mb-12 italic underline decoration-blue-400 underline-offset-8 uppercase">AI Feedback</h4>
+                  <div className="space-y-10 text-sm leading-relaxed font-medium">
+                <div className="space-y-4">
+                  <p className="text-blue-300 text-xl font-black mb-2 uppercase tracking-widest opacity-70">Evaluation</p>
+                  <p className="opacity-90 font-bold leading-loose text-xl">{result.strengths}</p>
+                </div>
+                <div className="space-y-4">
+                  <p className="text-blue-300 text-xl font-black mb-2 uppercase tracking-widest opacity-70">Improvement</p>
+                  <p className="opacity-90 font-bold leading-loose text-xl">{result.improvements}</p>
                 </div>
               </div>
             </section>
-            
-            <div className="border-b-2 border-slate-100 my-4" />
-
-            {/* --- Row 3: AI Feedback Summary --- */}
-            <section className="p-10 bg-indigo-900 text-white rounded-[3rem] shadow-2xl relative overflow-hidden">
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full" />
-              <h4 className="text-xl font-black mb-8 italic underline decoration-indigo-400 underline-offset-8 uppercase">AI Feedback Summary</h4>
-              <div className="grid grid-cols-2 gap-10 text-xs leading-relaxed font-medium">
-                <div className="space-y-2">
-                  <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Strengths</p>
-                  <p className="opacity-90 font-bold leading-relaxed">{result.strengths}</p>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-indigo-300 font-black mb-1 uppercase tracking-widest opacity-70">Improvement</p>
-                  <p className="opacity-90 font-bold leading-relaxed">{result.improvements}</p>
-                </div>
               </div>
-            </section>
+            </div>
           </div>
         </div>
       </div>

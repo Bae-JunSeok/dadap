@@ -14,6 +14,11 @@ export interface StudyPost {
   comments: number;
   content: string;
   modelAnswer?: string;
+  followUpQuestions?: {
+    questionId: number;
+    content: string;
+    modelAnswer: string;
+  }[];
 }
 
 // 스터디 상태 정의

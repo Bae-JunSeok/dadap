@@ -1,7 +1,7 @@
 // filepath: src/pages/Study/StudyDetail.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart } from 'lucide-react';
+import { Bookmark, ArrowLeft, Code, Database, Server, Wind, Eye, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -21,6 +21,10 @@ const StudyDetail: React.FC = () => {
   
   const dispatch = useDispatch();
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [scrapLoading, setScrapLoading] = useState(false);
+  const [isScrapped, setIsScrapped] = useState(false);
+  const [showFollowUps, setShowFollowUps] = useState(false);
+  const initRef = useRef(false);
 
   // Redux에서 모든 게시글 가져오기
   const posts = useSelector(selectAllPosts);
@@ -39,24 +43,172 @@ const StudyDetail: React.FC = () => {
     navigate(`/study/category/${target}?page=${page}`);
   };
 
-  const handleToggleLike = () => {
-    if (post) dispatch(toggleLike(post.id));
+  const handleToggleLike = async () => {
+    if (!post) return;
+    const newLiked = !post.isLiked;
+    // Update redux state for immediate UI
+    dispatch(toggleLike(post.id));
+
+    // Persist liked post to localStorage for MyPage
+    try {
+      const likedPost = {
+        id: post.id,
+        type: 'study' as const,
+        title: post.title,
+        author: post.author,
+        date: post.date,
+        likes: newLiked ? (post.likes + 1) : (post.likes - 1),
+      };
+      if (newLiked) {
+        const { addLikedPost } = await import('../../utils/myPageStore');
+        addLikedPost(likedPost);
+      } else {
+        const { removeLikedPost } = await import('../../utils/myPageStore');
+        removeLikedPost(post.id, 'study');
+      }
+    } catch (e) {
+      console.error('Failed persisting liked post to localStorage', e);
+    }
   };
+
+  // Initialize scrap/like state from localStorage once the post is available in Redux
+  useEffect(() => {
+    const qid = Number(id);
+    if (!qid) return;
+    if (initRef.current) return;
+
+    (async () => {
+      try {
+        const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+        // saved state can be set immediately
+        try {
+          const saved = getSavedProblems().some(s => Number(s.id) === qid);
+          setIsScrapped(Boolean(saved));
+        } catch (e) { console.error('init saved check failed', e); }
+
+        // For liked state, wait until the post exists in Redux posts, then update Redux
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          try {
+            const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+            if (liked && !existing.isLiked) {
+              const updated = posts.map(p => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
+              dispatch(setPosts(updated));
+            }
+          } catch (e) { console.error('init liked check failed', e); }
+
+          initRef.current = true;
+        }
+      } catch (e) {
+        console.error('failed to init mypage state', e);
+        initRef.current = true;
+      }
+    })();
+  }, [id, posts, dispatch]);
+
+  // Listen for myPage storage updates so UI inside this page updates when user unlikes/unsaves elsewhere
+  useEffect(() => {
+    const savedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getSavedProblems } = await import('../../utils/myPageStore');
+        const saved = getSavedProblems().some(s => Number(s.id) === qid);
+        setIsScrapped(Boolean(saved));
+      } catch (e) { console.error('savedUpdated handler failed', e); }
+    };
+
+    const likedHandler = async () => {
+      const qid = Number(id);
+      if (!qid) return;
+      try {
+        const { getLikedPosts } = await import('../../utils/myPageStore');
+        const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+        const existing = posts.find(p => p.id === qid);
+        if (existing) {
+          // Only sync the isLiked boolean here. Numeric like counts are managed
+          // by Redux actions (toggleLike) to avoid double-applying increments.
+          if (existing.isLiked !== Boolean(liked)) {
+            const updated = posts.map(p => p.id === qid ? { ...p, isLiked: Boolean(liked) } : p);
+            dispatch(setPosts(updated));
+          }
+        }
+      } catch (e) { console.error('likedUpdated handler failed', e); }
+    };
+
+    window.addEventListener('myPage:savedUpdated', savedHandler as EventListener);
+    window.addEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    return () => {
+      window.removeEventListener('myPage:savedUpdated', savedHandler as EventListener);
+      window.removeEventListener('myPage:likedUpdated', likedHandler as EventListener);
+    };
+  }, [id, posts, dispatch]);
 
   useEffect(() => {
     const qid = Number(id);
     if (!qid) return;
 
-    // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
-    const localViews = incrementViewCount(qid);
-
     // 게시글이 없거나 content가 비어있다면 백엔드에서 상세를 가져옵니다.
     if (!post || !post.content) {
+      // 로컬 스토리지 조회수 증가 (백엔드 연동 전 임시 사용)
+      // Use sessionStorage guard to avoid double increments caused by React StrictMode remounts
+      const sessionKey = `study_viewed_once_${qid}`;
+      let localViews = 0;
+      try {
+        // window-level guard (fast, survives StrictMode remounts within same page)
+        try {
+          const w = window as any;
+          if (!w.__studyViewedSet) w.__studyViewedSet = new Set<number>();
+          if (w.__studyViewedSet.has(qid)) {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          } else {
+            w.__studyViewedSet.add(qid);
+            const already = sessionStorage.getItem(sessionKey);
+            if (!already) {
+              try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+              console.debug('[StudyDetail] incrementing view for', qid);
+              localViews = incrementViewCount(qid);
+            } else {
+              const stored = localStorage.getItem(`study_views_${qid}`);
+              localViews = stored ? Number(stored) : 0;
+            }
+          }
+        } catch (e) {
+          // if window access throws, fall back
+          const already = sessionStorage.getItem(sessionKey);
+          if (!already) {
+            try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+            localViews = incrementViewCount(qid);
+          } else {
+            const stored = localStorage.getItem(`study_views_${qid}`);
+            localViews = stored ? Number(stored) : 0;
+          }
+        }
+      } catch (e) {
+        // fallback if sessionStorage unavailable
+        localViews = incrementViewCount(qid);
+      }
+
       const fetchDetail = async () => {
+        // 전역 fetch 중복 방지: 같은 질문에 대해 동시에 여러 네트워크 요청이 가지 않도록 함
+        try {
+          const w = window as any;
+          if (!w.__studyDetailFetching) w.__studyDetailFetching = new Set<number>();
+          if (w.__studyDetailFetching.has(qid)) {
+            console.debug('[StudyDetail] fetch already in progress for', qid);
+            return;
+          }
+          w.__studyDetailFetching.add(qid);
+        } catch (e) {}
+
         try {
           setLoadingDetail(true);
           const res = await interviewService.getQuestionDetail(qid);
           const data: any = res;
+          // determine scrap state from backend response if provided
+          const scrapFlag = data?.scrapExists ?? data?.isScraped ?? data?.scrapped ?? false;
+          setIsScrapped(Boolean(scrapFlag));
           
           console.log("API Response Data:", data); 
 
@@ -78,6 +230,9 @@ const StudyDetail: React.FC = () => {
                              ? data.views 
                              : localViews;
 
+          // 콘솔에 최종 조회수 출력
+          try { console.debug('[StudyDetail] final views for', qid, '=>', finalViews); } catch (e) {}
+
           const newPost: StudyPost = {
             id: qid,
             title,
@@ -90,7 +245,28 @@ const StudyDetail: React.FC = () => {
             isLiked: post?.isLiked || false,
             content,
             modelAnswer,
+            followUpQuestions: data.followUpQuestions || [],
           };
+
+          // Apply local persisted saved/liked overrides so UI reflects localStorage on refresh
+          try {
+            const { getSavedProblems, getLikedPosts } = await import('../../utils/myPageStore');
+            try {
+              const saved = getSavedProblems().some(s => Number(s.id) === qid);
+              // prefer backend scrapFlag but fallback to local saved
+              if (saved) setIsScrapped(true);
+            } catch (e) { console.error('apply local saved check failed', e); }
+
+            try {
+              const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
+              if (liked && !newPost.isLiked) {
+                newPost.isLiked = true;
+                newPost.likes = (newPost.likes || 0) + 1;
+              }
+            } catch (e) { console.error('apply local liked check failed', e); }
+          } catch (e) {
+            console.error('failed to apply local mypage overrides', e);
+          }
 
           if (idx >= 0) {
             updatedPosts[idx] = newPost;
@@ -102,6 +278,10 @@ const StudyDetail: React.FC = () => {
         } catch (e: any) {
            console.error("Failed to fetch detail", e);
         } finally {
+          try {
+            const w = window as any;
+            if (w.__studyDetailFetching) w.__studyDetailFetching.delete(qid);
+          } catch (e) {}
           setLoadingDetail(false);
         }
       };
@@ -109,6 +289,16 @@ const StudyDetail: React.FC = () => {
       fetchDetail();
     }
   }, [id, post, posts, dispatch, locationState]); 
+
+  // id가 변경될 때(다른 게시물로 이동할 때) 항상 맨 위로 스크롤합니다.
+  React.useEffect(() => {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    } catch (e) {
+      // 안전하게 실패 무시
+      try { window.scrollTo(0, 0); } catch (err) {}
+    }
+  }, [id]);
 
   // 아이콘 선택 (백엔드 값 기준, 최소 매핑)
   const getIcon = (category: string) => {
@@ -214,6 +404,12 @@ const StudyDetail: React.FC = () => {
             <img src="/images/cat_logo.png" alt="Author" className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700" />
             <span className="text-sm font-semibold text-zinc-300">{post.author}</span>
             <span className="text-sm">{post.date}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-zinc-900/50 border border-zinc-800 px-3 py-1 rounded-lg">
+                <Eye size={16} className="text-amber-400" />
+                <span className="text-sm font-semibold text-zinc-300">{post.views}</span>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -226,6 +422,48 @@ const StudyDetail: React.FC = () => {
                     <ReactMarkdown components={MarkdownComponents as any}>
                         {post.modelAnswer}
                     </ReactMarkdown>
+                  </div>
+                )}
+                {post.followUpQuestions && post.followUpQuestions.length > 0 && (
+                  <div className="mt-8 border-t border-zinc-800 pt-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-indigo-300 flex items-center gap-3">
+                        <span>후속 질문</span>
+                        <button
+                          onClick={() => setShowFollowUps((s) => !s)}
+                          className="p-1 rounded-md bg-zinc-900/30 hover:bg-zinc-900/50 transition-colors flex items-center justify-center"
+                          aria-expanded={showFollowUps}
+                          aria-controls="followup-list"
+                          title={showFollowUps ? '후속 질문 숨기기' : `후속 질문 보기 (${post.followUpQuestions.length})`}
+                        >
+                          {showFollowUps ? <ChevronUp size={18} className="text-indigo-200" /> : <ChevronDown size={18} className="text-indigo-200" />}
+                        </button>
+                      </h3>
+                      <div />
+                    </div>
+
+                    <div id="followup-list" className={`${showFollowUps ? 'block' : 'hidden'}`}>
+                      <div className="space-y-6">
+                        {post.followUpQuestions.map((f) => (
+                          <div
+                            key={f.questionId}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => navigate(`/study/post/${f.questionId}`, { state: { title: f.content, category: post.category, page: 0 } })}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/study/post/${f.questionId}`, { state: { title: f.content, category: post.category, page: 0 } }); }}
+                            className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-4 cursor-pointer hover:shadow-lg hover:border-indigo-500 transition-all"
+                          >
+                            <p className="text-md text-zinc-200 font-semibold mb-2">{f.content}</p>
+                            {f.modelAnswer && (
+                              <div className="text-sm text-zinc-400">
+                                <strong className="text-emerald-400">모범 답안: </strong>
+                                <span>{f.modelAnswer}</span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
               </>
@@ -244,12 +482,46 @@ const StudyDetail: React.FC = () => {
               <Heart size={16} className={post.isLiked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />
               <span className="font-semibold text-sm">{post.likes}</span>
             </button>
-            <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group">
-              <Eye size={16} className="group-hover:text-amber-400 transition-colors" />
-              <span className="font-semibold text-sm">{post.views}</span>
-            </button>
-            <button className="p-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 rounded-lg transition-colors group">
-              <Bookmark size={16} className="group-hover:text-indigo-400 transition-colors" />
+            {/* 조회수는 헤더로 이동됨 */}
+            <button
+              onClick={async () => {
+                if (!post) return;
+                setScrapLoading(true);
+                try {
+                  const qid = post.id;
+                  if (!isScrapped) {
+                    await interviewService.addQuestionScrap(qid);
+                    setIsScrapped(true);
+                    try {
+                      const { addSavedProblem } = await import('../../utils/myPageStore');
+                      addSavedProblem({
+                        id: qid,
+                        category: post.category || 'CS',
+                        subCategory: post.category || 'General',
+                        title: post.title,
+                        difficulty: 'Medium',
+                        savedDate: new Date().toISOString().slice(0,10),
+                        tags: [],
+                      });
+                    } catch (e) { console.error('persist saved problem failed', e); }
+                  } else {
+                    await interviewService.removeQuestionScrap(qid);
+                    setIsScrapped(false);
+                    try {
+                      const { removeSavedProblem } = await import('../../utils/myPageStore');
+                      removeSavedProblem(qid);
+                    } catch (e) { console.error('remove saved problem failed', e); }
+                  }
+                } catch (e) {
+                  console.error('Failed to toggle scrap', e);
+                } finally {
+                  setScrapLoading(false);
+                }
+              }}
+              disabled={scrapLoading}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}
+            >
+              <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
             </button>
         </footer>
       </div>

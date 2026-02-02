@@ -1,13 +1,13 @@
 import React from 'react';
 import { motion, useScroll } from 'framer-motion';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import Dashboard from '../components/Content/Dashboard';
+import Dashboard from '../components/Content/Dashboard/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
 
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (
   <button
     onClick={onClick}
-    className="mx-4 text-sm md:text-base font-black tracking-tighter text-white/60 uppercase whitespace-nowrap hover:text-white transition-colors"
+    className="mx-6 text-lg md:text-xl font-black tracking-tighter text-text-main uppercase whitespace-nowrap hover:text-accent-primary transition-colors"
   >
     {text}
   </button>
@@ -52,16 +52,16 @@ const Main: React.FC = React.memo(() => {
   } as const;
 
   return (
-    <div className="bg-black w-full text-white selection:bg-white/20 relative font-sans">
+    <div className="bg-bg-main w-full text-text-main selection:bg-accent-primary/20 relative font-sans transition-colors duration-300">
       
       {/* Scroll Progress Bar */}
       <motion.div 
-        className="fixed top-0 left-0 right-0 h-1 bg-white z-[100] origin-left"
+        className="fixed top-0 left-0 right-0 h-1 bg-accent-primary z-[100] origin-left"
         style={{ scaleX: scrollYProgress }}
       />
 
       {/* 1. Hero Section */}
-      <section className="h-[100dvh] w-full snap-start flex flex-col justify-center items-center relative overflow-hidden bg-black px-6">
+      <section className="h-[100dvh] w-full snap-start flex flex-col justify-center items-center relative overflow-hidden bg-bg-main px-6">
         <div className="relative z-10 w-full max-w-7xl mx-auto">
           <motion.div 
             variants={containerVariants}
@@ -69,15 +69,15 @@ const Main: React.FC = React.memo(() => {
             animate="visible"
             className="flex flex-col items-start w-full"
           >
-            <motion.span variants={itemVariants} className="text-indigo-500 font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
+            <motion.span variants={itemVariants} className="text-accent-primary font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
               AI Interview Solution
             </motion.span>
-            <motion.h1 variants={itemVariants} className="text-[clamp(2.5rem,5vw+1rem,6rem)] md:text-[clamp(4rem,7vw,9rem)] font-black tracking-tighter text-white uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
+            <motion.h1 variants={itemVariants} className="font-black tracking-tighter text-text-main uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
               당신의 역량을<br />
-              <span className="text-transparent" style={{ WebkitTextStroke: '1px white' }}>증명하세요</span>
+              <span className="text-transparent" style={{ WebkitTextStroke: '1px var(--text-main)' }}>증명하세요</span>
             </motion.h1>
             <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
-              <p className="text-zinc-500 max-w-lg text-sm md:text-base lg:text-lg leading-relaxed font-bold break-keep">
+              <p className="text-text-sub max-w-lg text-sm md:text-base lg:text-lg leading-relaxed font-bold break-keep">
                     다답(DADAP)은 <br/>
                     AI 기술을 통해 CS 지식의 깊이를 진단하고<br/>
                     포트폴리오에 숨겨진 기술적 가치를 분석합니다.<br/>
@@ -86,20 +86,18 @@ const Main: React.FC = React.memo(() => {
                <motion.div 
                  animate={{ x: [0, 10, 0] }} 
                  transition={{ duration: 2, repeat: Infinity }}
-                 className="flex items-center gap-4 text-white font-black tracking-widest uppercase text-xs md:text-sm group cursor-pointer whitespace-nowrap"
+                 className="flex items-center gap-4 text-text-main font-black tracking-widest uppercase text-xs md:text-sm group cursor-pointer whitespace-nowrap"
                  onClick={() => document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' })}
                >
-                 START WORKSPACE <div className="w-12 h-[1px] bg-white group-hover:w-20 transition-all duration-500" />
+                 START WORKSPACE <div className="w-12 h-[1px] bg-text-main group-hover:w-20 transition-all duration-500" />
                </motion.div>
             </motion.div>
           </motion.div>
         </div>
         
-        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-1/3 h-full bg-gradient-to-l from-indigo-500/10 to-transparent blur-3xl pointer-events-none" />
-
         <div className="absolute left-0 bottom-12 md:bottom-16 w-full z-10 pointer-events-auto">
-          <div className="w-full overflow-hidden flex justify-center px-4 md:px-0">
-            <div className="w-full max-w-4xl bg-black/30 backdrop-blur-sm rounded-full px-3 py-2">
+          <div className="w-full overflow-hidden flex justify-center">
+            <div className="w-full bg-bg-main py-4 border-y border-border-main">
               <div className="flex items-center animate-infinite-scroll gap-4">
               {(() => {
                 const items = [
@@ -129,20 +127,20 @@ const Main: React.FC = React.memo(() => {
 
 
       {/* 3. Workspace Section */}
-      <section id="workspace" className="h-[100dvh] w-full snap-start flex flex-col relative bg-black pt-24 px-4 md:px-12">
+      <section id="workspace" className="h-[100dvh] w-full snap-start flex flex-col relative bg-bg-main pt-24 px-4 md:px-12">
         <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col h-full overflow-hidden">
           <motion.div 
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
-            className="flex justify-between items-end mb-6 border-b border-white/10 pb-4 shrink-0"
+            className="flex justify-between items-end mb-6 border-b border-border-main pb-4 shrink-0"
           >
             <div>
-              <h2 className="text-4xl lg:text-5xl font-black uppercase tracking-tighter text-white">
+              <h2 className="font-black uppercase tracking-tighter text-text-main">
                 WORKSPACE
               </h2>
             </div>
-            <p className="hidden md:block text-zinc-500 text-sm font-bold max-w-sm text-right">
+            <p className="hidden md:block text-text-muted text-sm font-bold max-w-sm text-right">
                AI 기반 면접 연습과 학습 기록을 관리하는 통합 환경
             </p>
           </motion.div>
@@ -159,20 +157,20 @@ const Main: React.FC = React.memo(() => {
       </section>
 
       {/* 4. Archive Section */}
-      <section className="h-[100dvh] w-full snap-start flex flex-col relative bg-black pt-24">
+      <section className="h-[100dvh] w-full snap-start flex flex-col relative bg-bg-surface pt-24">
         <div className="w-full h-full flex flex-col overflow-hidden">
           <motion.div 
             initial={{ opacity: 0, x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
-            className="flex justify-between items-end mb-4 border-b border-white/10 pb-4 px-4 md:px-12 max-w-7xl mx-auto w-full shrink-0"
+            className="flex justify-between items-end mb-4 border-b border-border-main pb-4 px-4 md:px-12 max-w-7xl mx-auto w-full shrink-0"
           >
             <div>
-              <h2 className="text-4xl lg:text-5xl font-black uppercase tracking-tighter text-white">
+              <h2 className="font-black uppercase tracking-tighter text-text-main">
                 ARCHIVES
               </h2>
             </div>
-            <p className="hidden md:block text-zinc-500 text-sm font-bold max-w-sm text-right">
+            <p className="hidden md:block text-text-muted text-sm font-bold max-w-sm text-right">
                체계적인 핵심 개념 복습
             </p>
           </motion.div>

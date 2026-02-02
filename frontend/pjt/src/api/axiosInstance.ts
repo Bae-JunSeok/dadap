@@ -8,6 +8,12 @@ const axiosInstance = axios.create({
   },
 });
 
+// 개발 환경에서 VITE_API_BASE_URL이 비어있으면 경고 로그 남김
+if (import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL) {
+  // eslint-disable-next-line no-console
+  console.warn('[axiosInstance] VITE_API_BASE_URL is not set. API requests will go to the dev server origin (e.g., http://localhost:5173).\nPlease set VITE_API_BASE_URL in your .env (e.g., VITE_API_BASE_URL=http://localhost:8080)');
+}
+
 // 요청 인터셉터: 로컬 스토리지의 토큰 자동 주입
 axiosInstance.interceptors.request.use(
   (config) => {
@@ -31,6 +37,13 @@ axiosInstance.interceptors.request.use(
         config.headers['x-api-key'] = apiKey;
       }
     }
+
+    // If the request body is FormData, remove forced Content-Type so browser can set boundary
+    try {
+      if ((config as any).data instanceof FormData && config.headers) {
+        delete (config.headers as any)['Content-Type'];
+      }
+    } catch (e) {}
     return config;
   },
   (error) => Promise.reject(error)

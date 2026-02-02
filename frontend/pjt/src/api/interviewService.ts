@@ -174,6 +174,18 @@ export const interviewService = {
     return response; // Not wrapped in GlobalApiResponse
   },
 
+  // 7.3 Scrap (save) a question
+  addQuestionScrap: async (questionId: number): Promise<void> => {
+    // POST /learning/questions/{questionId}/scrap  (Auth required)
+    await axiosInstance.post<GlobalApiResponse<null>>(`/learning/questions/${questionId}/scrap`);
+  },
+
+  // 7.4 Remove scrap (unsave) a question
+  removeQuestionScrap: async (questionId: number): Promise<void> => {
+    // DELETE /learning/questions/{questionId}/scrap  (Auth required)
+    await axiosInstance.delete(`/learning/questions/${questionId}/scrap`);
+  },
+
   // 10.1 내 연속 면접 일수(스트릭) 조회
   getStreak: async (): Promise<StreakResponse> => {
     const response = await axiosInstance.get<GlobalApiResponse<StreakResponse>>('/api/interviews/me/streak');

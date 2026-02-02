@@ -30,7 +30,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <section className="space-y-6">
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <AuthInput
           id="email"
@@ -73,24 +73,34 @@ const SignUpForm: React.FC<SignUpFormProps> = ({
           required
         />
 
-        {apiError && <p className="text-sm text-center text-red-400 bg-red-900/50 p-3 rounded-lg">{apiError}</p>}
+        {apiError && (
+          <p role="alert" className="text-sm text-center text-red-400 bg-red-900/50 p-3 rounded-lg">
+            {apiError}
+          </p>
+        )}
         
-        <button type="submit" 
-          className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-lg shadow-lg shadow-indigo-600/30 hover:shadow-xl hover:shadow-indigo-600/40 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-indigo-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-1"
-          disabled={isLoading}>
+        <button 
+          type="submit" 
+          className="w-full btn-accent"
+          disabled={isLoading}
+        >
           {isLoading ? '...' : 'CREATE ACCOUNT'}
         </button>
       </form>
 
       <SocialLogin onSocialLogin={onSocialLogin} />
 
-      <div className="text-center text-sm text-zinc-400">
+      <footer className="text-center text-sm text-text-sub">
         Already have an account?
-        <button onClick={onToggleMode} className="font-bold text-indigo-400 hover:text-indigo-300 ml-1 transition-colors">
+        <button 
+          type="button"
+          onClick={onToggleMode} 
+          className="font-bold text-accent-primary hover:opacity-80 ml-1 transition-colors"
+        >
           Login
         </button>
-      </div>
-    </div>
+      </footer>
+    </section>
   );
 };
 

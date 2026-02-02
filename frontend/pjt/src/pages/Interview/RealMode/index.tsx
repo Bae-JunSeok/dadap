@@ -1,0 +1,125 @@
+import React from 'react';
+
+import ConfirmModal from '../../../components/Common/ConfirmModal';
+import { useRealMode } from './useRealMode';
+import InterviewHeader from './InterviewHeader';
+import VideoFeed from './VideoFeed';
+import QuestionDisplay from './QuestionDisplay';
+import ControlBar from './ControlBar';
+
+const RealMode: React.FC = () => {
+  const {
+    stream,
+    isMicOn,
+    audioLevel,
+    answerTime,
+    isRecording,
+    isProcessing,
+    isTransitioning,
+    debugMsg,
+    isFetchingQuestion,
+    isFinishModalOpen,
+    currentQuestion,
+    currentIndex,
+    targetQuestionCount,
+    
+    voiceOptions,
+    selectedVoice,
+    isVoiceDropdownOpen,
+    rate,
+    pitch,
+    isPanelMode,
+
+    canvasRef,
+    setVideoRef,
+    handleVideoOnPlay,
+    
+    lastRecordedVideoUrl,
+    nextQuestionForSkip,
+
+    handleStartRecording,
+    handleStopRecording,
+    toggleMic,
+    handleFinish,
+    onConfirmFinish,
+    handleExit,
+    handleSkipToNextQuestion,
+    
+    setIsFinishModalOpen,
+    setSelectedVoice,
+    setIsVoiceDropdownOpen,
+    setRate,
+    setPitch,
+    setIsPanelMode,
+    handleTestVoice
+  } = useRealMode();
+
+  return (
+    <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
+      <InterviewHeader
+        currentIndex={currentIndex}
+        targetQuestionCount={targetQuestionCount}
+        onExit={handleExit}
+        isVoiceDropdownOpen={isVoiceDropdownOpen}
+        onVoiceDropdownToggle={() => setIsVoiceDropdownOpen(!isVoiceDropdownOpen)}
+        voiceOptions={voiceOptions}
+        selectedVoice={selectedVoice}
+        rate={rate}
+        pitch={pitch}
+        isPanelMode={isPanelMode}
+        onSelectedVoiceChange={setSelectedVoice}
+        onRateChange={setRate}
+        onPitchChange={setPitch}
+        onIsPanelModeChange={setIsPanelMode}
+        onTestVoice={handleTestVoice}
+      />
+
+      <div className="flex-1 flex min-h-0">
+        <VideoFeed
+          stream={stream}
+          isRecording={isRecording}
+          isProcessing={isProcessing}
+          lastRecordedVideoUrl={lastRecordedVideoUrl}
+          debugMsg={debugMsg}
+          videoRef={setVideoRef}
+          canvasRef={canvasRef}
+          onVideoPlay={handleVideoOnPlay}
+        />
+        <QuestionDisplay
+          currentQuestion={currentQuestion}
+          currentIndex={currentIndex}
+          isFetchingQuestion={isFetchingQuestion}
+          isTransitioning={isTransitioning}
+          targetQuestionCount={targetQuestionCount}
+        />
+      </div>
+
+      <ControlBar
+        isRecording={isRecording}
+        isProcessing={isProcessing}
+        isMicOn={isMicOn}
+        answerTime={answerTime}
+        audioLevel={audioLevel}
+        isReadyForRecording={!!currentQuestion && !isFetchingQuestion && !!stream}
+        nextQuestionForSkip={nextQuestionForSkip}
+        onStartRecording={handleStartRecording}
+        onStopRecording={handleStopRecording}
+        onToggleMic={toggleMic}
+        onSkipToNextQuestion={handleSkipToNextQuestion}
+      />
+
+      <ConfirmModal 
+        isOpen={isFinishModalOpen}
+        onClose={() => setIsFinishModalOpen(false)}
+        onConfirm={onConfirmFinish}
+        title="면접 종료"
+        description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
+        confirmText="결과 분석 요청"
+        cancelText="돌아가기"
+        theme="red"
+      />
+    </div>
+  );
+};
+
+export default RealMode;
