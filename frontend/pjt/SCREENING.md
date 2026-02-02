@@ -437,9 +437,9 @@ const { displayTurns, displayQuestions } = useMemo(() => {
 -   onSave: (title: string) => void;
 - }
 + interface SaveReportModalProps {
-+   isOpen: boolean;
-+   onClose: () => void;
-+   onSave: (title: string) => void;
+-   isOpen: boolean;
+-   onClose: () => void;
+-   onSave: (title: string) => void;
 +   isSaving: boolean;
 + }
 - const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSave }) => {
@@ -629,4 +629,173 @@ dispatch(saveAnswer({
   turnId: turnId // 추가됨
 }));
 ```
+---
+
+## 2026-02-01: `FrostedCard` 컴포넌트 모듈 로딩 에러 수정
+
+### 1. `Uncaught SyntaxError` 해결
+
+#### 변경 사항
+- `pjt/src/components/Content/FrostedCard/FrostedCard.constants.ts` 파일의 import 구문을 수정하여 모듈 로딩 런타임 에러를 해결했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: `FrostedCard` 컴포넌트 리팩토링 이후, 브라우저에서 `Uncaught SyntaxError: The requested module '/src/components/Content/FrostedCard/FrostedCard.types.ts' does not provide an export named 'CardItem'` 에러가 발생했습니다. 이로 인해 `FrostedCard` 관련 기능이 전혀 동작하지 않았습니다.
+- **원인**: `FrostedCard.constants.ts` 파일이 `FrostedCard.types.ts`로부터 `CardItem`이라는 `interface`를 import 하고 있었습니다. TypeScript에서 `interface`나 `type`은 컴파일 시점에만 사용되고 실제 JavaScript 결과물에는 포함되지 않습니다. 하지만 Vite와 같은 최신 번들러의 개발 서버(HMR)가 일반 `import` 구문을 처리할 때, 이를 타입이 아닌 실제 값(value)으로 잘못 해석하여 존재하지 않는 export를 찾으려고 시도하면서 런타임 에러가 발생한 것으로 보입니다.
+- **해결**: `import type` 구문을 사용하여 해당 import가 타입 전용임을 명시적으로 선언했습니다. 이 구문은 TypeScript 컴파일러와 번들러에게 이 import가 타입 검사용이며, 실제 JavaScript 코드에서는 무시해도 된다는 힌트를 줍니다. 이를 통해 번들러의 혼동을 없애고 런타임 에러를 해결했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/FrostedCard.constants.ts`
+
+```diff
+- import { CategoryStyle, CardItem, CategoryKey } from './FrostedCard.types';
++ import type { CategoryStyle, CardItem, CategoryKey } from './FrostedCard.types';
+```
+
+### 2. `useFrostedCardData` 추가 수정
+
+#### 변경 사항
+- `pjt/src/components/Content/FrostedCard/useFrostedCardData.ts` 파일에서 발생하는 동일한 모듈 로딩 에러를 해결했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: `FrostedCard.constants.ts` 파일 수정 이후, 동일한 `Uncaught SyntaxError`가 이번에는 `useFrostedCardData.ts` 파일에서 발생했습니다.
+- **원인**: `useFrostedCardData.ts` 커스텀 훅에서도 `CardItem` 타입을 일반 `import`로 가져오고 있어, 이전과 동일한 번들러의 혼동 문제가 발생했습니다.
+- **해결**: 해당 파일의 import 구문도 `import type`으로 수정하여, 타입 전용 import임을 명시하고 런타임 에러를 해결했습니다. 이처럼 하나의 리팩토링으로 인해 관련된 여러 파일에서 동일한 패턴의 문제가 발생할 수 있음을 확인했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/useFrostedCardData.ts`
+
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+### 3. 컴포넌트 렌더링 관련 파일 추가 수정
+
+#### 변경 사항
+- `constants`와 `hooks` 파일 수정 이후에도 동일한 `SyntaxError`가 발생하여, 실제 컴포넌트 렌더링에 직접 관여하는 파일들의 임포트 구문을 추가로 수정했습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: 이전 단계에서 `constants`와 `hooks` 파일의 타입 임포트 문제를 해결했음에도 불구하고, 브라우저에서 여전히 `CardItem` 모듈을 찾지 못하는 에러가 발생했습니다.
+- **원인**: 에러의 근본 원인은 동일했습니다. `CardItem` 타입을 사용하는 다른 파일들(`CardItem.tsx`, `DetailModal.tsx`, `index.tsx`)에서도 `import type`이 아닌 일반 `import`를 사용하고 있었습니다.
+- **해결**: 문제가 발생한 모든 파일에서 `CardItem` 타입을 임포트하는 구문을 `import type`으로 수정하여, 타입 전용 임포트임을 명시하고 런타임 에러를 완전히 해결했습니다.
+
+#### 코드 변경
+
+**파일**: `pjt/src/components/Content/FrostedCard/CardItem.tsx`
+```diff
+- import { CardItem as CardItemType } from './FrostedCard.types';
++ import type { CardItem as CardItemType } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/DetailModal.tsx`
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+**파일**: `pjt/src/components/Content/FrostedCard/index.tsx`
+```diff
+- import { CardItem } from './FrostedCard.types';
++ import type { CardItem } from './FrostedCard.types';
+```
+
+---
+## 2026-02-02: 실전 모드(RealMode) UX 개선
+
+### 1. 답변 제출 후 영상 재생 및 다음 질문으로 건너뛰기 기능 구현
+
+#### 변경 사항
+- **답변 영상 다시보기**: `RealMode`에서 사용자가 답변을 제출하면, AI가 분석하고 다음 질문을 준비하는 동안 방금 녹화한 본인의 답변 영상을 다시 볼 수 있도록 기능을 추가했습니다.
+- **'다음 질문으로' 버튼**: 다음 질문이 준비되면, 화면 하단에 '다음 질문으로' 버튼이 활성화됩니다. 사용자는 원하는 시점에 이 버튼을 클릭하여 다음 질문으로 넘어갈 수 있습니다.
+
+#### 상세 내용 및 사유
+- **문제점**: 기존에는 답변을 제출하면 다음 질문이 올 때까지 특별한 피드백 없이 대기해야 했습니다. 이로 인해 사용자는 시스템이 정상적으로 동작하는지 알기 어려웠고, 대기 시간이 지루하게 느껴질 수 있었습니다.
+- **요구사항**: 답변 제출 후의 대기 시간을 활용하여 사용자 경험을 개선하고자 했습니다. 본인의 답변 모습을 바로 피드백 받는 것은 면접 연습의 효율을 높일 수 있으며, 다음 질문으로 넘어가는 시점을 사용자가 직접 제어하게 하여 편의성을 높이고자 했습니다.
+- **구현 과정**:
+    1.  **상태 추가**: `useRealMode` 훅에 `lastRecordedVideoUrl`(마지막 녹화 영상 URL)과 `nextQuestionForSkip`(다음에 올 질문 데이터)이라는 두 가지 상태를 추가했습니다.
+    2.  **영상 URL 생성**: 답변 녹화가 끝나고 `processAndAdvance` 함수가 호출될 때, `MediaRecorder`가 생성한 비디오 `Blob`으로 `URL.createObjectURL`을 사용해 임시 URL을 생성하고 `lastRecordedVideoUrl` 상태에 저장했습니다.
+    3.  **흐름 제어 로직 변경**:
+        - 기존 `uploadAndAnalyze` 함수는 다음 질문을 받아오면 즉시 화면을 전환했습니다.
+        - 변경된 로직에서는 다음 질문(`nextQ`)을 받아오면 화면을 전환하는 대신 `setNextQuestionForSkip(nextQ)`를 호출하여 '스킵 가능한 질문이 준비되었음'을 상태로 관리합니다.
+        - `isProcessing` 상태는 사용자가 '다음 질문으로' 버튼을 누르기 전까지 `true`로 유지됩니다.
+    4.  **건너뛰기 핸들러**: 사용자가 '다음 질문으로' 버튼을 클릭하면 호출될 `handleSkipToNextQuestion` 함수를 새로 만들었습니다. 이 함수는 `nextQuestionForSkip`에 저장된 질문 데이터로 화면을 전환하고, 관련 상태(`isProcessing`, `lastRecordedVideoUrl` 등)를 모두 초기화하는 역할을 합니다.
+    5.  **UI 수정**:
+        -   `VideoFeed.tsx`: `isProcessing`이 `true`이고 `lastRecordedVideoUrl`이 존재할 경우, 라이브 웹캠 대신 `lastRecordedVideoUrl`을 `src`로 갖는 비디오 플레이어를 렌더링하도록 수정했습니다. 이 비디오는 자동으로 반복 재생됩니다.
+        -   `ControlBar.tsx`: `isProcessing` 상태일 때, `nextQuestionForSkip` 데이터가 있으면 '다음 질문으로' 버튼을, 없으면 기존의 "제출 및 분석 중..." 로딩 버튼을 보여주도록 조건부 렌더링 로직을 추가했습니다.
+
+#### 코드 변경 요약
+
+**파일**: `pjt/src/pages/Interview/RealMode/useRealMode.ts`
+```typescript
+// 신규 상태 추가
+const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
+const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
+
+// 건너뛰기 핸들러 추가
+const handleSkipToNextQuestion = () => {
+  if (nextQuestionForSkip) {
+    // ... 화면 전환 및 상태 초기화 로직
+    dispatch(addQuestion(nextQuestionForSkip));
+    dispatch(nextQuestion());
+    setIsProcessing(false);
+    setLastRecordedVideoUrl(null);
+    setNextQuestionForSkip(null);
+  }
+};
+
+// 기존 로직 변경
+const uploadAndAnalyze = async (/*...*/) => {
+  // ... (API 호출 및 분석)
+  if (nextQ) {
+    setNextQuestionForSkip(nextQ); // 화면을 바로 전환하지 않고 상태에 저장
+  } else {
+    handleFinish();
+    setIsProcessing(false);
+  }
+};
+
+const processAndAdvance = useCallback(async (videoBlob: Blob, /*...*/) => {
+  const videoUrl = URL.createObjectURL(videoBlob);
+  setLastRecordedVideoUrl(videoUrl); // 녹화된 영상의 URL 저장
+  // ...
+  uploadAndAnalyze(videoBlob, audioBlob, turnId, duration);
+}, [/*...*/]);
+```
+
+**파일**: `pjt/src/pages/Interview/RealMode/VideoFeed.tsx`
+```typescript
+// ...
+{isProcessing && lastRecordedVideoUrl ? (
+  <video
+    src={lastRecordedVideoUrl}
+    autoPlay
+    loop
+    className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
+  />
+) : (
+  // 기존 웹캠 영상
+)}
+// ...
+```
+
+**파일**: `pjt/src/pages/Interview/RealMode/ControlBar.tsx`
+```typescript
+// ...
+{isProcessing ? (
+  nextQuestionForSkip ? (
+    <button onClick={onSkipToNextQuestion} /*...*/ >
+      <SkipForward className="w-5 h-5" /> 다음 질문으로
+    </button>
+  ) : (
+    <button disabled /*...*/ >
+      <Loader className="w-6 h-6 animate-spin" />
+      제출 및 분석 중...
+    </button>
+  )
+) : (
+  // 기존 녹화 시작/종료 버튼
+)}
+// ...
 ```

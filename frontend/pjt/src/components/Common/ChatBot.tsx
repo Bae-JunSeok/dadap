@@ -169,20 +169,6 @@ const ChatBot: React.FC<ChatBotProps> = ({ isVisible, setIsVisible }) => {
           {/* 고양이 이미지가 없다면 Bot 아이콘 등으로 대체 가능 */}
           <img src="/images/cat_logo.png" alt="Chatbot" className="w-10 pointer-events-none" onError={(e) => e.currentTarget.style.display = 'none'} />
         </motion.button>
-
-        {/* 닫기 버튼 (X): 챗봇 전체 숨김 */}
-        {!isOpen && (
-          <button 
-            onClick={(e) => {
-              e.stopPropagation(); 
-              setIsVisible(false); 
-            }}
-            className="absolute -top-1 -right-1 w-6 h-6 bg-black text-white rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover/trigger:opacity-100 transition-opacity z-[160] border border-white/20 hover:bg-rose-500"
-            title="Close AI Assistant"
-          >
-            <X size={12} strokeWidth={3} />
-          </button>
-        )}
       </div>
     </motion.div>
   );

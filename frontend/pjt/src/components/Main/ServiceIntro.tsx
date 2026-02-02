@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
 import { Zap, Brain, Users, Trophy, ArrowUpRight } from 'lucide-react';
 
@@ -6,7 +7,7 @@ const ServiceIntro: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="w-full h-full bg-[#050505] flex flex-col items-center justify-center p-8 relative overflow-hidden font-sans">
+    <div className="w-full h-full bg-bg-main flex flex-col items-center justify-center p-8 relative overflow-hidden font-sans">
       {/* Background Elements */}
 
 

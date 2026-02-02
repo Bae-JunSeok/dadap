@@ -1,30 +1,36 @@
 import React from 'react';
-// Main 페이지 전용 섹션들: 정리된 디렉토리 경로 반영
-import Starter from '../components/Main/Starter';
-import FrostedCard from '../components/Main/FrostedCard';
-import Studylog from '../components/Main/Studylog';
-import ServiceIntro from '../components/Main/ServiceIntro';
+import Starter from '../Content/Dashboard/Starter';
+import FrostedCard from '../Content/FrostedCard';
+import Studylog from '../Content/Dashboard/Studylog';
+import ServiceIntro from './ServiceIntro';
+import { MAIN_LAYOUT_STYLES } from './Main.constants';
 
 const Main: React.FC = () => {
   return (
-    // MainLayout의 Outlet 위치에 렌더링되므로 fixed 요소 없이 본문 구조만 유지
-    <div className="w-full bg-black flex flex-col snap-y snap-mandatory min-h-screen overflow-y-auto">
+    <div className={MAIN_LAYOUT_STYLES.container}>
       
       {/* 섹션 1: Starter & Studylog (히어로 섹션) */}
-      <section className="min-h-screen w-full flex-shrink-0 snap-start flex flex-row items-center justify-center relative p-4 gap-4">
-        <div className="w-1/2 flex items-center justify-center">
+      <section className={MAIN_LAYOUT_STYLES.heroSection}>
+        <div className={MAIN_LAYOUT_STYLES.heroLeft}>
           <Starter />
         </div>
-        <div className="w-1/2 flex items-center justify-center">
+        <div className={MAIN_LAYOUT_STYLES.heroRight}>
           <Studylog />
         </div>
       </section>
 
       {/* 섹션 2: FrostedCard (3D 아카이브) */}
-      <section className="h-[100dvh] w-full flex-shrink-0 snap-start flex items-center justify-center">
+      <section className={MAIN_LAYOUT_STYLES.archiveSection}>
         <FrostedCard />
+      </section>
+
+      {/* 섹션 3: ServiceIntro (기능 소개) */}
+      <section className={MAIN_LAYOUT_STYLES.introSection}>
+        <ServiceIntro />
       </section>
 
     </div>
   );
 };
+
+export default Main;

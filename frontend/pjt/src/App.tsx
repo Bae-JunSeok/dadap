@@ -1,18 +1,20 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
+import ScrollToTopButton from './components/Common/ScrollToTopButton';
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
 import ProtectedRoute from './components/Common/ProtectedRoute';
 // ... (rest of the page imports are the same)
 import Main from './pages/Main';
-import { AuthPage } from './pages/AuthPage'; // 통합 인증 페이지
+import { AuthPage } from './pages/Auth/AuthPage'; // 통합 인증 페이지
 import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
-import MyPage from './pages/MyPage'; // MyPage 메인
+import Chatbot from './components/Common/Chatbot';
+import MyPage from './pages/MyPage/MyPage'; // MyPage 메인
 import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
 import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
-import SavedProblems from './pages/MyPage/SavedProblems'; // 저장된 문제
+import SavedProblems from './pages/MyPage/SavedProblems/SavedProblems'; // 저장된 문제
 import AccountSettings from './pages/MyPage/AccountSettings'; // 계정 설정
 import AboutPage from './pages/About/AboutPage';
 
@@ -23,6 +25,7 @@ import StudyDetail from './pages/Study/StudyDetail';
 // 커뮤니티 페이지 임포트
 import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
 import CreatePostPage from './pages/Community/CreatePostPage';
+import EditPostPage from './pages/Community/EditPostPage';
 
 // 면접 도메인 페이지 임포트
 import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
@@ -35,15 +38,20 @@ import GuideFAQ from './pages/Support/GuideFAQ';
 import ContactUs from './pages/Support/ContactUs';
 import PrivacyPolicy from './pages/Support/PrivacyPolicy';
 
-import MyPortfolio from './pages/MyPage/MyPortfolio';
-import LikedPosts from './pages/MyPage/LikedPosts';
-import MyStories from './pages/MyPage/MyStories';
+// P2P demo
+import PeerDemo from './p2p/PeerDemo';
+
+import MyPortfolio from './pages/MyPage/MyPortfolio/MyPortfolio';
+import LikedPosts from './pages/MyPage/LikedPosts/LikedPosts';
+import MyStories from './pages/MyPage/MyStories/MyStories';
 import MyPageLayout from './components/Layout/MyPageLayout';
 
 const App: React.FC = () => {
+
   return (
     <>
       <ScrollToTop />
+      <ScrollToTopButton />
       <Routes>
         {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
         <Route element={<MainLayout />}>
@@ -54,6 +62,7 @@ const App: React.FC = () => {
           <Route path="/community">
             <Route index element={<CommunityList />} />
             <Route path="create" element={<CreatePostPage />} />
+            <Route path="edit/:id" element={<EditPostPage />} />
             <Route path=":id" element={<CommunityDetail />} />
           </Route>
 
@@ -101,12 +110,17 @@ const App: React.FC = () => {
             <Route path="privacy" element={<PrivacyPolicy />} />
           </Route>
 
+          {/* P2P demo page (local testing) */}
+          <Route path="/p2p" element={<PeerDemo />} />
+
         </Route>
         
         {/* 없는 페이지는 메인으로 리다이렉트 */}
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+
+      <Chatbot isVisible={true} setIsVisible={() => {}} />
     </>
   );
 };

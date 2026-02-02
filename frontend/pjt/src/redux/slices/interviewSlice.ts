@@ -2,7 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 // import type { RootState } from '../store'; // Circular dependency avoidance
 
 // 질문 객체의 타입 정의 (API 응답과 프론트엔드 사용을 고려)
-interface Question {
+export interface InterviewQuestion {
   id: number;
   // ★ API 명세에 따라 turnId는 Long 타입이므로 number로 변경
   // turnId: Long;
@@ -53,7 +53,7 @@ interface InterviewState {
     voice: CheckStatus;
   };
   isReady: boolean;
-  questions: Question[];
+  questions: InterviewQuestion[];
   currentIndex: number;
   answers: Answer[];
   analysisResult: AnalysisResult | null;
@@ -105,7 +105,7 @@ export const interviewSlice = createSlice({
       state.targetQuestionCount = action.payload.targetQuestionCount;
       state.runMode = action.payload.runMode;
     },
-    setQuestions: (state, action: PayloadAction<Question[]>) => {
+    setQuestions: (state, action: PayloadAction<InterviewQuestion[]>) => {
       console.log(`[Redux] Setting ${action.payload.length} questions.`);
       state.questions = action.payload;
     },
@@ -125,7 +125,7 @@ export const interviewSlice = createSlice({
       console.log(`[Redux] Setting current index to: ${action.payload}`);
       state.currentIndex = action.payload;
     },
-    addQuestion: (state, action: PayloadAction<Question>) => {
+    addQuestion: (state, action: PayloadAction<InterviewQuestion>) => {
       console.log('[Redux] new question added:', action.payload);
       state.questions.push(action.payload);
     },
