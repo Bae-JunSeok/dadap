@@ -12,7 +12,13 @@ export function initPeerWithShortId(opts: any, storageKey = 'peerId', len = 6, m
   let desiredId: string | undefined;
 
   try {
-    desiredId = localStorage.getItem(storageKey) || undefined;
+    const stored = localStorage.getItem(storageKey);
+    // only reuse stored id when it matches the desired short-id format
+    if (stored && typeof stored === 'string' && stored.length === len && /^[a-z0-9]+$/.test(stored)) {
+      desiredId = stored;
+    } else {
+      desiredId = undefined;
+    }
   } catch (e) {
     desiredId = undefined;
   }
