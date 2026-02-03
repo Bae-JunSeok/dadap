@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Eye } from 'lucide-react';
+import { ArrowLeft, Eye, Code } from 'lucide-react';
 import { CATEGORY_ICONS, getCategoryDisplay, COMPONENT_CLASSES, SEMANTIC_COLORS } from './StudyDetail.constants';
 import type { StudyPost } from './StudyDetail.types';
 
@@ -9,7 +9,7 @@ interface StudyDetailHeaderProps {
 }
 
 const StudyDetailHeader: React.FC<StudyDetailHeaderProps> = ({ post, handleBackToList }) => {
-  const IconComponent = CATEGORY_ICONS[post?.category?.toUpperCase() || 'CS'];
+  const IconComponent = CATEGORY_ICONS[post?.category?.toUpperCase() || 'CS'] ?? Code;
 
   return (
     <header className="mb-10">

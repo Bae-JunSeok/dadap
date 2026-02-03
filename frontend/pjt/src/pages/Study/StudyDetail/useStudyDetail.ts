@@ -65,15 +65,29 @@ export const useStudyDetail = () => {
 
     (async () => {
       try {
-        const { getSavedProblems, getLikedPosts } = await import('../../../utils/myPageStore');
+        // Ensure we check server-side scrapped questions (DB) instead of relying on localStorage
         try {
-          const saved = getSavedProblems().some(s => Number(s.id) === qid);
-          setIsScrapped(Boolean(saved));
-        } catch (e) { console.error('init saved check failed', e); }
+          const res = await interviewService.getScrappedQuestions({ page: 0, size: 1000 });
+          const body = (res as any).data ?? res;
+          let items: any[] = [];
+          if (Array.isArray(body)) items = body;
+          else if (Array.isArray(body?.data)) items = body.data;
+          else if (Array.isArray(body?.items)) items = body.items;
+          else if (Array.isArray(body?.data?.items)) items = body.data.items;
+          else items = body?.items ?? body?.data ?? [];
+          const found = items.some(it => Number(it?.questionId) === qid);
+          setIsScrapped(Boolean(found));
+          // populate in-memory store for other components
+          try {
+            const { refreshSavedProblems } = await import('../../../utils/myPageStore');
+            if (typeof refreshSavedProblems === 'function') await refreshSavedProblems(0, 20);
+          } catch (e) { /* ignore */ }
+        } catch (e) { console.error('init saved check (server) failed', e); }
 
         const existing = posts.find((p: any) => p.id === qid);
         if (existing) {
           try {
+            const { getLikedPosts } = await import('../../../utils/myPageStore');
             const liked = getLikedPosts().some(l => Number(l.id) === qid && l.type === 'study');
             if (liked && !existing.isLiked) {
               const updated = posts.map((p: any) => p.id === qid ? { ...p, isLiked: true, likes: (p.likes || 0) + 1 } : p);
@@ -282,24 +296,16 @@ export const useStudyDetail = () => {
         await interviewService.addQuestionScrap(qid);
         setIsScrapped(true);
         try {
-          const { addSavedProblem } = await import('../../../utils/myPageStore');
-          addSavedProblem({
-            id: qid,
-            category: post.category || 'CS',
-            subCategory: post.category || 'General',
-            title: post.title,
-            difficulty: 'Medium',
-            savedDate: new Date().toISOString().slice(0,10),
-            tags: [],
-          });
-        } catch (e) { console.error('persist saved problem failed', e); }
+          const { refreshSavedProblems } = await import('../../../utils/myPageStore');
+          if (typeof refreshSavedProblems === 'function') await refreshSavedProblems(0, 20);
+        } catch (e) { console.error('refresh saved problems failed', e); }
       } else {
         await interviewService.removeQuestionScrap(qid);
         setIsScrapped(false);
         try {
-          const { removeSavedProblem } = await import('../../../utils/myPageStore');
-          removeSavedProblem(qid);
-        } catch (e) { console.error('remove saved problem failed', e); }
+          const { refreshSavedProblems } = await import('../../../utils/myPageStore');
+          if (typeof refreshSavedProblems === 'function') await refreshSavedProblems(0, 20);
+        } catch (e) { console.error('refresh saved problems failed', e); }
       }
     } catch (e) {
       console.error('Failed to toggle scrap', e);

@@ -1,28 +1,19 @@
 import React from 'react';
-import { Bookmark, Heart } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { COMPONENT_CLASSES } from './StudyDetail.constants';
 import type { StudyPost } from './StudyDetail.types';
+
 
 interface StudyDetailFooterProps {
   post: StudyPost;
   isScrapped: boolean;
   scrapLoading: boolean;
-  handleToggleLike: () => Promise<void>;
   handleToggleScrap: () => Promise<void>;
 }
 
-const StudyDetailFooter: React.FC<StudyDetailFooterProps> = ({ post, isScrapped, scrapLoading, handleToggleLike, handleToggleScrap }) => {
+const StudyDetailFooter: React.FC<StudyDetailFooterProps> = ({ post, isScrapped, scrapLoading, handleToggleScrap }) => {
   return (
     <footer className="mt-12 pt-8 border-t border-border-default flex justify-end items-center gap-4">
-      <button 
-        onClick={handleToggleLike}
-        className={`flex items-center gap-2 border px-4 py-2 rounded-lg transition-all group ${COMPONENT_CLASSES.btnSecondary} ${
-          post.isLiked ? 'text-accent-tertiary border-accent-tertiary/50 bg-accent-tertiary/10' : 'text-text-sub hover:text-text-main'
-        }`}
-      >
-        <Heart size={16} className={post.isLiked ? 'fill-current text-accent-tertiary' : 'group-hover:text-accent-tertiary'} />
-        <span className={`font-semibold text-sm`}>{post.likes}</span>
-      </button>
       <button
         onClick={handleToggleScrap}
         disabled={scrapLoading}
