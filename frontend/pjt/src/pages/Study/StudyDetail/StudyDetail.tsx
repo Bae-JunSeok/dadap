@@ -6,7 +6,7 @@ import StudyDetailContent from './StudyDetailContent';
 import StudyDetailFooter from './StudyDetailFooter';
 
 const StudyDetail: React.FC = () => {
-  const { id, navigate, loadingDetail, scrapLoading, isScrapped, showFollowUps, setShowFollowUps, post, handleBackToList, handleToggleLike, handleToggleScrap } = useStudyDetail();
+  const { id, navigate, loadingDetail, scrapLoading, isScrapped, showFollowUps, setShowFollowUps, post, handleBackToList, handleToggleScrap } = useStudyDetail();
 
   // id가 변경될 때(다른 게시물로 이동할 때) 항상 맨 위로 스크롤합니다.
   React.useEffect(() => {
@@ -45,7 +45,7 @@ const StudyDetail: React.FC = () => {
       <div className="relative z-10 max-w-4xl mx-auto pt-40 pb-20 px-4">
         {post && <StudyDetailHeader post={post} handleBackToList={handleBackToList} />}
         {post && <StudyDetailContent post={post} showFollowUps={showFollowUps} setShowFollowUps={setShowFollowUps} navigate={navigate} />}
-        {post && <StudyDetailFooter post={post} isScrapped={isScrapped} scrapLoading={scrapLoading} handleToggleLike={handleToggleLike} handleToggleScrap={handleToggleScrap} />}
+        {post && <StudyDetailFooter post={post} isScrapped={isScrapped} scrapLoading={scrapLoading} handleToggleScrap={handleToggleScrap} />}
       </div>
     </div>
   );

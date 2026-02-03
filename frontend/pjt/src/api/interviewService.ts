@@ -186,6 +186,13 @@ export const interviewService = {
     await axiosInstance.delete(`/learning/questions/${questionId}/scrap`);
   },
 
+  // 7.5 Get scrapped questions (user's saved questions)
+  getScrappedQuestions: async (params?: { page?: number; size?: number }) => {
+    // GET /learning/questions/scrap (Auth required)
+    const response = await axiosInstance.get('/learning/questions/scrap', { params });
+    return response; // caller handles response.data vs wrapper
+  },
+
   // 10.1 내 연속 면접 일수(스트릭) 조회
   getStreak: async (): Promise<StreakResponse> => {
     const response = await axiosInstance.get<GlobalApiResponse<StreakResponse>>('/api/interviews/me/streak');
