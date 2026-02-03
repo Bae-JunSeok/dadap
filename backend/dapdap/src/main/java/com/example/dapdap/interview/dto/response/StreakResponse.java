@@ -11,4 +11,5 @@ import java.util.List;
 public class StreakResponse {
     private int currentStreak;
     private List<LocalDate> streakDates;
+    private List<StreakDateCountResponse> streakDateCounts;
 }
