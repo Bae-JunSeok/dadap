@@ -181,11 +181,6 @@ const CsInterviewLog: React.FC = () => {
         title="CS Interview Log"
         description="컴퓨터 사이언스 지식 테스트 상세 기록입니다."
       >
-        <div className="flex gap-4">
-          <StatsCard label="TOTAL" value={logs.length.toString()} icon={<FileText size={14} />} />
-          <StatsCard label="AVG SCORE" value={avgScore} icon={<BarChart2 size={14} />} />
-          <StatsCard label="RANKING" value={ranking} highlight icon={<Trophy size={14} />} />
-        </div>
       </MyPageHeader>
 
       {/* Log List Section */}

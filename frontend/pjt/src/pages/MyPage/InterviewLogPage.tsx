@@ -52,14 +52,7 @@ const InterviewLogPage: React.FC<InterviewLogPageProps> = ({
       animate="visible"
       className="w-full"
     >
-      <MyPageHeader title={title} description={description}>
-        <div className="flex gap-4">
-          <StatsCard label="TOTAL" value={stats.total} icon={<FileText size={14} />} />
-          <StatsCard label="AVG SCORE" value={stats.avgScore} icon={<BarChart2 size={14} />} />
-          {stats.ranking && <StatsCard label="RANKING" value={stats.ranking} highlight themeColor={themeColor} icon={<Trophy size={14} />} />}
-          {stats.bestGrade && <StatsCard label="BEST" value={stats.bestGrade} highlight themeColor={themeColor} icon={<Trophy size={14} />} />}
-        </div>
-      </MyPageHeader>
+
 
       <div className="flex flex-col gap-6">
         <AnimatePresence mode="popLayout">
