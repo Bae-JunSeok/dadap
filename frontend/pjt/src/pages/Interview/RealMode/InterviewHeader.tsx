@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 
 import VoiceSettings from './VoiceSettings';
 import type { VoiceOption } from './RealMode.types';
+import type { InterviewQuestion } from '../../../redux/slices/interviewSlice';
 
 interface InterviewHeaderProps {
   currentIndex: number;
@@ -22,6 +23,8 @@ interface InterviewHeaderProps {
   onPitchChange: (pitch: number) => void;
   onIsPanelModeChange: (isPanelMode: boolean) => void;
   onTestVoice: () => void;
+  currentQuestion?: InterviewQuestion | null;
+  isTransitioning?: boolean;
 }
 
 const InterviewHeader: React.FC<InterviewHeaderProps> = ({
