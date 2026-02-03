@@ -54,14 +54,14 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ data, streak, yea
   const gridMinWidth = weeksCount * (cellSize + gap);
 
   return (
-    <div className="flex items-start w-full gap-4 overflow-hidden">
+    <div className="flex items-start w-full gap-4 overflow-visible">
       {/* Weekday Labels */}
       <div className="flex flex-col justify-between pt-8 text-[10px] text-text-muted h-[120px]">
         {WEEKDAY_LABELS_EN.map(day => <span key={day}>{day}</span>)}
       </div>
 
       {/* Grid Scrollable */}
-      <div className="flex-1 pb-2 overflow-x-auto custom-scrollbar">
+      <div className="flex-1 pb-2 overflow-x-auto overflow-y-visible custom-scrollbar">
         {/* Month Labels */}
         <div 
           className="grid items-center mb-2 h-4 text-[10px] text-text-muted"
@@ -92,13 +92,22 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ data, streak, yea
             const isStreak = streakSet.has(day.date);
             const level = isStreak ? 4 : info.level;
             
+            const tooltipText =
+              info.count > 0 ? `${day.date}: ${info.count}문제 해결` : `${day.date}: 기록 없음`;
+
             return (
               <div
                 key={day.date}
-                title={`${day.date}: ${info.count} logs`}
-                className={`w-3 h-3 rounded-[2px] transition-colors ${CONTRIBUTION_COLORS(level)}`}
+                className="relative group"
                 style={{ gridColumn: weekIndex, gridRow: weekday }}
-              />
+              >
+                <div
+                  className={`w-3 h-3 rounded-[2px] transition-colors ${CONTRIBUTION_COLORS(level)} group-hover:brightness-110 group-hover:ring-2 group-hover:ring-text-main/60`}
+                />
+                <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/90 px-3 py-1 text-[10px] font-black text-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100">
+                  {tooltipText}
+                </div>
+              </div>
             );
           })}
         </div>
