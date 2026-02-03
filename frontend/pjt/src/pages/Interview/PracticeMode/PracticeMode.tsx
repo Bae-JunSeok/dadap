@@ -86,20 +86,21 @@ const PracticeMode: React.FC = () => {
                   <Settings className="w-5 h-5" />
                 </button>
                 
-                {isVoiceDropdownOpen && (
-                  <VoiceSettings
-                    voiceOptions={voiceOptions}
-                    selectedVoice={selectedVoice}
-                    setSelectedVoice={setSelectedVoice}
-                    isPanelMode={isPanelMode}
-                    setIsPanelMode={setIsPanelMode}
-                    rate={rate}
-                    setRate={setRate}
-                    pitch={pitch}
-                    setPitch={setPitch}
-                    handleTestVoice={handleTestVoice}
-                  />
-                )}
+                <VoiceSettings
+                  isOpen={isVoiceDropdownOpen}
+                  voiceOptions={voiceOptions}
+                  selectedVoice={selectedVoice}
+                  setSelectedVoice={setSelectedVoice}
+                  isPanelMode={isPanelMode}
+                  setIsPanelMode={setIsPanelMode}
+                  rate={rate}
+                  setRate={setRate}
+                  pitch={pitch}
+                  setPitch={setPitch}
+                  handleTestVoice={handleTestVoice}
+                  currentQuestion={currentQuestion}
+                  isTransitioning={isTransitioning}
+                />
             </div>
             <button onClick={handleExit} className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">
                 나가기

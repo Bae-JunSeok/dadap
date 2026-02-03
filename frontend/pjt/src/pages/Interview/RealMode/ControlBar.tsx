@@ -1,9 +1,10 @@
 import React from 'react';
-import { Timer, Mic, MicOff, Play, Square, Loader, SkipForward } from 'lucide-react';
+import { Timer, Mic, MicOff, Square, Loader, SkipForward, Volume2 } from 'lucide-react';
 
 interface ControlBarProps {
   isRecording: boolean;
   isProcessing: boolean;
+  countdown: number | null;
   isMicOn: boolean;
   answerTime: number;
   audioLevel: number;
@@ -13,6 +14,7 @@ interface ControlBarProps {
   onStopRecording: () => void;
   onToggleMic: () => void;
   onSkipToNextQuestion: () => void;
+  mode?: 'real' | 'practice';
 }
 
 const formatTime = (seconds: number) => {
@@ -24,6 +26,7 @@ const formatTime = (seconds: number) => {
 const ControlBar: React.FC<ControlBarProps> = ({
   isRecording,
   isProcessing,
+  countdown,
   isMicOn,
   answerTime,
   audioLevel,
@@ -33,6 +36,7 @@ const ControlBar: React.FC<ControlBarProps> = ({
   onStopRecording,
   onToggleMic,
   onSkipToNextQuestion,
+  mode = 'real',
 }) => {
   return (
     <div className="h-24 bg-[#1A1A1A] border-t border-white/5 flex items-center px-8 gap-8 flex-shrink-0 z-20">
@@ -49,11 +53,20 @@ const ControlBar: React.FC<ControlBarProps> = ({
       </div>
 
       <div className="flex-1 flex justify-center">
-        {isProcessing ? (
+        {countdown !== null ? (
+          <div className="flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-900/50 text-zinc-500 font-bold text-lg border border-zinc-800 animate-pulse">
+            <Timer className="w-5 h-5" />
+            <span>녹화 준비 중... {countdown}</span>
+          </div>
+        ) : isProcessing ? (
           nextQuestionForSkip ? (
             <button
               onClick={onSkipToNextQuestion}
-              className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all"
+              className={`group flex items-center gap-3 px-10 py-4 rounded-2xl text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all ${
+                mode === 'practice' 
+                  ? 'bg-gradient-to-r from-blue-600 to-blue-500' 
+                  : 'bg-gradient-to-r from-red-600 to-red-500'
+              }`}
             >
               <SkipForward className="w-5 h-5" /> 다음 질문으로
             </button>
@@ -64,13 +77,19 @@ const ControlBar: React.FC<ControlBarProps> = ({
             </button>
           )
         ) : !isRecording ? (
-          <button
-            onClick={onStartRecording}
-            disabled={!isReadyForRecording}
-            className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-lg shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Play className="w-4 h-4 fill-current" /> 답변 시작하기
-          </button>
+          <div className="flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-900/50 text-zinc-500 font-bold text-lg border border-zinc-800">
+            {isReadyForRecording ? (
+              <>
+                <Volume2 className="w-5 h-5 animate-pulse" />
+                <span>질문 낭독 중...</span>
+              </>
+            ) : (
+              <>
+                <Loader className="w-5 h-5 animate-spin" />
+                <span>준비 중...</span>
+              </>
+            )}
+          </div>
         ) : (
           <button onClick={onStopRecording} className="group flex items-center gap-3 px-10 py-4 rounded-2xl bg-zinc-800 text-white font-bold text-lg border border-zinc-600 hover:scale-105 active:scale-95 transition-all">
             <Square className="w-4 h-4 fill-current text-red-500" /> 답변 완료

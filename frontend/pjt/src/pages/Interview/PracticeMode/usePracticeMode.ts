@@ -80,6 +80,7 @@ export const usePracticeMode = () => {
   // Last recorded video + skip-next state (match RealMode behavior)
   const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
   const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
+  const [isReadyToStart, setIsReadyToStart] = useState(false);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -113,6 +114,14 @@ export const usePracticeMode = () => {
       }
     };
     loadModels();
+  }, []);
+
+  // 초기 진입 시 TTS 시작 지연 (사용자 준비 시간 확보)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsReadyToStart(true);
+    }, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -234,7 +243,9 @@ export const usePracticeMode = () => {
 
       let targetVoice = voiceOptions.find(v => v.name === savedVoiceName);
       if (!targetVoice) {
-        targetVoice = voiceOptions.find(v => v.type === 'google') || voiceOptions[0];
+        targetVoice = voiceOptions.find(v => v.name.includes('Heami')) || 
+                      voiceOptions.find(v => v.type === 'google') || 
+                      voiceOptions[0];
       }
       if (targetVoice) setSelectedVoice(targetVoice);
     }
@@ -267,79 +278,129 @@ export const usePracticeMode = () => {
     fetchInitialQuestion();
   }, [modelsLoaded, questions.length, interviewId, dispatch]);
 
+  // 알림음 재생 함수 (딩동)
+  const playAttentionSound = useCallback(() => {
+    return new Promise<void>((resolve) => {
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const t = ctx.currentTime;
+
+        // '딩' (E5)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(659.25, t);
+        gain1.gain.setValueAtTime(0.05, t);
+        gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+        osc1.start(t);
+        osc1.stop(t + 0.6);
+
+        // '동' (C5)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(523.25, t + 0.5);
+        gain2.gain.setValueAtTime(0.05, t + 0.5);
+        gain2.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+        osc2.start(t + 0.5);
+        osc2.stop(t + 1.5);
+
+        setTimeout(() => {
+          ctx.close();
+          resolve();
+        }, 1000);
+      } catch (e) {
+        resolve();
+      }
+    });
+  }, []);
+
   useEffect(() => {
-    if (currentQuestion?.text && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
-        audioPlayerRef.current = null;
-      }
+    let isCancelled = false;
 
-      let targetVoice = selectedVoice;
-      let targetRate = rate;
-      let targetPitch = pitch;
-
-      if (isPanelMode && voiceOptions.length > 0) {
-        const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
-        const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
-        targetVoice = voiceOptions[randomVoiceIdx];
-        targetRate = VOICE_PRESETS[randomPresetIdx].rate;
-        targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
-      }
-
-      if (targetVoice?.type === 'google') {
-        const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
-        let index = 0;
-
-        const playNext = () => {
-          if (index >= sentences.length) {
-            // 반복 여부 확인을 위한 모달 오픈 (사용자에게 계속 반복 여부를 묻습니다)
-            // In PracticeMode we no longer prompt repeat confirmation by default.
-            // The question playback continues automatically like RealMode.
-            // (Nothing to do here.)
-            return;
-          }
-
-          const sentence = sentences[index].trim();
-          if (!sentence) {
-            index++;
-            playNext();
-            return;
-          }
-
-          const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
-          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
-          
-          const audio = new Audio(url);
-          audio.playbackRate = targetRate;
-          
-          audio.onended = () => { index++; playNext(); };
-          audio.onerror = () => { index++; playNext(); };
-
-          audio.play().catch(e => console.error('Google TTS Error:', e));
-          audioPlayerRef.current = audio;
-        };
-
-        playNext();
-      } else {
-        const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
-        utterance.lang = 'ko-KR';
-        if (targetVoice?.voice) {
-          utterance.voice = targetVoice.voice;
-        }
-        utterance.rate = targetRate;
-        utterance.pitch = targetPitch;
-        window.speechSynthesis.speak(utterance);
-      }
-
-      return () => {
+    const playSequence = async () => {
+      if (isReadyToStart && currentQuestion?.text && window.speechSynthesis) {
         window.speechSynthesis.cancel();
         if (audioPlayerRef.current) {
           audioPlayerRef.current.pause();
+          audioPlayerRef.current = null;
         }
-      };
-    }
-  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions]);
+
+        await playAttentionSound();
+
+        if (isCancelled) return;
+
+        let targetVoice = selectedVoice;
+        let targetRate = rate;
+        let targetPitch = pitch;
+
+        if (isPanelMode && voiceOptions.length > 0) {
+          const randomVoiceIdx = Math.floor(Math.random() * voiceOptions.length);
+          const randomPresetIdx = Math.floor(Math.random() * VOICE_PRESETS.length);
+          targetVoice = voiceOptions[randomVoiceIdx];
+          targetRate = VOICE_PRESETS[randomPresetIdx].rate;
+          targetPitch = VOICE_PRESETS[randomPresetIdx].pitch;
+        }
+
+        if (targetVoice?.type === 'google') {
+          const sentences = currentQuestion.text.match(/[^.?!]+[.?!]+|[^.?!]+$/g) || [currentQuestion.text];
+          let index = 0;
+
+          const playNext = () => {
+            if (isCancelled) return;
+            if (index >= sentences.length) {
+              return;
+            }
+
+            const sentence = sentences[index].trim();
+            if (!sentence) {
+              index++;
+              playNext();
+              return;
+            }
+
+            const textToPlay = sentence.length > 200 ? sentence.substring(0, 200) : sentence;
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=${encodeURIComponent(textToPlay)}`;
+            
+            const audio = new Audio(url);
+            audio.playbackRate = targetRate;
+            
+            audio.onended = () => { index++; playNext(); };
+            audio.onerror = () => { index++; playNext(); };
+
+            audio.play().catch(e => console.error('Google TTS Error:', e));
+            audioPlayerRef.current = audio;
+          };
+
+          playNext();
+        } else {
+          const utterance = new SpeechSynthesisUtterance(currentQuestion.text);
+          utterance.lang = 'ko-KR';
+          if (targetVoice?.voice) {
+            utterance.voice = targetVoice.voice;
+          }
+          utterance.rate = targetRate;
+          utterance.pitch = targetPitch;
+          window.speechSynthesis.speak(utterance);
+        }
+      }
+    };
+
+    playSequence();
+
+    return () => {
+      isCancelled = true;
+      window.speechSynthesis.cancel();
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+      }
+    };
+  }, [currentQuestion?.text, selectedVoice, rate, pitch, isPanelMode, voiceOptions, isReadyToStart, playAttentionSound]);
 
   const handleTestVoice = () => {
     if (!selectedVoice) return;

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
-import { Download, ChevronLeft, ChevronRight, PlayCircle, Save, Video, Loader } from 'lucide-react';
+import { Download, ChevronLeft, ChevronRight, PlayCircle, Edit3, Video, Loader } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 
@@ -315,6 +315,20 @@ const InterviewReport: React.FC = () => {
     };
   }, [currentTurn]);
 
+  const charsPerMin = useMemo(() => {
+    if (!currentTurn) return null;
+    if (typeof (currentTurn as any).charsPerMin === 'number') return (currentTurn as any).charsPerMin;
+    if (typeof (currentTurn as any).chars_per_min === 'number') return (currentTurn as any).chars_per_min;
+    return null;
+  }, [currentTurn]);
+
+  const charsPerMinStatus = useMemo(() => {
+    if (typeof charsPerMin !== 'number') return null;
+    if (charsPerMin > 300) return { label: '빠름', tone: 'text-rose-600', bg: 'bg-rose-50' };
+    if (charsPerMin < 200) return { label: '느림', tone: 'text-amber-600', bg: 'bg-amber-50' };
+    return { label: '보통', tone: 'text-emerald-600', bg: 'bg-emerald-50' };
+  }, [charsPerMin]);
+
   // 날짜 포맷팅
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -458,7 +472,7 @@ const InterviewReport: React.FC = () => {
             <button
               onClick={() => setIsSaveModalOpen(true)}
               disabled={!apiReport || isSaving}
-              title={!apiReport ? "AI 분석이 완료되지 않아 저장할 수 없습니다." : "리포트 저장"}
+              title={!apiReport ? "AI 분석이 완료되지 않아 제목을 설정할 수 없습니다." : "제목 설정"}
               className={`group relative flex items-center gap-2 px-6 py-3 rounded-xl font-black overflow-hidden transition-all active:scale-95 shadow-lg border-none outline-none ${
                 !apiReport || isSaving
                   ? 'text-zinc-500 bg-zinc-800 cursor-not-allowed'
@@ -473,9 +487,9 @@ const InterviewReport: React.FC = () => {
                 {isSaving ? (
                   <Loader className="w-5 h-5 animate-spin" />
                 ) : (
-                  <Save className="w-5 h-5" />
+                  <Edit3 className="w-5 h-5" />
                 )}
-                <span>{isSaving ? '저장 중...' : '리포트 저장'}</span>
+                <span>{isSaving ? '저장 중...' : '제목 설정'}</span>
               </div>
             </button>
             <button 
@@ -601,49 +615,54 @@ const InterviewReport: React.FC = () => {
               <section className="space-y-4 mt-2">
                   <p className="text-xl font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-900 pb-2 font-mono">Detailed Scores</p>
                   <div className="space-y-4 py-2">
-                    {detailedScoreItems.map((item, idx) => (
-                      <div key={idx} className={item.label === 'EXPRESSION' ? 'space-y-1' : 'space-y-2'}>
+                    {detailedScoreItems.filter(item => item.label !== 'EXPRESSION').map((item, idx) => (
+                      <div key={idx} className="space-y-2">
                         <div className="flex justify-between items-center px-1">
                           <p className="text-lg font-black text-slate-800 tracking-wider uppercase font-mono">
                             {item.label}
                           </p>
                           <span className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
-                            {item.label === 'EXPRESSION'
-                              ? ''
-                              : typeof item.value === 'number'
-                                ? `${item.value}/100`
-                                : '대기중'
-                            }
+                            {typeof item.value === 'number' ? `${item.value}/100` : '-'}
                           </span>
                         </div>
-                        {item.label !== 'EXPRESSION' ? (
-                          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                            <div 
-                              className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-1000 ease-out" 
-                              style={{ width: `${item.value ?? 0}%` }} 
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
-                            {item.meta ?? 'neutral'}
+                        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                          <div 
+                            className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-1000 ease-out" 
+                            style={{ width: `${item.value ?? 0}%` }} 
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    {typeof charsPerMin === 'number' && charsPerMinStatus && (
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center px-1">
+                          <p className="text-lg font-black text-slate-800 tracking-wider uppercase font-mono">
+                            CHARS PER MIN
                           </p>
-                        )}
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
+                              {charsPerMin}/min
+                            </span>
+                            <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${charsPerMinStatus.bg} ${charsPerMinStatus.tone}`}>
+                              {charsPerMinStatus.label}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {detailedScoreItems.filter(item => item.label === 'EXPRESSION').map((item, idx) => (
+                      <div key={`expr-${idx}`} className="space-y-2">
+                        <div className="flex justify-between items-center px-1">
+                          <p className="text-lg font-black text-slate-800 tracking-wider uppercase font-mono">
+                            {item.label}
+                          </p>
+                          <span className="text-lg font-black text-blue-600 italic font-mono tracking-tighter">
+                            {item.meta ?? 'neutral'}
+                          </span>
+                        </div>
                       </div>
                     ))}
                   </div>
-                  {aggregatedScores && (
-                    <div className="flex flex-col gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      <span>
-                        Video 분석 {aggregatedScores.videoAnalysisCount}건 / 평균 {aggregatedScores.logicScore ?? 0}점
-                      </span>
-                      <span>
-                        STT {aggregatedScores.voiceAnalysisCount}건 / 평균 {aggregatedScores.voiceStabilityScore ?? 0}점
-                      </span>
-                      <span className="text-slate-500 italic tracking-normal lowercase">
-                        (합산 Overall 약 {aggregatedScores.overallScore ?? 0}점)
-                      </span>
-                    </div>
-                  )}
                 </section>
             </div>
 
@@ -670,7 +689,7 @@ const InterviewReport: React.FC = () => {
 
                 <div>
                   <p className="text-center text-[10px] font-black text-slate-400 mb-2 uppercase tracking-widest font-mono">Your Answer</p>
-                  <div className="p-6 bg-white border border-slate-200 rounded-[2rem] text-3xl font-medium leading-loose text-slate-700 min-h-[120px] flex items-center justify-center text-center whitespace-pre-wrap">
+                  <div className="p-6 bg-slate-50/90 border border-slate-200 rounded-[2rem] text-3xl font-medium leading-loose text-slate-800 min-h-[120px] flex items-center justify-center text-center whitespace-pre-wrap shadow-[inset_0_0_0_1px_rgba(255,255,255,0.4),0_10px_30px_rgba(15,23,42,0.08)]">
                     {currentAnswerText}
                   </div>
                 </div>
@@ -683,7 +702,18 @@ const InterviewReport: React.FC = () => {
                 {/* Feedback */}
                 <section className="w-full p-12 bg-blue-900 text-white rounded-[2.5rem] shadow-xl relative overflow-hidden flex flex-col min-h-[400px]">
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/5 rounded-full" />
-                  <h4 className="text-3xl font-black mb-12 italic underline decoration-blue-400 underline-offset-8 uppercase">AI Feedback</h4>
+                  <div className="flex items-start justify-between gap-6 mb-12">
+                    <h4 className="text-3xl font-black italic underline decoration-blue-400 underline-offset-8 uppercase">AI Feedback</h4>
+                    {currentTurn?.questionId && (
+                      <button
+                        onClick={() => navigate(`/study/post/${currentTurn.questionId}`)}
+                        className="group inline-flex items-center gap-2 px-1 py-1 text-sm md:text-base font-black tracking-tight text-white/90 hover:text-white transition-colors border-b-2 border-white/30 hover:border-white/70 whitespace-nowrap"
+                      >
+                        <span className="text-white/60 group-hover:text-white transition-colors">모범 답안 보기</span>
+                        <span className="text-white/50 group-hover:text-white transition-colors">→</span>
+                      </button>
+                    )}
+                  </div>
                   <div className="space-y-10 text-sm leading-relaxed font-medium">
                 <div className="space-y-4">
                   <p className="text-blue-300 text-xl font-black mb-2 uppercase tracking-widest opacity-70">Evaluation</p>

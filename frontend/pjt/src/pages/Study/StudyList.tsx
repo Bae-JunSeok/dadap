@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { motion } from 'framer-motion';
 import PostItem from './PostItem';
 import CategoryBar from './CategoryBar'; 
 
@@ -15,6 +16,11 @@ import {
 } from '../../redux/slices/studySlice';
 import { mockPosts } from './studyMock';
 import { interviewService } from '../../api/interviewService';
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as any } }
+};
 
 const StudyList: React.FC = () => {
   const { category } = useParams<{ category: string }>();
@@ -163,14 +169,19 @@ const StudyList: React.FC = () => {
         </div>
 
       <div className="relative z-10 max-w-5xl mx-auto pt-32 px-6">
-        <div className="text-center mb-16">
-          <h1 className="text-7xl md:text-8xl font-black text-text-main tracking-tighter italic uppercase drop-shadow-[0_0_30px_rgba(255,255,255,0.2)] mb-4">
+        <motion.div 
+          variants={itemVariants}
+          initial="hidden"
+          animate="visible"
+          className="mb-12 text-center"
+        >
+          <h3 className="text-text-main">
             {currentCategory === 'ALL' ? 'CS STUDY' : currentCategory}
-          </h1>
-          <p className="text-text-sub font-bold tracking-[0.2em] uppercase text-sm">
+          </h3>
+          <p className="text-text-sub font-medium text-lg">
             Knowledge Archive & Community
           </p>
-        </div>
+        </motion.div>
 
         <div className="mb-12">
             <CategoryBar />
@@ -214,7 +225,7 @@ const StudyList: React.FC = () => {
         <footer className="flex justify-center items-center gap-3 mt-16 pb-16">
           <button
             onClick={() => setPage(0)}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page <= 0}
             title="First Page"
           >
@@ -222,7 +233,7 @@ const StudyList: React.FC = () => {
           </button>
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page <= 0}
           >
             <ChevronLeft size={18} />
@@ -240,8 +251,8 @@ const StudyList: React.FC = () => {
                   onClick={() => setPage(p)}
                   className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${
                     p === page
-                      ? 'bg-indigo-600 border border-indigo-500 text-white'
-                      : 'bg-bg-card border-border-main text-text-sub hover:text-text-main'
+                      ? 'bg-accent-primary border border-accent-primary text-white shadow-lg shadow-accent-primary/20'
+                      : 'bg-bg-card border border-border-main text-text-sub hover:text-text-main hover:border-accent-primary/30'
                   }`}
                 >
                   {p + 1}
@@ -251,14 +262,14 @@ const StudyList: React.FC = () => {
           })()}
           <button
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page >= totalPages - 1}
           >
             <ChevronRight size={18} />
           </button>
           <button
             onClick={() => setPage(totalPages - 1)}
-            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-border-main/30"
+            className="flex items-center justify-center w-10 h-10 rounded-lg border bg-bg-card border-border-main text-text-sub transition-all hover:text-text-main hover:border-accent-primary/30"
             disabled={page >= totalPages - 1}
             title="Last Page"
           >

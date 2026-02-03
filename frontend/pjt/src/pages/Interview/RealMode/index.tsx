@@ -17,6 +17,7 @@ const RealMode: React.FC = () => {
     isProcessing,
     isTransitioning,
     debugMsg,
+    countdown,
     isFetchingQuestion,
     isFinishModalOpen,
     currentQuestion,
@@ -51,7 +52,7 @@ const RealMode: React.FC = () => {
     setRate,
     setPitch,
     setIsPanelMode,
-    handleTestVoice
+    handleTestVoice,
   } = useRealMode();
 
   return (
@@ -72,19 +73,35 @@ const RealMode: React.FC = () => {
         onPitchChange={setPitch}
         onIsPanelModeChange={setIsPanelMode}
         onTestVoice={handleTestVoice}
+        currentQuestion={currentQuestion}
+        isTransitioning={isTransitioning}
       />
 
       <div className="flex-1 flex min-h-0">
-        <VideoFeed
-          stream={stream}
-          isRecording={isRecording}
-          isProcessing={isProcessing}
-          lastRecordedVideoUrl={lastRecordedVideoUrl}
-          debugMsg={debugMsg}
-          videoRef={setVideoRef}
-          canvasRef={canvasRef}
-          onVideoPlay={handleVideoOnPlay}
-        />
+        <div className="relative flex-1 flex flex-col">
+          <VideoFeed
+            stream={stream}
+            isRecording={isRecording}
+            isProcessing={isProcessing}
+            lastRecordedVideoUrl={lastRecordedVideoUrl}
+            debugMsg={debugMsg}
+            videoRef={setVideoRef}
+            canvasRef={canvasRef}
+            onVideoPlay={handleVideoOnPlay}
+          />
+          {countdown !== null && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-all">
+              <div className="flex flex-col items-center gap-4">
+                <span className="text-white/80 text-2xl font-bold tracking-widest uppercase">
+                  Recording starts in
+                </span>
+                <span className="text-9xl font-black text-white tabular-nums animate-pulse drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">
+                  {countdown}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
         <QuestionDisplay
           currentQuestion={currentQuestion}
           currentIndex={currentIndex}
@@ -95,6 +112,7 @@ const RealMode: React.FC = () => {
       </div>
 
       <ControlBar
+        countdown={countdown}
         isRecording={isRecording}
         isProcessing={isProcessing}
         isMicOn={isMicOn}

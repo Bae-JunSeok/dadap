@@ -6,7 +6,11 @@ export default {
   ],
   darkMode: 'class',
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        'accent-neon': 'var(--color-accent-neon)',
+      },
+    },
   },
   plugins: [require('tailwindcss-textshadow')],
 }
