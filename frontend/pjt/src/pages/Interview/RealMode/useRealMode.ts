@@ -54,7 +54,6 @@ export const useRealMode = () => {
   const audioThrottleRef = useRef(0);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const prevNoseRef = useRef<faceapi.Point | null>(null);
-  const isSkippingTTS = useRef(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioRecorderRef = useRef<MediaRecorder | null>(null);
@@ -323,9 +322,7 @@ export const useRealMode = () => {
     fetchInitialQuestion();
   }, [modelsLoaded, questions.length, interviewId, dispatch]);
 
-  // TTS 완료 핸들러
   const handleTTSComplete = useCallback(() => {
-    if (isSkippingTTS.current) return;
     setCountdown(COUNTDOWN_DURATION);
   }, []);
 
@@ -699,22 +696,7 @@ export const useRealMode = () => {
     setIsRecording(true);
   }, []);
 
-  // TTS 스킵 핸들러 (바로 답변하기)
-  const skipTTS = useCallback(() => {
-    isSkippingTTS.current = true;
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-    if (audioPlayerRef.current) {
-      audioPlayerRef.current.pause();
-      audioPlayerRef.current.onended = null;
-      audioPlayerRef.current.onerror = null;
-      audioPlayerRef.current = null;
-    }
-    setCountdown(null);
-    handleStartRecording();
-    setTimeout(() => { isSkippingTTS.current = false; }, 500);
-  }, [handleStartRecording]);
+
 
   // 카운트다운 및 자동 녹화 시작 이펙트
   useEffect(() => {
@@ -826,6 +808,5 @@ export const useRealMode = () => {
     setPitch,
     setIsPanelMode,
     handleTestVoice,
-    skipTTS
   };
 };
