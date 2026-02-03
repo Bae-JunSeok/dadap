@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +45,12 @@ public class BoardService {
     private final BoardPostLikeRepository likeRepository;
     private final S3UploadService uploadService;
     private final S3KeyFactory keyFactory;
+
+    @Value("${app.s3.bucket}")
+    private String bucket;
+
+    @Value("${app.s3.region}")
+    private String region;
 
     @Transactional(readOnly = true)
     public BoardPostListResponse listPosts(String sort, int page, int size, User user) {
@@ -112,21 +119,21 @@ public class BoardService {
 
     @Transactional
     public BoardPostDetailResponse createPost(User user, CreateBoardPostRequest req, MultipartFile imageFile) {
-        String imageUrl = null;
-        if (imageFile != null && !imageFile.isEmpty()) {
-            validateImage(imageFile);
-            String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());
-            uploadService.upload(imageFile, key);
-            imageUrl = buildPublicUrl(key);
-        }
-
         BoardPost post = new BoardPost(
                 req.getTitle(),
                 req.getContent(),
-                imageUrl,
+                null,
                 user
         );
         BoardPost saved = postRepository.save(post);
+
+        if (imageFile != null && !imageFile.isEmpty()) {
+            validateImage(imageFile);
+            String key = keyFactory.boardImageKey(user.getId(), saved.getId(), imageFile.getOriginalFilename());
+            uploadService.upload(imageFile, key);
+            String imageUrl = buildPublicUrl(key);
+            saved.update(saved.getTitle(), saved.getContent(), imageUrl);
+        }
         return toDetailResponse(saved, false, List.of());
     }
 
@@ -158,7 +165,7 @@ public class BoardService {
         String imageUrl = null;
         if (imageFile != null && !imageFile.isEmpty()) {
             validateImage(imageFile);
-            String key = keyFactory.boardImageKey(user.getId(), imageFile.getOriginalFilename());
+            String key = keyFactory.boardImageKey(user.getId(), post.getId(), imageFile.getOriginalFilename());
             uploadService.upload(imageFile, key);
             imageUrl = buildPublicUrl(key);
         }
@@ -374,6 +381,6 @@ public class BoardService {
     }
 
     private String buildPublicUrl(String key) {
-        return "https://cdn.dapdap.com/" + key;
+        return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, key);
     }
 }
