@@ -71,17 +71,28 @@ export const useStudylog = () => {
 
   const yearContributions = useMemo(() => {
     const streakSet = new Set<string>(streak?.streakDates || []);
+    const streakCountMap = new Map<string, number>();
+    (streak?.streakDateCounts || []).forEach((item) => {
+      if (!item || !item.date) return;
+      streakCountMap.set(item.date, item.count ?? 0);
+    });
     const contributions = [];
     const start = new Date(selectedYear, 0, 1);
     const end = new Date(selectedYear, 11, 31);
     
-    // Simple count simulation since we don't have full year logs here
-    // In real app, you might fetch year-wide data
+    // If streakDateCounts exists, use it for per-day counts.
+    // Otherwise fall back to 1 for streak dates only.
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const dateStr = getFormattedDate(d);
+      const count = streakCountMap.has(dateStr)
+        ? (streakCountMap.get(dateStr) || 0)
+        : (streakSet.has(dateStr) ? 1 : 0);
       let level = 0;
-      if (streakSet.has(dateStr)) level = 4;
-      contributions.push({ date: dateStr, count: level ? 1 : 0, level });
+      if (count >= 8) level = 4;
+      else if (count >= 5) level = 3;
+      else if (count >= 3) level = 2;
+      else if (count >= 1) level = 1;
+      contributions.push({ date: dateStr, count, level });
     }
     return contributions;
   }, [streak, selectedYear]);
