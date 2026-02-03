@@ -5,7 +5,7 @@ import {
   Award, BarChart3, Bookmark, Activity
 } from 'lucide-react'; 
 import StatCard from "../../components/MyPage/StatCard";
-import { getSavedProblems, getLikedPosts } from "../../utils/myPageStore";
+import { getSavedProblems, getSavedBoards } from "../../utils/myPageStore";
 import { mypageService } from "../../api/services/mypageService";
 import { interviewService } from "../../api/interviewService";
 import ContentCard from '../../components/MyPage/ContentCard';
@@ -68,14 +68,12 @@ const MyPage: React.FC = () => {
     try {
       const saved = getSavedProblems().length;
       // boards that were previously stored in liked posts are now stored in saved boards (scraps)
-      // fall back to getLikedPosts for backwards compatibility
       let boards = 0;
       try {
-      // dynamic import to avoid circular issues in some bundlers
-      const m = require('../../utils/myPageStore');
-        boards = (m.getSavedBoards ? m.getSavedBoards() : []).length || (m.getLikedPosts ? m.getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
+        const m = require('../../utils/myPageStore');
+        boards = (m.getSavedBoards ? m.getSavedBoards() : []).length;
       } catch (e) {
-        boards = getLikedPosts().filter(p => p.type === 'board').length;
+        boards = getSavedBoards().length;
       }
       return saved + boards;
     } catch (e) {
@@ -98,6 +96,18 @@ const MyPage: React.FC = () => {
   });
 
   React.useEffect(() => {
+    // Ensure saved problems are loaded from backend (DB) on mount
+    (async () => {
+      try {
+        const m = await import('../../utils/myPageStore');
+        if (m && typeof m.refreshSavedProblems === 'function') {
+          await m.refreshSavedProblems(0, 20);
+        }
+      } catch (e) {
+        console.debug('[MyPage] refreshSavedProblems failed', e);
+      }
+    })();
+
     let mounted = true;
     (async () => {
       try {
@@ -189,10 +199,10 @@ const MyPage: React.FC = () => {
         const saved = getSavedProblems().length;
         let boards = 0;
         try {
-          const { getSavedBoards, getLikedPosts } = await import('../../utils/myPageStore');
-          boards = (getSavedBoards ? getSavedBoards().length : 0) || (getLikedPosts ? getLikedPosts().filter((p:any) => p.type === 'board').length : 0);
+          const { getSavedBoards } = await import('../../utils/myPageStore');
+          boards = (getSavedBoards ? getSavedBoards().length : 0);
         } catch (e) {
-          boards = getLikedPosts().filter(p => p.type === 'board').length;
+          boards = getSavedBoards().length;
         }
         setSavedCount(saved + boards);
       } catch (e) {
