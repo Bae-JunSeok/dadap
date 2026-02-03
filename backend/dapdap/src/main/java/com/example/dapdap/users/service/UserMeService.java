@@ -141,11 +141,11 @@ public class UserMeService {
         }
 
         if (!encoder.matches(request.getCurrentPassword(), user.getPassword())) {
-            throw new CustomException(ErrorCode.UNAUTHORIZED, "Current password is invalid.");
+            throw new CustomException(ErrorCode.UNAUTHORIZED, "현재 비밀번호가 일치하지 않습니다.");
         }
 
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new CustomException(ErrorCode.INVALID_PARAMETER, "New password and confirm password do not match.");
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "새로운 비밀번호가 일치하지 않습니다.");
         }
 
         if (!isValidPassword(request.getNewPassword())) {
