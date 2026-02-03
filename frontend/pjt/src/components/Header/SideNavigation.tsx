@@ -1,18 +1,19 @@
 import React from 'react';
-import { X, LogOut, Home, Info, BookOpen, Mic, User } from 'lucide-react';
+import { X, LogOut, Home, Info, BookOpen, Mic, User, Users } from 'lucide-react';
 import Logo from './Logo';
 import type { SideNavigationProps } from './Header.types';
 import { useHeader } from './useHeader';
 
 const SideNavigation: React.FC<SideNavigationProps> = ({ isOpen, setIsOpen }) => {
-  const { isLoggedIn, nickname, profileImage, handleLogout, handleNav } = useHeader(setIsOpen);
+  const { isLoggedIn, nickname, profileImage, handleLogout, handleNav, navigate } = useHeader(setIsOpen);
 
   const MENU = [
     { index: '01', title: 'HOME', path: '/', icon: <Home size={18} />, items: ['Dashboard'] },
     { index: '02', title: 'ABOUT', path: '/about', icon: <Info size={18} />, items: ['Service Intro'] },
     { index: '03', title: 'STUDY', path: '/study', icon: <BookOpen size={18} />, items: ['DB', 'OS', 'DSA', 'FE', 'BE', 'NW'] },
-    { index: '04', title: 'INTERVIEW', path: '/interview', icon: <Mic size={18} />, items: ['AI Mock Interview', 'CS Technical Interview'] },
-    { index: '05', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Docs', 'History'] },
+    { index: '04', title: 'INTERVIEW', path: '/interview', icon: <Mic size={18} />, items: ['경험 면접', 'IT 기술 면접'] },
+    { index: '05', title: 'P2P INTERVIEW', path: '/p2p', icon: <Users size={18} />, items: ['1:1 Interview'] },
+    { index: '06', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Docs', 'History'] },
   ];
 
   return (
@@ -63,11 +64,19 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ isOpen, setIsOpen }) =>
               </div>
               <ul className="space-y-2 pl-12 border-l border-border-subtle ml-3">
                 {group.items.map((item, i) => (
+                  <React.Fragment key={i}>
                   <li
-                    key={i}
                     onClick={() => {
                       if (group.title === 'STUDY') {
                         handleNav('/study', item);
+                      } else if (group.title === 'INTERVIEW') {
+                        if (item === '경험 면접') {
+                          navigate('/interview/select-document');
+                          setIsOpen(false);
+                        } else if (item === 'IT 기술 면접') {
+                          navigate('/interview/select-category');
+                          setIsOpen(false);
+                        }
                       } else {
                         handleNav(group.path);
                       }
@@ -75,8 +84,9 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ isOpen, setIsOpen }) =>
                     className="text-base font-medium text-text-sub hover:text-text-main cursor-pointer transition-all flex items-center gap-3 group/item py-1 hover:translate-x-1 hover:bg-bg-card rounded-r-lg pl-2"
                   >
                     <div className="w-1.5 h-1.5 rounded-full bg-text-muted group-hover/item:bg-accent-primary group-hover/item:shadow-[0_0_8px_rgba(var(--accent-primary-rgb),0.8)] transition-all" />
-                    {item}
+                    <span className="flex-1">{item}</span>
                   </li>
+                  </React.Fragment>
                 ))}
               </ul>
             </div>

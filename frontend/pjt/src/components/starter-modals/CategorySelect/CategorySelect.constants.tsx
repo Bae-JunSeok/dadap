@@ -3,12 +3,12 @@ import { Cpu, Globe, Database, Layers, Code2, Monitor } from 'lucide-react';
 
 // 카테고리 데이터 - Semantic Variables 활용
 export const CATEGORIES = [
-  { id: 'os', name: '운영체제', icon: <Cpu />, colorToken: 'text-category-os', bgToken: 'bg-category-os/10', borderToken: 'border-category-os/30' }, 
-  { id: 'network', name: '네트워크', icon: <Globe />, colorToken: 'text-category-network', bgToken: 'bg-category-network/10', borderToken: 'border-category-network/30' }, 
-  { id: 'ds', name: '자료구조/알고리즘', icon: <Layers />, colorToken: 'text-category-dsa', bgToken: 'bg-category-dsa/10', borderToken: 'border-category-dsa/30' }, 
-  { id: 'db', name: '데이터베이스', icon: <Database />, colorToken: 'text-category-db', bgToken: 'bg-category-db/10', borderToken: 'border-category-db/30' }, 
-  { id: 'backend', name: '백엔드', icon: <Code2 />, colorToken: 'text-category-be', bgToken: 'bg-category-be/10', borderToken: 'border-category-be/30' }, 
-  { id: 'frontend', name: '프론트엔드', icon: <Monitor />, colorToken: 'text-category-fe', bgToken: 'bg-category-fe/10', borderToken: 'border-category-fe/30' }, 
+  { id: 'os', name: '운영체제', icon: <Cpu />, colorToken: 'text-blue-500', bgToken: 'bg-blue-500/10', borderToken: 'border-blue-500/30' }, 
+  { id: 'network', name: '네트워크', icon: <Globe />, colorToken: 'text-green-500', bgToken: 'bg-green-500/10', borderToken: 'border-green-500/30' }, 
+  { id: 'ds', name: '자료구조/알고리즘', icon: <Layers />, colorToken: 'text-purple-500', bgToken: 'bg-purple-500/10', borderToken: 'border-purple-500/30' }, 
+  { id: 'db', name: '데이터베이스', icon: <Database />, colorToken: 'text-yellow-500', bgToken: 'bg-yellow-500/10', borderToken: 'border-yellow-500/30' }, 
+  { id: 'backend', name: '백엔드', icon: <Code2 />, colorToken: 'text-red-500', bgToken: 'bg-red-500/10', borderToken: 'border-red-500/30' }, 
+  { id: 'frontend', name: '프론트엔드', icon: <Monitor />, colorToken: 'text-cyan-500', bgToken: 'bg-cyan-500/10', borderToken: 'border-cyan-500/30' }, 
 ];
 
 export const CATEGORY_SELECT_VARIANTS = {

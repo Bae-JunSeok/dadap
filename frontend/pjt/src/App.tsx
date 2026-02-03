@@ -32,6 +32,8 @@ import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
 import RealMode from './pages/Interview/RealMode';
 import PracticeMode from './pages/Interview/PracticeMode';
 import InterviewReport from './pages/Interview/InterviewReport';
+import CategorySelectionPage from './pages/Interview/CategorySelectionPage';
+import DocumentSelectionPage from './pages/Interview/DocumentSelectionPage';
 
 // ✅ [추가됨] 고객지원(Support) 페이지 임포트
 import GuideFAQ from './pages/Support/GuideFAQ';
@@ -90,6 +92,8 @@ const App: React.FC = () => {
             <Route path="/interview">
               <Route index element={<Navigate to="/interview/check" replace />} />
               <Route path="check" element={<EnvironmentCheck />} />
+              <Route path="select-category" element={<CategorySelectionPage />} />
+              <Route path="select-document" element={<DocumentSelectionPage />} />
               <Route path="real" element={<RealMode />} />
               <Route path="practice" element={<PracticeMode />} />
               <Route path="report" element={<InterviewReport />} />
