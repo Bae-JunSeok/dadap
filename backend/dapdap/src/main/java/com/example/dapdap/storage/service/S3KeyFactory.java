@@ -24,8 +24,8 @@ public class S3KeyFactory {
         return "users/" + userId + "/profile/" + uuid + "." + safeExt;
     }
 
-    public String boardImageKey(long userId, String originalFilename) {
-        return "boards/user-" + userId + "/" + UUID.randomUUID() + "-" + sanitize(originalFilename);
+    public String boardImageKey(long userId, long boardId, String originalFilename) {
+        return "boards/user-" + userId + "/post-" + boardId + "/" + UUID.randomUUID() + "-" + sanitize(originalFilename);
     }
 
     private String sanitize(String name) {
