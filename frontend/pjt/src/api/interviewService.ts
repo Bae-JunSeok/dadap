@@ -21,6 +21,7 @@ import type {
 export type StreakResponse = {
   currentStreak: number;
   streakDates: string[]; // YYYY-MM-DD
+  streakDateCounts?: { date: string; count: number }[];
 }
 
 // 10.2 Daily Category Averages
