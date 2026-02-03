@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
-  MessageCircle, Heart, Bookmark, ArrowLeft, ChevronLeft, ChevronRight, Eye
+  MessageCircle, Heart, ArrowLeft, ChevronLeft, ChevronRight, Eye, EyeOff, Trash2, Edit3, CornerDownRight
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -22,7 +22,7 @@ import { boardsService } from '../../api/myBoardsService';
 import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsService';
 
 // NOTE: we use a global pending map below to dedupe in-flight requests
-const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
+const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: number, data: { likes: number; liked: boolean; views?: number }) => void }> = ({ post, onToggleLike }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
   const title = post.title || '(제목 없음)';
@@ -34,25 +34,52 @@ const CommunityItem: React.FC<{ post: BoardListItem }> = ({ post }) => {
       onClick={() => navigate(`/community/${post.postId}`)}
       className="group relative block bg-transparent border-b border-zinc-800/50 p-6 transition-all duration-300 hover:bg-white/[0.02] cursor-pointer"
     >
-      <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="flex-1">
-          <h3 className="text-xl font-bold text-white group-hover:text-indigo-400 transition-colors mb-2">
+          <div className="flex items-center gap-2 mb-2">
+            {post.category && (
+              <span className="inline-block text-xs px-3 py-1 rounded-full bg-zinc-900/60 text-blue-400 border border-zinc-800">{post.category}</span>
+            )}
+          </div>
+          <h3 className="text-2xl md:text-3xl font-extrabold text-blue-400 group-hover:text-blue-300 transition-colors mb-2">
             {title}
           </h3>
         </div>
-        <div className="flex items-center gap-6 text-zinc-500 text-xs font-medium mt-2 sm:mt-0 w-full sm:w-auto justify-between sm:justify-end">
+        <div className="flex items-center gap-6 text-zinc-500 text-sm font-medium mt-2 sm:mt-0">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-                <img src="/images/cat_logo.png" alt="user" className="w-full h-full object-cover" />
+            <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
+              <img src="/images/cat_logo.png" alt="user" className="w-full h-full object-cover" />
             </div>
             <span className="text-zinc-400">{authorName}</span>
           </div>
-          <span className="hidden sm:block text-zinc-600">|</span>
-          <span>{createdAt}</span>
-          <div className="flex items-center gap-4 ml-4">
-            <div className="flex items-center gap-1.5 hover:text-rose-400 transition-colors">
-                <Heart size={14} /> <span>{likes}</span>
-            </div>
+          <span className="text-zinc-600 hidden sm:block">{createdAt}</span>
+          <div
+            className={`flex items-center gap-2 transition-colors ${post.liked ? 'text-rose-400' : 'hover:text-rose-400'}`}
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                const res = await boardsService.likeBoard(post.postId);
+                onToggleLike && onToggleLike(post.postId, { likes: res.likes, liked: res.liked, views: res.views });
+                try {
+                  const { addLikedPost, removeLikedPost } = await import('../../utils/myPageStore');
+                  const likedPost = {
+                    id: post.postId,
+                    type: 'board' as const,
+                    title: post.title,
+                    author: post.authorName,
+                    date: post.createdAt?.slice(0,10),
+                    likes: res.likes,
+                  };
+                  if (res.liked) addLikedPost(likedPost);
+                  else removeLikedPost(post.postId, 'board');
+                } catch (e) { console.error('persist liked post failed', e); }
+              } catch (err) {
+                console.error('[CommunityItem] like failed', err);
+              }
+            }}
+          >
+            <Heart size={14} />
+            <span className="font-semibold">{likes}</span>
           </div>
         </div>
       </div>
@@ -103,7 +130,7 @@ export const CommunityList: React.FC = () => {
         {/* 글쓰기 버튼 추가 */}
         <div className="flex justify-end mb-6">
           <button
-            className="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow transition-colors"
+            className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow transition-colors"
             onClick={() => navigate('/community/create')}
           >
             글쓰기
@@ -121,7 +148,15 @@ export const CommunityList: React.FC = () => {
             </div>
           ) : Array.isArray(posts) && posts.length > 0 ? (
             // posts가 배열일 때 무조건 렌더링 (key는 postId 없으면 idx)
-            posts.map((post, idx) => <CommunityItem key={post?.postId ?? idx} post={post} />)
+            posts.map((post, idx) => (
+              <CommunityItem
+                key={post?.postId ?? idx}
+                post={post}
+                onToggleLike={(postId, data) => {
+                  setPosts(prev => prev.map(p => p.postId === postId ? { ...p, likes: data.likes, liked: data.liked, views: data.views ?? p.views } : p));
+                }}
+              />
+            ))
           ) : (
             <div className="text-center py-20 border-b border-zinc-800/50">
               <p className="text-zinc-500">게시글이 없습니다.</p>
@@ -129,10 +164,10 @@ export const CommunityList: React.FC = () => {
           )}
         </main>
 
-        <footer className="flex justify-center items-center gap-3 mt-16 pb-16">
+        <footer className="flex justify-center items-center gap-2 mt-16 pb-16">
           <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronLeft size={18} /></button>
           {[1].map(num => (
-            <button key={num} className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${num === 1 ? 'bg-indigo-600 text-white border border-indigo-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'}`}>{num}</button>
+            <button key={num} className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${num === 1 ? 'bg-blue-600 text-white border border-blue-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'}`}>{num}</button>
           ))}
           <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronRight size={18} /></button>
         </footer>
@@ -149,13 +184,17 @@ export const CommunityDetail: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [likeLoading, setLikeLoading] = React.useState(false);
-  const [isScrapped, setIsScrapped] = React.useState(false);
+  
   const [commentContent, setCommentContent] = React.useState('');
   const [commentLoading, setCommentLoading] = React.useState(false);
   const [commentError, setCommentError] = React.useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const [commentToDelete, setCommentToDelete] = React.useState<number | null>(null);
+  const replyRefs = React.useRef<Record<number, HTMLInputElement | null>>({});
+  const [openReplyParent, setOpenReplyParent] = React.useState<number | null>(null);
+  const [replyLoadingFor, setReplyLoadingFor] = React.useState<number | null>(null);
+  const [expandedReplies, setExpandedReplies] = React.useState<number[]>([]);
 
   // image error / retry handling for external CDN images
   const [imgError, setImgError] = React.useState(false);
@@ -207,28 +246,20 @@ export const CommunityDetail: React.FC = () => {
 
       PENDING.set(pendingKey, reqPromise);
     
-      // initialize scrapped state from local saved boards (scrap)
-      (async () => {
-        try {
-          const { getSavedBoards } = await import('../../utils/myPageStore');
-          const exists = getSavedBoards().some(l => Number(l.id) === Number(id));
-          setIsScrapped(Boolean(exists));
-        } catch (e) { /* ignore */ }
-      })();
+      
+    }, [id]);
+
+    // Ensure the page starts at the top when navigating to a community post
+    React.useEffect(() => {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      } catch (e) {
+        // ignore in non-browser environments
+      }
     }, [id]);
 
   // Listen for myPage storage updates so this detail view updates when likes/saves change elsewhere
   React.useEffect(() => {
-    const handlerSaved = async () => {
-      const qid = Number(id);
-      if (!qid) return;
-      try {
-        const { getSavedBoards } = await import('../../utils/myPageStore');
-        const saved = getSavedBoards().some(s => Number(s.id) === qid);
-        setIsScrapped(Boolean(saved));
-      } catch (e) { console.error('scrapUpdated handler failed', e); }
-    };
-
     const handlerLiked = async () => {
       const qid = Number(id);
       if (!qid) return;
@@ -241,10 +272,8 @@ export const CommunityDetail: React.FC = () => {
       } catch (e) { console.error('likedUpdated handler failed', e); }
     };
 
-    window.addEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
     window.addEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     return () => {
-      window.removeEventListener('myPage:scrapUpdated', handlerSaved as EventListener);
       window.removeEventListener('myPage:likedUpdated', handlerLiked as EventListener);
     };
   }, [id]);
@@ -276,6 +305,151 @@ export const CommunityDetail: React.FC = () => {
       }
     } finally {
       setDeleteLoading(false);
+    }
+  };
+
+  // Recursive comment node component (defined outside JSX)
+  const CommentNode: React.FC<{ comment: BoardComment; depth?: number }> = ({ comment, depth = 0 }) => {
+    const isReply = (depth || 0) > 0;
+    const firstLevel = (depth || 0) === 1;
+
+    // New visual rules:
+    // - Top-level comment: card with border
+    // - First-level reply: card with bold left accent
+    // - Deeper replies: subtle indentation with thin left line (no stacked thick bars)
+    const containerCls = !isReply
+      ? 'bg-zinc-900 rounded-lg p-4 gap-2 border border-zinc-800 mb-4'
+      : firstLevel
+        ? 'bg-transparent pl-4 ml-4 py-2 border-l border-white'
+        : 'bg-transparent pl-6 ml-6';
+
+    const isExpanded = expandedReplies.includes(comment.commentId);
+
+    return (
+      <li key={comment.commentId} className={containerCls}>
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-2">
+            <div className={`${isReply ? 'w-7 h-7' : 'w-9 h-9'} rounded-full bg-zinc-700 flex items-center justify-center text-xs text-zinc-300 font-bold`}>{(comment.authorName || '?').slice(0,1).toUpperCase()}</div>
+            <div className="flex flex-col">
+              <span className={`font-semibold ${isReply ? 'text-sm text-zinc-200' : 'text-zinc-300'}`}>{comment.authorName}</span>
+              <span className="text-xs text-zinc-500">{comment.createdAt?.slice(0, 16).replace('T', ' ')}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {comment.replies && comment.replies.length > 0 && (
+              <button
+                onClick={() => {
+                  setExpandedReplies(prev => prev.includes(comment.commentId) ? prev.filter(id => id !== comment.commentId) : [...prev, comment.commentId]);
+                }}
+                className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-white"
+                aria-label={isExpanded ? `댓글 숨기기 (${comment.replies.length})` : `댓글 보기 (${comment.replies.length})`}
+                title={isExpanded ? `댓글 숨기기 (${comment.replies.length})` : `댓글 보기 (${comment.replies.length})`}
+              >
+                {isExpanded ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+            )}
+            <button onClick={() => handleReplyToggle(comment.commentId)} className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-white" aria-label="답글" title="답글">
+              <CornerDownRight size={14} />
+            </button>
+            {comment.authorName === currentUser && (
+              <button
+                onClick={() => handleCommentDelete(comment.commentId)}
+                disabled={commentToDelete === comment.commentId}
+                className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:border-rose-500 hover:text-rose-500 disabled:opacity-50"
+                aria-label={commentToDelete === comment.commentId ? '댓글 삭제 중' : '댓글 삭제'}
+                title={commentToDelete === comment.commentId ? '삭제중...' : '삭제'}
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className={`${isReply ? 'text-zinc-200 text-sm mt-2' : 'mt-2'}`}>{comment.content}</div>
+
+        {openReplyParent === comment.commentId && (
+          <form onSubmit={(e) => handleReplySubmit(e, comment.commentId)} className="flex gap-2 mt-3">
+            <input
+              ref={el => { replyRefs.current[comment.commentId] = el; }}
+              defaultValue={''}
+              className="flex-1 px-3 py-2 rounded bg-zinc-900 border border-zinc-700 focus:outline-none focus:border-blue-500 text-sm"
+              placeholder="대댓글을 입력하세요"
+              disabled={replyLoadingFor === comment.commentId}
+              required
+            />
+            <button type="submit" className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50" disabled={replyLoadingFor === comment.commentId}>{replyLoadingFor === comment.commentId ? '작성중...' : '작성'}</button>
+          </form>
+        )}
+
+        {comment.replies && comment.replies.length > 0 && isExpanded && (
+          <ul className="mt-3 space-y-3">
+            {comment.replies.map(r => (
+              <CommentNode key={r.commentId} comment={r} depth={(depth || 0) + 1} />
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
+  // helper: recursively add a reply under parentId
+  const addReplyRecursive = (comments: BoardComment[], parentId: number, reply: BoardComment): boolean => {
+    for (const c of comments) {
+      if (c.commentId === parentId) {
+        c.replies = c.replies || [];
+        c.replies.push(reply);
+        return true;
+      }
+      if (c.replies && c.replies.length) {
+        if (addReplyRecursive(c.replies, parentId, reply)) return true;
+      }
+    }
+    return false;
+  };
+
+  // helper: recursively remove comment by id
+  const removeCommentRecursive = (comments: BoardComment[], id: number): boolean => {
+    for (let i = comments.length - 1; i >= 0; i--) {
+      if (comments[i].commentId === id) {
+        comments.splice(i, 1);
+        return true;
+      }
+      if (comments[i].replies && comments[i].replies.length) {
+        if (removeCommentRecursive(comments[i].replies, id)) return true;
+      }
+    }
+    return false;
+  };
+
+  // reply handlers
+  const handleReplyToggle = (parentId: number) => {
+    setOpenReplyParent(prev => prev === parentId ? null : parentId);
+  };
+
+  // reply input refs (uncontrolled) stored in replyRefs
+
+  const handleReplySubmit = async (e: React.FormEvent, parentId: number) => {
+    e.preventDefault();
+    if (!post) return;
+    const content = (replyRefs.current[parentId]?.value || '').trim();
+    if (!content) return;
+    setReplyLoadingFor(parentId);
+    try {
+      const res = await boardsService.createComment(post.postId, { content, parentCommentId: parentId });
+      setPost(prev => {
+        if (!prev) return prev;
+        const newComments: BoardComment[] = JSON.parse(JSON.stringify(prev.comments || []));
+        addReplyRecursive(newComments, parentId, res);
+        return { ...prev, comments: newComments };
+      });
+      if (replyRefs.current[parentId]) replyRefs.current[parentId]!.value = '';
+      setOpenReplyParent(null);
+    } catch (err) {
+      alert('대댓글 작성 실패');
+      console.error('[boardsService.createComment - reply] 에러:', err);
+    } finally {
+      setReplyLoadingFor(null);
     }
   };
 
@@ -314,29 +488,7 @@ export const CommunityDetail: React.FC = () => {
     }
   };
 
-  // 스크랩: 별도 저장소에 보관하여 좋아요와 분리
-  const handleScrap = async () => {
-    if (!post) return;
-    try {
-      const { getSavedBoards, addSavedBoard, removeSavedBoard } = await import('../../utils/myPageStore');
-      const exists = getSavedBoards().some(l => Number(l.id) === post.postId);
-      const item = {
-        id: post.postId,
-        title: post.title,
-        author: post.authorName,
-        date: post.createdAt?.slice(0,10),
-      };
-      if (!exists) {
-        addSavedBoard(item);
-        setIsScrapped(true);
-      } else {
-        removeSavedBoard(post.postId);
-        setIsScrapped(false);
-      }
-    } catch (e) {
-      console.error('handleScrap failed', e);
-    }
-  };
+  
 
   // 댓글 작성
   const handleCommentSubmit = async (e: React.FormEvent) => {
@@ -364,7 +516,12 @@ export const CommunityDetail: React.FC = () => {
     setCommentToDelete(commentId);
     try {
       await boardsService.deleteComment(post.postId, commentId);
-      setPost((prev) => prev ? { ...prev, comments: prev.comments.filter(c => c.commentId !== commentId) } : prev);
+      setPost((prev) => {
+        if (!prev) return prev;
+        const newComments: BoardComment[] = JSON.parse(JSON.stringify(prev.comments || []));
+        removeCommentRecursive(newComments, commentId);
+        return { ...prev, comments: newComments };
+      });
       console.log('[boardsService.deleteComment] 성공:', commentId);
     } catch (err) {
       alert('댓글 삭제 실패');
@@ -385,7 +542,7 @@ export const CommunityDetail: React.FC = () => {
     return (
       <div className="flex flex-col min-h-screen items-center justify-center bg-[#0A0A0A] text-white">
         <p className="text-xl text-zinc-400 mb-4">{error || '게시물을 찾을 수 없습니다.'}</p>
-        <button onClick={() => navigate(-1)} className="text-indigo-400 hover:underline">돌아가기</button>
+        <button onClick={() => navigate(-1)} className="text-blue-400 hover:underline">돌아가기</button>
       </div>
     );
   }
@@ -405,7 +562,7 @@ export const CommunityDetail: React.FC = () => {
               else if (window.history.length > 1) navigate(-1);
               else navigate('/community');
             }} className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors mb-8 group text-sm font-semibold">
-            <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
             목록으로 돌아가기
           </button>
           <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tighter leading-tight mb-5">{post.title}</h1>
@@ -420,7 +577,7 @@ export const CommunityDetail: React.FC = () => {
                   />
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-zinc-300">{post.authorName}</span>
                     <span className="text-sm">{post.createdAt?.slice(0, 10)}</span>
                     <span className="text-sm text-zinc-500 flex items-center gap-2">
@@ -431,26 +588,29 @@ export const CommunityDetail: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3">
-                <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-2 px-3 py-1 rounded-lg border transition-colors group ${post?.liked ? 'bg-rose-500/10 border-rose-500/50 text-rose-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                  {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
-                  <span className="font-semibold text-sm">{post?.likes ?? 0}</span>
-                </button>
-
-                <button onClick={handleScrap} className={`p-2 rounded-lg border group ${isScrapped ? 'bg-indigo-500/10 border-indigo-500 text-indigo-400 ring-2 ring-indigo-500/40' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400 hover:text-white'}`}>
-                  <Bookmark size={16} className={isScrapped ? 'fill-current text-indigo-400' : 'group-hover:text-indigo-400'} />
-                </button>
+                    <div className="flex items-center gap-1">
+                      <button onClick={handleLike} disabled={likeLoading} className={`w-10 h-10 flex items-center justify-center rounded-lg border transition-colors group ${post?.liked ? 'border-rose-500 text-rose-500' : 'border-zinc-800 text-zinc-400 hover:text-white'}`} title={post?.liked ? '좋아요 취소' : '좋아요'} aria-label={post?.liked ? '좋아요 취소' : '좋아요'}>
+                        {likeLoading ? '...' : <Heart size={14} className={post?.liked ? 'fill-current text-rose-500' : 'group-hover:text-rose-500'} />}
+                      </button>
+                      <span className="text-sm font-semibold text-zinc-300">{post?.likes ?? 0}</span>
+                    </div>
+                
 
                 {isAuthor && (
                   <>
-                    <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="px-3 py-1 rounded bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800">수정</button>
+                    <button onClick={() => navigate(`/community/edit/${post.postId}`)} className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:border-blue-500 hover:text-blue-400" title="수정" aria-label="수정">
+                      <Edit3 size={14} />
+                    </button>
                     <button
                       onClick={handleDelete}
                       disabled={deleteLoading}
-                      className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50"
+                      className="w-10 h-10 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:border-rose-500 hover:text-rose-500 disabled:opacity-50 ml-1"
+                      title={deleteLoading ? '삭제중...' : '삭제'}
+                      aria-label={deleteLoading ? '삭제중' : '삭제'}
                     >
-                      {deleteLoading ? '삭제중...' : '삭제'}
+                      <Trash2 size={14} />
                     </button>
-                    {deleteError && <span className="text-xs text-red-400 ml-2">{deleteError}</span>}
+                    {deleteError && <span className="text-xs text-red-400 ml-1">{deleteError}</span>}
                   </>
                 )}
               </div>
@@ -498,17 +658,17 @@ export const CommunityDetail: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="w-full flex flex-col items-center gap-3">
+                  <div className="w-full flex flex-col items-center gap-2">
                     <img src="/images/image_placeholder.png" alt="이미지 없음" className="max-h-96 rounded-lg border border-zinc-800" />
                     <div className="flex items-center gap-2">
-                      <button
+                          <button
                         onClick={() => {
                           // retry: bump query param to bypass caches and try loading again
                           setImgRetryCount(c => c + 1);
                           setImgError(false);
                           console.log('[CommunityDetail] 이미지 재시도', post.imageUrl);
                         }}
-                        className="px-3 py-1 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700"
+                        className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700"
                       >
                         재시도
                       </button>
@@ -528,50 +688,24 @@ export const CommunityDetail: React.FC = () => {
               type="text"
               value={commentContent}
               onChange={e => setCommentContent(e.target.value)}
-              className="flex-1 px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-indigo-500"
+              className="flex-1 px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-blue-500"
               placeholder="댓글을 입력하세요"
               disabled={commentLoading}
               required
             />
-            <button type="submit" className="px-4 py-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50" disabled={commentLoading}>{commentLoading ? '작성중...' : '작성'}</button>
+            <button type="submit" className="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold disabled:opacity-50" disabled={commentLoading}>{commentLoading ? '작성중...' : '작성'}</button>
           </form>
           {commentError && <div className="text-red-400 mb-2">{commentError}</div>}
           <ul className="space-y-4">
             {post.comments.map((c) => (
-              <li key={c.commentId} className="bg-zinc-900 rounded-lg p-4 flex flex-col gap-2 border border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-zinc-300">{c.authorName}</span>
-                  <span className="text-xs text-zinc-500">{c.createdAt?.slice(0, 16).replace('T', ' ')}</span>
-                  {c.authorName === currentUser && (
-                    <button onClick={() => handleCommentDelete(c.commentId)} disabled={commentToDelete === c.commentId} className="ml-2 px-2 py-0.5 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50">{commentToDelete === c.commentId ? '삭제중...' : '삭제'}</button>
-                  )}
-                </div>
-                <div>{c.content}</div>
-                {/* 대댓글(1단계만) */}
-                {c.replies && c.replies.length > 0 && (
-                  <ul className="ml-6 mt-2 space-y-2">
-                    {c.replies.map(r => (
-                      <li key={r.commentId} className="bg-zinc-800 rounded p-2 flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-zinc-300">{r.authorName}</span>
-                          <span className="text-xs text-zinc-500">{r.createdAt?.slice(0, 16).replace('T', ' ')}</span>
-                          {r.authorName === currentUser && (
-                            <button onClick={() => handleCommentDelete(r.commentId)} disabled={commentToDelete === r.commentId} className="ml-2 px-2 py-0.5 rounded bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 disabled:opacity-50">{commentToDelete === r.commentId ? '삭제중...' : '삭제'}</button>
-                          )}
-                        </div>
-                        <div>{r.content}</div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
+              <CommentNode key={c.commentId} comment={c} />
             ))}
           </ul>
         </section>
 
         <footer className="mt-12 pt-8 border-t border-zinc-800 flex justify-end items-center gap-4">
             <button className="flex items-center gap-2 text-zinc-400 hover:text-white bg-zinc-900/50 border border-zinc-800 px-4 py-2 rounded-lg transition-colors group" disabled>
-              <MessageCircle size={16} className="group-hover:text-blue-400 transition-colors" /><span className="font-semibold text-sm">{post.comments.length}</span>
+              <MessageCircle size={14} className="group-hover:text-blue-400 transition-colors" /><span className="font-semibold text-sm">{post.comments.length}</span>
             </button>
         </footer>
       </div>

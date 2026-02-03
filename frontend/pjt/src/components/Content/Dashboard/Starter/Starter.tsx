@@ -47,7 +47,7 @@ const Starter = () => {
         {STARTER_CARD_DATA.map((card) => (
           <button 
             key={card.id} 
-            className={`${STARTER_STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[300px] md:min-w-0 md:w-full snap-start transition-[border-radius]`}
+            className={`${STARTER_STYLES.cardBase} ${card.bg} ${card.glow} ${card.hoverGlow} shrink-0 min-w-[280px] md:min-w-0 md:w-full snap-start`}
             onClick={() => {
               if (card.id === 'docs' || card.id === 'cs') {
                 if (!isLoggedIn) {
@@ -60,6 +60,35 @@ const Starter = () => {
               if (card.id === 'archive') handleNav('/study');
             }}
           >
+            {/* High-End Futuristic Graphics */}
+            <div className="absolute inset-0 z-10 pointer-events-none">
+              {/* Background Glow - Dynamic */}
+              <div className={`absolute top-0 right-0 w-full h-full opacity-[0.05] dark:opacity-[0.12] transition-colors duration-1000 ${
+                card.id === 'docs' ? 'bg-[radial-gradient(circle_at_80%_20%,#3B82F6,transparent)]' :
+                card.id === 'cs' ? 'bg-[radial-gradient(circle_at_80%_20%,#A855F7,transparent)]' :
+                'bg-[radial-gradient(circle_at_80%_20%,#10B981,transparent)]'
+              }`}></div>
+              
+              {/* Floating Orbs (Auras) for depth */}
+              <div className="absolute inset-0 overflow-hidden">
+                <div className={`absolute -top-1/4 -left-1/4 w-1/2 h-1/2 rounded-full blur-[80px] transition-colors duration-1000 ${
+                  card.id === 'docs' ? 'bg-blue-500/20 group-hover:bg-blue-500/40' :
+                  card.id === 'cs' ? 'bg-purple-500/20 group-hover:bg-purple-500/40' :
+                  'bg-emerald-500/20 group-hover:bg-emerald-500/40'
+                }`}></div>
+                <div className="absolute -bottom-1/4 -right-1/4 w-1/2 h-1/2 bg-white/5 rounded-full blur-[60px] group-hover:bg-white/10 transition-colors duration-1000"></div>
+              </div>
+
+              {/* Bottom Edge Light */}
+              <div className={`absolute bottom-0 left-0 right-0 h-[1px] opacity-40 dark:opacity-70 group-hover:opacity-100 transition-opacity duration-700 ${
+                card.id === 'docs' ? 'bg-gradient-to-r from-transparent via-blue-500 to-transparent' :
+                card.id === 'cs' ? 'bg-gradient-to-r from-transparent via-purple-500 to-transparent' :
+                'bg-gradient-to-r from-transparent via-emerald-500 to-transparent'
+              }`}></div>
+              
+              {/* White Bottom Reflection/Shade */}
+              <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-white/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            </div>
 
             <div className="relative z-20 w-full flex flex-col items-center">
               <div className="mb-4 flex flex-col items-center gap-1.5">
@@ -68,7 +97,7 @@ const Starter = () => {
                 </span>
               </div>
 
-              <div className="relative w-full h-24 flex items-center justify-center">
+              <div className="relative w-full h-20 flex items-center justify-center">
                 <h2 className={STARTER_STYLES.cardTitle}>
                   {card.title}
                 </h2>
@@ -78,9 +107,13 @@ const Starter = () => {
                 </p>
               </div>
 
-              <div className={STARTER_STYLES.startButtonText}>
+              <div className={`${STARTER_STYLES.startButtonText} ${card.accent === 'text-blue-500' ? 'group-hover:text-blue-500' : card.accent === 'text-purple-500' ? 'group-hover:text-purple-500' : 'group-hover:text-emerald-500'}`}>
                 START
-                <div className={STARTER_STYLES.startButtonIconContainer}>
+                <div className={`${STARTER_STYLES.startButtonIconContainer} ${
+                  card.id === 'docs' ? 'group-hover:bg-blue-500 group-hover:border-blue-500 group-hover:shadow-[0_0_20px_rgba(59,130,246,0.6)]' :
+                  card.id === 'cs' ? 'group-hover:bg-purple-500 group-hover:border-purple-500 group-hover:shadow-[0_0_20px_rgba(168,85,247,0.6)]' :
+                  'group-hover:bg-emerald-500 group-hover:border-emerald-500 group-hover:shadow-[0_0_20px_rgba(16,185,129,0.6)]'
+                } group-hover:text-white`}>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>

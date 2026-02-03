@@ -77,7 +77,7 @@ const CreatePostPage: React.FC = () => {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-indigo-500"
+              className="w-full px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-blue-500"
               required
             />
           </div>
@@ -87,7 +87,7 @@ const CreatePostPage: React.FC = () => {
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="w-full px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-indigo-500 min-h-[200px]"
+              className="w-full px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-blue-500 min-h-[200px]"
               required
             />
           </div>
@@ -106,13 +106,13 @@ const CreatePostPage: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
-              className="flex items-center justify-center flex-col gap-3 p-6 rounded-lg border-2 border-dashed border-zinc-700 bg-zinc-900 hover:border-indigo-600 cursor-pointer text-center min-h-[220px]"
+              className="flex items-center justify-center flex-col gap-3 p-6 rounded-lg border-2 border-dashed border-zinc-700 bg-zinc-900 hover:border-blue-600 cursor-pointer text-center min-h-[220px]"
             >
               {imagePreview ? (
                 <div className="w-full flex flex-col items-center gap-3">
                   <img src={imagePreview} alt="preview" className="max-h-48 object-contain rounded" />
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded">파일 변경</button>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded">파일 변경</button>
                     <button type="button" onClick={handleRemoveFile} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded">삭제</button>
                   </div>
                   <p className="text-xs text-zinc-400">드래그 앤 드롭으로 업로드 가능</p>
@@ -130,7 +130,7 @@ const CreatePostPage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full py-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 font-bold text-lg transition-colors disabled:opacity-50"
+            className="w-full py-4 rounded-lg bg-blue-600 hover:bg-blue-700 font-bold text-lg transition-colors disabled:opacity-50"
             disabled={loading}
           >
             {loading ? '작성 중...' : '작성하기'}

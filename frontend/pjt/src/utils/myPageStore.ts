@@ -1,3 +1,6 @@
+import { interviewService } from '../api/interviewService';
+// NOTE: keep existing LikedPost type local to this module
+
 export type SavedProblem = {
   id: number;
   category: string;
@@ -7,7 +10,6 @@ export type SavedProblem = {
   savedDate: string;
   tags: string[];
 };
-
 export type LikedPost = {
   id: number;
   type: 'board' | 'study';
@@ -124,6 +126,43 @@ export const removeLikedPost = (id: number, type?: 'board' | 'study') => {
   });
   saveLikedPosts(list);
 };
+
+// Fetch saved/scrapped problems from backend and populate in-memory store
+export const refreshSavedProblems = async (page = 0, size = 20) => {
+  try {
+    const res = await interviewService.getScrappedQuestions({ page, size });
+    const body = (res as any).data ?? res;
+    let items: any[] = [];
+    if (Array.isArray(body)) items = body;
+    else if (Array.isArray(body?.data)) items = body.data;
+    else if (Array.isArray(body?.items)) items = body.items;
+    else if (Array.isArray(body?.data?.items)) items = body.data.items;
+    else items = body?.items ?? body?.data ?? [];
+    const mapped: SavedProblem[] = (items || []).map((it: any) => ({
+      id: it.questionId,
+      category: it.categoryName ?? String(it.categoryId ?? ''),
+      subCategory: '',
+      title: it.title,
+      difficulty: (it.difficulty === 1 ? 'Easy' : it.difficulty === 2 ? 'Medium' : 'Hard'),
+      savedDate: '',
+      tags: [],
+    }));
+    saveSavedProblems(mapped);
+    return {
+      items: mapped,
+      page: Number(body?.page ?? body?.data?.page ?? page),
+      size: Number(body?.size ?? body?.data?.size ?? size),
+      totalElements: Number(body?.totalElements ?? body?.data?.totalElements ?? mapped.length),
+      totalPages: Number(body?.totalPages ?? body?.data?.totalPages ?? Math.max(1, Math.ceil(mapped.length / size))),
+    };
+  } catch (e) {
+    console.debug('[myPageStore] refreshSavedProblems failed', e);
+    return null;
+  }
+};
+
+// Backwards-compatible name used elsewhere in the app
+export const refreshMyPageStore = refreshSavedProblems;
 
 export const isProblemSaved = (id: number): boolean => {
   try {

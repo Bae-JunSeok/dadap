@@ -21,6 +21,7 @@ import type {
 export type StreakResponse = {
   currentStreak: number;
   streakDates: string[]; // YYYY-MM-DD
+  streakDateCounts?: { date: string; count: number }[];
 }
 
 // 10.2 Daily Category Averages
@@ -184,6 +185,13 @@ export const interviewService = {
   removeQuestionScrap: async (questionId: number): Promise<void> => {
     // DELETE /learning/questions/{questionId}/scrap  (Auth required)
     await axiosInstance.delete(`/learning/questions/${questionId}/scrap`);
+  },
+
+  // 7.5 Get scrapped questions (user's saved questions)
+  getScrappedQuestions: async (params?: { page?: number; size?: number }) => {
+    // GET /learning/questions/scrap (Auth required)
+    const response = await axiosInstance.get('/learning/questions/scrap', { params });
+    return response; // caller handles response.data vs wrapper
   },
 
   // 10.1 내 연속 면접 일수(스트릭) 조회

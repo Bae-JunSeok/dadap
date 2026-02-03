@@ -71,17 +71,28 @@ export const useStudylog = () => {
 
   const yearContributions = useMemo(() => {
     const streakSet = new Set<string>(streak?.streakDates || []);
+    const streakCountMap = new Map<string, number>();
+    (streak?.streakDateCounts || []).forEach((item) => {
+      if (!item || !item.date) return;
+      streakCountMap.set(item.date, item.count ?? 0);
+    });
     const contributions = [];
     const start = new Date(selectedYear, 0, 1);
     const end = new Date(selectedYear, 11, 31);
     
-    // Simple count simulation since we don't have full year logs here
-    // In real app, you might fetch year-wide data
+    // If streakDateCounts exists, use it for per-day counts.
+    // Otherwise fall back to 1 for streak dates only.
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const dateStr = getFormattedDate(d);
+      const count = streakCountMap.has(dateStr)
+        ? (streakCountMap.get(dateStr) || 0)
+        : (streakSet.has(dateStr) ? 1 : 0);
       let level = 0;
-      if (streakSet.has(dateStr)) level = 4;
-      contributions.push({ date: dateStr, count: level ? 1 : 0, level });
+      if (count >= 8) level = 4;
+      else if (count >= 5) level = 3;
+      else if (count >= 3) level = 2;
+      else if (count >= 1) level = 1;
+      contributions.push({ date: dateStr, count, level });
     }
     return contributions;
   }, [streak, selectedYear]);
@@ -93,9 +104,15 @@ export const useStudylog = () => {
   }, [logs]);
 
   const calendarDays = useMemo(() => {
+    // 선택된 날짜가 속한 주의 일요일을 시작일로 설정하여 한 주를 보여줍니다.
+    // 이렇게 하면 같은 주 내의 날짜를 클릭할 때 달력이 움직이지 않습니다.
+    const startOfWeek = new Date(selectedDate);
+    const day = startOfWeek.getDay(); // 0(일) ~ 6(토)
+    startOfWeek.setDate(selectedDate.getDate() - day);
+
     return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(selectedDate);
-      d.setDate(selectedDate.getDate() + (i - 3));
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
       return d;
     });
   }, [selectedDate]);

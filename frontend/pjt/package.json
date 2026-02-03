@@ -23,6 +23,7 @@
     "face-api.js": "^0.22.2",
     "framer-motion": "^12.27.1",
     "html2canvas": "^1.4.1",
+    "i": "^0.3.7",
     "jspdf": "^4.0.0",
     "lucide-react": "^0.562.0",
     "peerjs": "^1.5.5",

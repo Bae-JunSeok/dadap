@@ -164,5 +164,30 @@
     - 개발 환경에서 `VITE_API_BASE_URL`이 비어있을 경우 Vite dev origin(5173)으로 요청이 가므로 `.env`에 `VITE_API_BASE_URL=http://localhost:8080` 설정 후 dev 서버 재시작 권장.
     - 백엔드에서 간헐적 500 에러가 발생한 기록이 있어(콘솔 `error.response.data`에 `{status:500, message:'서버 오류가 발생했습니다.'}`), 문제가 지속되면 백엔드 로그(Gradle/Docker)에서 스택트레이스 확인 필요.
 
+    ## 날짜: 2026-02-03
+
+    ### 1. Community — 디자인/아이콘/스크랩 처리 변경
+    - **대상 파일**: `src/pages/Community/CommunityPage.tsx`
+    - **변경 요약**:
+        - 커뮤니티 목록을 학습 아카이브 스타일로 재구성: 카드형 배경(rounded/soft glass), 타이포그래피(타이틀 키우기), 상단 패딩 완화(`pt-48` → `pt-24`) 등으로 전체 레이아웃을 정리했습니다.
+        - 상세 페이지 헤더: 타이틀 크기 조정 및 좋아요 버튼 스타일을 pill/rounded 형태로 개선해 시각적 균형을 맞췄습니다.
+        - 스크랩(북마크) 관련 UI 및 상태를 제거(버튼/상태/이벤트 리스너/핸들러 삭제). 스크랩 로직은 더 이상 Community 상세에서 사용되지 않습니다.
+        - 모든 아이콘(뒤로가기, 좋아요, 조회수, 페이지네비게이션 등)을 흰색(`text-white`)으로 고정하여 아이콘 색상 일관성을 맞췄습니다.
+        - Markdown 렌더러의 `h3` 스타일을 파란 계열(`text-indigo-400`)로 변경해 '모범 답안' 등 섹션 타이틀이 강조되도록 했습니다.
+
+    ### 2. MyPage — LikedPosts 항목 JSX 수정
+    - **대상 파일**: `src/pages/MyPage/LikedPosts/components/LikedPostItem.tsx`
+    - **변경 요약**:
+        - `LikedPostItem` 컴포넌트의 JSX 문법 오류(인접한 JSX 요소 문제)를 수정하고, UI를 정리했습니다: 제목/메타 영역과 우측 액션(삭제, View)으로 구조화했습니다.
+        - 좋아요(숫자) 표시를 제거하고 삭제(Trash) 아이콘과 'View' 버튼 레이아웃을 유지합니다.
+
+    ### 3. 기타
+    - 좋아요 로직(`boardsService.likeBoard`)과 리스트/상세 간의 네비게이션 동작은 변경하지 않았습니다 — 서버 호출과 local persist 동작은 그대로 유지됩니다.
+    - 검증 권장: `npm run dev` 후 Community 목록/상세를 열어 아이콘 색상, h3 색상, 카드 스타일, 좋아요 버튼 동작(네트워크 호출)을 확인하세요.
+
+    ---
+
+    *기록자: 변경사항을 적용한 개발자 작업 로그 (간단 요약)*
+
 
 
