@@ -3,8 +3,10 @@ import { Play } from 'lucide-react';
 import type { VoiceOption } from './PracticeMode.types';
 import { VOICE_PRESETS } from './PracticeMode.constants';
 import { VOICE_DROPDOWN } from './PracticeMode.constants';
+import type { InterviewQuestion } from '../../../redux/slices/interviewSlice';
 
 type Props = {
+  isOpen: boolean;
   voiceOptions: VoiceOption[];
   selectedVoice: VoiceOption | null;
   setSelectedVoice: (v: VoiceOption) => void;
@@ -15,9 +17,12 @@ type Props = {
   pitch: number;
   setPitch: (n: number) => void;
   handleTestVoice: () => void;
+  currentQuestion?: InterviewQuestion | null;
+  isTransitioning?: boolean;
 };
 
 const VoiceSettings: React.FC<Props> = ({
+  isOpen,
   voiceOptions,
   selectedVoice,
   setSelectedVoice,
@@ -28,9 +33,64 @@ const VoiceSettings: React.FC<Props> = ({
   pitch,
   setPitch,
   handleTestVoice,
+  currentQuestion,
+  isTransitioning = false,
 }) => {
+  // HEAMI 기본 목소리 설정
+  const hasSetDefaultVoice = React.useRef(false);
+  React.useEffect(() => {
+    if (!hasSetDefaultVoice.current && voiceOptions.length > 0) {
+      const heami = voiceOptions.find(v => v.name.includes('Heami'));
+      if (heami) {
+        setSelectedVoice(heami);
+        hasSetDefaultVoice.current = true;
+      }
+    }
+  }, [voiceOptions, setSelectedVoice]);
+
+  // 질문 변경 시 딩동 효과음 재생
+  React.useEffect(() => {
+    if (currentQuestion && !isTransitioning) {
+      try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const t = ctx.currentTime;
+
+        // '딩' (E5)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(659.25, t);
+        gain1.gain.setValueAtTime(0.05, t);
+        gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+        osc1.start(t);
+        osc1.stop(t + 0.6);
+
+        // '동' (C5)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(523.25, t + 0.5);
+        gain2.gain.setValueAtTime(0.05, t + 0.5);
+        gain2.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+        osc2.start(t + 0.5);
+        osc2.stop(t + 1.5);
+
+        setTimeout(() => {
+          ctx.close();
+        }, 1500);
+      } catch (e) {
+        console.warn("AudioContext 효과음 재생 실패:", e);
+      }
+    }
+  }, [currentQuestion, isTransitioning]);
+
   return (
-    <div className={VOICE_DROPDOWN}>
+    <div className={`${VOICE_DROPDOWN} ${!isOpen ? 'hidden' : ''}`}>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">면접관 목소리</span>
         <select
