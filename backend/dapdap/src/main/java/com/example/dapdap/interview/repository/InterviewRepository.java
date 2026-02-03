@@ -44,4 +44,18 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
 
     @Query("select i.id from Interview i where i.user.id = :userId order by i.createdAt desc")
     List<Long> findRecentIdsByUserId(@Param("userId") Long userId, Pageable pageable);
+
+    @Query(value = """
+    SELECT DATE(i.finished_at) AS finished_date,
+           COUNT(*) AS interview_count
+    FROM interviews i
+    WHERE i.user_id = :userId
+      AND i.status = 'FINISHED'
+      AND i.finished_at IS NOT NULL
+      AND i.deleted_at IS NULL
+    GROUP BY finished_date
+    ORDER BY finished_date DESC
+    """, nativeQuery = true)
+    List<InterviewDateCountRow> findFinishedDateCountsDesc(@Param("userId") long userId);
+
 }
