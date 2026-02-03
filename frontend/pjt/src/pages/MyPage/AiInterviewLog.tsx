@@ -178,11 +178,6 @@ const AiInterviewLog: React.FC = () => {
         title="AI Interview Log"
         description="AI 면접 데이터 상세 기록입니다."
       >
-        <div className="flex gap-4">
-          <StatsCard label="TOTAL" value={logs.length.toString()} icon={<FileText size={14} />} />
-          <StatsCard label="AVG SCORE" value={avgScore} icon={<BarChart2 size={14} />} />
-          <StatsCard label="BEST" value={bestScore} highlight icon={<Trophy size={14} />} />
-        </div>
       </MyPageHeader>
 
       {/* Log List Section */}
