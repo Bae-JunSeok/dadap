@@ -14,7 +14,6 @@ interface ControlBarProps {
   onStopRecording: () => void;
   onToggleMic: () => void;
   onSkipToNextQuestion: () => void;
-  onSkipTTS: () => void;
   mode?: 'real' | 'practice';
 }
 
@@ -37,7 +36,6 @@ const ControlBar: React.FC<ControlBarProps> = ({
   onStopRecording,
   onToggleMic,
   onSkipToNextQuestion,
-  onSkipTTS,
   mode = 'real',
 }) => {
   return (
@@ -84,12 +82,6 @@ const ControlBar: React.FC<ControlBarProps> = ({
               <>
                 <Volume2 className="w-5 h-5 animate-pulse" />
                 <span>질문 낭독 중...</span>
-                <button 
-                  onClick={onSkipTTS}
-                  className="ml-3 px-3 py-1.5 text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 rounded-lg transition-colors border border-zinc-700 font-medium"
-                >
-                  바로 답변하기
-                </button>
               </>
             ) : (
               <>

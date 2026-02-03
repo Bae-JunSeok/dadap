@@ -53,7 +53,6 @@ const RealMode: React.FC = () => {
     setPitch,
     setIsPanelMode,
     handleTestVoice,
-    skipTTS
   } = useRealMode();
 
   return (
@@ -125,7 +124,6 @@ const RealMode: React.FC = () => {
         onStopRecording={handleStopRecording}
         onToggleMic={toggleMic}
         onSkipToNextQuestion={handleSkipToNextQuestion}
-        onSkipTTS={skipTTS}
       />
 
       <ConfirmModal 
