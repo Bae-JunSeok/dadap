@@ -177,7 +177,6 @@ const StudyList: React.FC = () => {
         >
           <h3 className="text-text-main">
             {currentCategory === 'ALL' ? 'CS STUDY' : currentCategory}
-            <span className="text-accent-primary">.</span>
           </h3>
           <p className="text-text-sub font-medium text-lg">
             Knowledge Archive & Community
