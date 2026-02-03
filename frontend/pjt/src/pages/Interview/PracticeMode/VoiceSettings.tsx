@@ -49,8 +49,17 @@ const VoiceSettings: React.FC<Props> = ({
   }, [voiceOptions, setSelectedVoice]);
 
   // 질문 변경 시 딩동 효과음 재생
+  const playedQuestionTextRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (currentQuestion && !isTransitioning) {
+      if (playedQuestionTextRef.current === currentQuestion.text) return;
+      playedQuestionTextRef.current = currentQuestion.text;
+
+      // TTS와 겹치지 않도록 잠시 일시정지 (딩동 소리 후 재생)
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.pause();
+      }
+
       try {
         const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
         const ctx = new AudioContextClass();
@@ -82,9 +91,16 @@ const VoiceSettings: React.FC<Props> = ({
 
         setTimeout(() => {
           ctx.close();
-        }, 1500);
+          // 딩동(1.5초) + 여유 텀(1.0초) = 2.5초 후 TTS 재개
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.resume();
+          }
+        }, 2500);
       } catch (e) {
         console.warn("AudioContext 효과음 재생 실패:", e);
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.resume();
+        }
       }
     }
   }, [currentQuestion, isTransitioning]);
