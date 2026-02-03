@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+﻿import React, { useMemo } from 'react';
 import type { ContributionData } from '../Studylog.types';
 import { MONTH_NAMES, WEEKDAY_LABELS_EN, CONTRIBUTION_COLORS } from '../Studylog.constants';
 
@@ -94,6 +94,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ data, streak, yea
             
             const tooltipText =
               info.count > 0 ? `${day.date}: ${info.count}문제 해결` : `${day.date}: 기록 없음`;
+            const tooltipPositionClass = weekday === 1 ? 'top-5' : '-top-8';
 
             return (
               <div
@@ -104,7 +105,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ data, streak, yea
                 <div
                   className={`w-3 h-3 rounded-[2px] transition-colors ${CONTRIBUTION_COLORS(level)} group-hover:brightness-110 group-hover:ring-2 group-hover:ring-text-main/60`}
                 />
-                <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/90 px-3 py-1 text-[10px] font-black text-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100">
+                <div className={`pointer-events-none absolute ${tooltipPositionClass} left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/90 px-3 py-1 text-[10px] font-black text-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100 z-10`}>
                   {tooltipText}
                 </div>
               </div>
@@ -117,3 +118,5 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ data, streak, yea
 };
 
 export default ContributionGraph;
+
+
