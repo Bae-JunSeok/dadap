@@ -74,6 +74,8 @@ const RealMode: React.FC = () => {
         onPitchChange={setPitch}
         onIsPanelModeChange={setIsPanelMode}
         onTestVoice={handleTestVoice}
+        currentQuestion={currentQuestion}
+        isTransitioning={isTransitioning}
       />
 
       <div className="flex-1 flex min-h-0">
