@@ -169,7 +169,7 @@ export const CommunityList: React.FC = () => {
             className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow transition-colors"
             onClick={() => navigate('/community/create')}
           >
-            ???
+            {'\uAE00\uC4F0\uAE30'}
           </button>
         </div>
 
