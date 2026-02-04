@@ -104,7 +104,7 @@ const Main: React.FC = React.memo(() => {
                   { text: 'Start AI Interview', modal: 'DOCS' },
                   { text: 'AI Interview Log', route: '/mypage/ai-log' },
                   { text: 'CS Knowledge Log', route: '/mypage/cs-log' },
-                  { text: 'My Portfolio', route: '/mypage/portfolio' },
+                  { text: 'My Portfolio', route: '/mypage/docs' },
                   { text: 'Saved Questions', route: '/mypage/saved' },
                   { text: 'Learning Community', route: '/study' },
                   { text: 'Tech Archive', route: '/study/category/all' },
