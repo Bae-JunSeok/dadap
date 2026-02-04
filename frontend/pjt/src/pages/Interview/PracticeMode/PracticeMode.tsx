@@ -24,6 +24,7 @@ const PracticeMode: React.FC = () => {
     debugMsg,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     showHint,
     voiceOptions,
     selectedVoice,
@@ -55,6 +56,7 @@ const PracticeMode: React.FC = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     formatTime,
 
     // last recorded video + skip-next
@@ -64,6 +66,7 @@ const PracticeMode: React.FC = () => {
 
     // modal setters
     setIsFinishModalOpen,
+    setIsExitModalOpen,
   } = usePracticeMode();
 
   return (
@@ -223,6 +226,17 @@ const PracticeMode: React.FC = () => {
         description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
         confirmText="결과 분석 요청"
         cancelText="돌아가기"
+        theme="blue"
+      />
+
+      <ConfirmModal 
+        isOpen={isExitModalOpen}
+        onClose={() => setIsExitModalOpen(false)}
+        onConfirm={onConfirmExit}
+        title="인터뷰 중단"
+        description={`인터뷰를 중단하고 나가시겠습니까?\n진행 중인 내용은 저장되지 않습니다.`}
+        confirmText="나가기"
+        cancelText="취소"
         theme="blue"
       />
     </div>

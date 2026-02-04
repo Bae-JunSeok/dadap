@@ -90,6 +90,7 @@ export const useRealMode = () => {
   const [isPanelMode, setIsPanelMode] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isReadyToStart, setIsReadyToStart] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
 
   // 미디어 스트림 및 타이머 정리 (Cleanup)
   const stopMedia = () => {
@@ -753,8 +754,14 @@ export const useRealMode = () => {
   };
 
   const handleExit = () => {
-      stopMedia();
-      navigate('/');
+    setIsExitModalOpen(true);
+  };
+
+  const onConfirmExit = () => {
+    stopMedia();
+    dispatch(finishInterview());
+    navigate('/');
+    setIsExitModalOpen(false);
   };
 
   return {
@@ -770,6 +777,7 @@ export const useRealMode = () => {
     countdown,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     questions,
     currentQuestion,
     currentIndex,
@@ -800,8 +808,10 @@ export const useRealMode = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     handleSkipToNextQuestion, // Newly added
     setIsFinishModalOpen,
+    setIsExitModalOpen,
     setSelectedVoice,
     setIsVoiceDropdownOpen,
     setRate,

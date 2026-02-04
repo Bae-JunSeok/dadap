@@ -48,7 +48,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           
           {/* 텍스트 */}
           <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-          <p className="text-zinc-400 text-sm leading-relaxed mb-8">
+          <p className="text-zinc-400 text-sm leading-relaxed mb-8 whitespace-pre-line">
             {description}
           </p>
 
