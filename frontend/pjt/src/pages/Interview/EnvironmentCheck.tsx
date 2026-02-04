@@ -547,6 +547,15 @@ const EnvironmentCheck: React.FC = () => {
                     </div>
                 )}
 
+                <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-200 text-sm">
+                    <p className="font-bold flex items-center gap-2 mb-1">
+                        📢 안내
+                    </p>
+                    <p className="text-xs leading-relaxed opacity-90">
+                        정확한 분석을 위해, 소음이 없는 <strong>조용한 곳</strong>에서 진행해주세요.
+                    </p>
+                </div>
+
                 <CheckRow label="웹캠 연결" status={status.webcam} />
                 <CheckRow label="얼굴 인식" status={status.face} subText={status.face !== 'success' ? faceMessage : '중앙 인식 완료'} />
                 <CheckRow label="마이크 설정" status={status.mic} />
