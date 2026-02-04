@@ -59,11 +59,11 @@ const Starter = () => {
             }}
           >
             <div className="relative z-20 flex flex-col items-center pointer-events-none w-full">
-              <span className={`text-[10px] font-black mb-2 ${card.accent} tracking-[0.3em] opacity-80`}>{card.tag}</span>
+              <span className={`text-[10px] font-black mb-2 ${card.accent} group-hover:text-white tracking-[0.3em] opacity-80`}>{card.tag}</span>
               <h2 className="text-3xl font-black mb-4 tracking-tight text-text-main">{card.title}</h2>
               
               {/* START Indicator */}
-              <div className={`${STARTER_STYLES.startIndicator} ${card.accent} bg-white/10 dark:bg-black/20 border border-current/20 flex items-center gap-2`}>
+              <div className={`${STARTER_STYLES.startIndicator} ${card.accent} group-hover:text-white bg-white/10 dark:bg-black/20 border border-current/20 flex items-center gap-2`}>
                 START <span className="transition-transform duration-300 group-hover:translate-x-1.5">→</span>
               </div>
 
