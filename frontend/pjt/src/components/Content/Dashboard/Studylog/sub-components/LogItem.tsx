@@ -1,6 +1,6 @@
 import React from 'react';
 import type { LogData } from '../Studylog.types';
-import { CATEGORY_STYLE, STUDYLOG_STYLES } from '../Studylog.constants';
+import { CATEGORY_STYLE, STUDYLOG_STYLES, CATEGORY_LABELS } from '../Studylog.constants';
 
 interface LogItemProps {
   log: LogData;
@@ -19,7 +19,7 @@ const LogItem: React.FC<LogItemProps> = ({ log }) => {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-text-main truncate">{log.title}</p>
         <p className={`text-[10px] font-black uppercase tracking-widest ${style.color}`}>
-          {log.category}
+          {CATEGORY_LABELS[log.category]}
         </p>
       </div>
       

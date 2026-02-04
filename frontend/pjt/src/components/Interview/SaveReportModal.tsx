@@ -28,20 +28,18 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
         {/* Header */}
         <div className="flex justify-between items-start mb-8">
           <div>
-            <div className="flex items-center gap-2 text-indigo-400 text-[10px] font-black uppercase tracking-[0.2em] mb-2 font-mono">
+            <div className="flex items-center gap-2 text-blue-300 text-[10px] font-black uppercase tracking-[0.2em] mb-2 font-mono">
               <Save size={12} /> Save to Log
             </div>
-            <h2 className="text-3xl font-black italic tracking-tighter uppercase">기록 저장하기</h2>
+            <h2 className="text-3xl font-black tracking-tighter uppercase">기록 저장하기</h2>
           </div>
-          <button onClick={onClose} disabled={isSaving} className="p-2 hover:bg-white/5 rounded-full transition-colors text-zinc-500 hover:text-white disabled:opacity-50">
-            <X size={24} />
-          </button>
+
         </div>
 
         {/* Body */}
         <div className="space-y-6">
           <p className="text-zinc-400 text-sm font-medium leading-relaxed">
-            마이페이지의 <span className="text-white">AI Interview Log</span>에서 확인할 수 있도록 리포트의 제목을 정해주세요.
+            마이페이지의 <span className="text-white">AI Interview Log</span>에서 확인할 수 있도록 <br/>리포트의 제목을 정해주세요.
           </p>
           
           <div className="relative group">
@@ -72,7 +70,7 @@ const SaveReportModal: React.FC<SaveReportModalProps> = ({ isOpen, onClose, onSa
           <button 
             onClick={handleSave}
             disabled={isSaving}
-            className="py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-black shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 uppercase tracking-widest text-xs flex items-center justify-center gap-2 disabled:bg-indigo-800"
+            className="py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-black shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 uppercase tracking-widest text-xs flex items-center justify-center gap-2 disabled:bg-indigo-800"
           >
             {isSaving ? (
               <>

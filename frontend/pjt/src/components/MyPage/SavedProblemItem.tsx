@@ -37,7 +37,7 @@ const SavedProblemItem: React.FC<SavedProblemItemProps> = ({ problem, onSolve, o
       <div className="p-6 rounded-2xl border border-white/10 bg-white/[0.02] flex justify-between items-center">
         <div className="flex-1 pr-6">
           <h3 className="text-lg md:text-xl font-bold text-white line-clamp-2">{problem.title}</h3>
-          <div className="text-sm text-zinc-500 mt-2">{problem.category} • {problem.savedDate}</div>
+          <div className="text-sm text-zinc-500 mt-2">{problem.category} {problem.savedDate}</div>
         </div>
 
         <div className="flex items-center gap-3">

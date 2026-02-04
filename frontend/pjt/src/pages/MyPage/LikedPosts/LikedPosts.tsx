@@ -4,7 +4,7 @@ import MyPageHeader from '../../../components/MyPage/MyPageHeader';
 import { useLikedPosts } from './useLikedPosts';
 import { LikedPostItem } from './components/LikedPostItem';
 import { Pagination } from './components/Pagination';
-import { LIKED_POSTS_VARIANTS, ITEM_VARIANTS, STYLES } from './LikedPosts.constants';
+import { SAVED_PROBLEMS_VARIANTS, LIST_CONTAINER_VARIANTS, STYLES as SAVED_STYLES } from '../SavedProblems/SavedProblems.constants';
 
 const LikedPosts: React.FC = () => {
   const {
@@ -19,7 +19,7 @@ const LikedPosts: React.FC = () => {
 
   return (
     <motion.div
-      variants={LIKED_POSTS_VARIANTS}
+      variants={SAVED_PROBLEMS_VARIANTS}
       initial="hidden"
       animate="visible"
       className="w-full"
@@ -30,8 +30,8 @@ const LikedPosts: React.FC = () => {
       />
 
       <motion.div
-        variants={ITEM_VARIANTS}
-        className={STYLES.container}
+        variants={LIST_CONTAINER_VARIANTS}
+        className={SAVED_STYLES.container}
       >
         <div className="grid grid-cols-1 gap-6">
           {items.length === 0 ? (

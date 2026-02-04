@@ -20,6 +20,7 @@ const RealMode: React.FC = () => {
     countdown,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     currentQuestion,
     currentIndex,
     targetQuestionCount,
@@ -44,9 +45,11 @@ const RealMode: React.FC = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     handleSkipToNextQuestion,
     
     setIsFinishModalOpen,
+    setIsExitModalOpen,
     setSelectedVoice,
     setIsVoiceDropdownOpen,
     setRate,
@@ -134,6 +137,17 @@ const RealMode: React.FC = () => {
         description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
         confirmText="결과 분석 요청"
         cancelText="돌아가기"
+        theme="red"
+      />
+
+      <ConfirmModal
+        isOpen={isExitModalOpen}
+        onClose={() => setIsExitModalOpen(false)}
+        onConfirm={onConfirmExit}
+        title="면접 종료 확인"
+        description="정말로 면접을 종료하시겠습니까? 진행 상황은 저장되지 않습니다."
+        confirmText="종료"
+        cancelText="취소"
         theme="red"
       />
     </div>

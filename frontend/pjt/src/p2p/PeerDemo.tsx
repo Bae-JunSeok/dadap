@@ -351,7 +351,7 @@ const PeerDemo: React.FC = () => {
           <div style={{ color: '#bbb' }}>상대 화면</div>
           <div style={{ background: '#000', borderRadius: 8, overflow: 'hidden', minHeight: 320, maxHeight: Math.max(320, Math.floor(window.innerHeight * 0.75)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <video ref={friendVideoRef} autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#000', maxHeight: Math.max(320, Math.floor(window.innerHeight * 0.75)) + 'px' }} />
-            {(!friendVideoRef.current || !friendVideoRef.current.srcObject) && (
+            {!friendVideoRef.current?.srcObject && (
               <div style={{ position: 'absolute', color: '#666' }}>상대 비디오 대기중...</div>
             )}
           </div>

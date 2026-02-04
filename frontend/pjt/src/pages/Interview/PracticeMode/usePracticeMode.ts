@@ -81,6 +81,7 @@ export const usePracticeMode = () => {
   const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
   const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
   const [isReadyToStart, setIsReadyToStart] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -132,6 +133,7 @@ export const usePracticeMode = () => {
         streamRef.current = mediaStream;
         setStream(mediaStream);
 
+        console.log('[usePracticeMode] getUserMedia OK, tracks:', mediaStream.getTracks().map(t => ({ kind: t.kind, enabled: t.enabled }))); 
         const audioOnlyStream = new MediaStream(mediaStream.getAudioTracks());
         audioStreamRef.current = audioOnlyStream;
 
@@ -644,8 +646,16 @@ export const usePracticeMode = () => {
     const vRecorder = new MediaRecorder(streamRef.current, { mimeType: videoMime });
     const aRecorder = new MediaRecorder(audioStreamRef.current, { mimeType: audioMime });
 
-    vRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunksRef.current.push(e.data); };
-    aRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
+    vRecorder.ondataavailable = (e) => {
+      console.log('[usePracticeMode] video ondataavailable, size=', e.data?.size);
+      if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+    };
+    aRecorder.ondataavailable = (e) => {
+      console.log('[usePracticeMode] audio ondataavailable, size=', e.data?.size);
+      if (e.data.size > 0) audioChunksRef.current.push(e.data);
+    };
+    vRecorder.onerror = (ev) => console.error('[usePracticeMode] video recorder error:', ev);
+    aRecorder.onerror = (ev) => console.error('[usePracticeMode] audio recorder error:', ev);
 
     mediaRecorderRef.current = vRecorder;
     audioRecorderRef.current = aRecorder;
@@ -663,6 +673,9 @@ export const usePracticeMode = () => {
         const checkAndProcess = () => {
           stoppedCount++;
           if (stoppedCount === 2) {
+            const videoSize = recordedChunksRef.current.reduce((s, b) => s + (b.size || 0), 0);
+            const audioSize = audioChunksRef.current.reduce((s, b) => s + (b.size || 0), 0);
+            console.log('[usePracticeMode] stop detected for both recorders — videoBytes=', videoSize, 'audioBytes=', audioSize, 'chunks:', recordedChunksRef.current.length, audioChunksRef.current.length);
             const videoMime = mediaRecorderRef.current?.mimeType || 'video/webm';
             const audioMime = audioRecorderRef.current?.mimeType || 'audio/webm';
             processAndAdvance(new Blob(recordedChunksRef.current, { type: videoMime }), new Blob(audioChunksRef.current, { type: audioMime }), answerTimeRef.current);
@@ -689,8 +702,14 @@ export const usePracticeMode = () => {
   };
 
   const handleExit = () => {
+    setIsExitModalOpen(true);
+  };
+
+  const onConfirmExit = () => {
     stopMedia();
+    dispatch(finishInterview());
     navigate('/');
+    setIsExitModalOpen(false);
   };
 
   const formatTime = (seconds: number) => {
@@ -715,6 +734,7 @@ export const usePracticeMode = () => {
     debugMsg,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     showHint,
     voiceOptions,
     selectedVoice,
@@ -746,6 +766,7 @@ export const usePracticeMode = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     formatTime,
 
     // last recorded video + skip-next
@@ -755,5 +776,6 @@ export const usePracticeMode = () => {
 
     // modal setters
     setIsFinishModalOpen,
+    setIsExitModalOpen,
   } as const;
 };

@@ -1,4 +1,4 @@
-import { Cpu, Globe, Database, Hash, Code2 } from 'lucide-react';
+import { Cpu, Globe, Database, Layers, Code, Monitor, Briefcase } from 'lucide-react';
 import type { CategoryKey, CategoryStyle } from './Studylog.types';
 
 export const MONTH_NAMES = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
@@ -6,17 +6,17 @@ export const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 export const WEEKDAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const CATEGORY_STYLE: Record<CategoryKey, CategoryStyle> = {
-  OS: {
-    icon: Cpu,
-    color: 'text-blue-400',
-    bg: 'bg-blue-900/30',
-    border: 'border-blue-500/20',
-  },
-  NETWORK: {
-    icon: Globe,
+  PORTFOLIO: {
+    icon: Briefcase,
     color: 'text-emerald-400',
     bg: 'bg-emerald-900/30',
     border: 'border-emerald-500/20',
+  },
+  OS: {
+    icon: Cpu,
+    color: 'text-sky-400',
+    bg: 'bg-sky-900/30',
+    border: 'border-sky-500/20',
   },
   DATABASE: {
     icon: Database,
@@ -24,18 +24,40 @@ export const CATEGORY_STYLE: Record<CategoryKey, CategoryStyle> = {
     bg: 'bg-amber-900/30',
     border: 'border-amber-500/20',
   },
-  ALGORITHM: {
-    icon: Hash,
-    color: 'text-purple-400',
-    bg: 'bg-purple-900/30',
-    border: 'border-purple-500/20',
-  },
-  DS: {
-    icon: Code2,
+  BACKEND: {
+    icon: Code,
     color: 'text-rose-400',
     bg: 'bg-rose-900/30',
     border: 'border-rose-500/20',
   },
+  FRONTEND: {
+    icon: Monitor,
+    color: 'text-cyan-400',
+    bg: 'bg-cyan-900/30',
+    border: 'border-cyan-500/20',
+  },
+  NETWORK: {
+    icon: Globe,
+    color: 'text-teal-400',
+    bg: 'bg-teal-900/30',
+    border: 'border-teal-500/20',
+  },
+  DSA: {
+    icon: Layers,
+    color: 'text-purple-400',
+    bg: 'bg-purple-900/30',
+    border: 'border-purple-500/20',
+  },
+};
+
+export const CATEGORY_LABELS: Record<CategoryKey, string> = {
+  PORTFOLIO: 'PORTFOLIO',
+  OS: 'OS',
+  DATABASE: 'DATABASE',
+  BACKEND: 'BACKEND',
+  FRONTEND: 'FRONTEND',
+  NETWORK: 'NETWORK',
+  DSA: 'DSA',
 };
 
 export const STUDYLOG_STYLES = {

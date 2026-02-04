@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-export type CategoryKey = 'OS' | 'NETWORK' | 'DATABASE' | 'ALGORITHM' | 'DS';
+export type CategoryKey = 'PORTFOLIO' | 'OS' | 'DATABASE' | 'BACKEND' | 'FRONTEND' | 'NETWORK' | 'DSA';
 
 export interface LogData {
   id: string;
