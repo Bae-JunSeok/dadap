@@ -81,6 +81,7 @@ export const usePracticeMode = () => {
   const [lastRecordedVideoUrl, setLastRecordedVideoUrl] = useState<string | null>(null);
   const [nextQuestionForSkip, setNextQuestionForSkip] = useState<any | null>(null);
   const [isReadyToStart, setIsReadyToStart] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
 
   const stopMedia = () => {
     if (streamRef.current) {
@@ -701,8 +702,14 @@ export const usePracticeMode = () => {
   };
 
   const handleExit = () => {
+    setIsExitModalOpen(true);
+  };
+
+  const onConfirmExit = () => {
     stopMedia();
+    dispatch(finishInterview());
     navigate('/');
+    setIsExitModalOpen(false);
   };
 
   const formatTime = (seconds: number) => {
@@ -727,6 +734,7 @@ export const usePracticeMode = () => {
     debugMsg,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     showHint,
     voiceOptions,
     selectedVoice,
@@ -758,6 +766,7 @@ export const usePracticeMode = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     formatTime,
 
     // last recorded video + skip-next
@@ -767,5 +776,6 @@ export const usePracticeMode = () => {
 
     // modal setters
     setIsFinishModalOpen,
+    setIsExitModalOpen,
   } as const;
 };
