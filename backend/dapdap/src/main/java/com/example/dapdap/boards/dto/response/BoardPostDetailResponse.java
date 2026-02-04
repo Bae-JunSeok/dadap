@@ -12,6 +12,7 @@ public class BoardPostDetailResponse {
     private Long postId;
     private String title;
     private String authorName;
+    private String authorProfileImageUrl;
     private String content;
     private String imageUrl;
     private long views;

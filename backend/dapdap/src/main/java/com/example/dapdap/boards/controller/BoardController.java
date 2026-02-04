@@ -28,7 +28,7 @@ public class BoardController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false, defaultValue = "latest") String sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
         String normalized = normalizeSort(sort);
         User user = userDetails != null ? userDetails.getUser() : null;
