@@ -48,6 +48,10 @@
 
   --color-category-network: #C084FC;
 
+  /* Hover Overlay Colors */
+  --color-hover-overlay-from: rgba(229, 231, 235, 0.8); /* Equivalent to gray-200/80 */
+  --color-hover-overlay-via: rgba(209, 213, 219, 0.5); /* Equivalent to gray-300/50 */
+
   --color-category-dsa: #F472B6;
 
 
