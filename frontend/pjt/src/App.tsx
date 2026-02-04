@@ -1,51 +1,49 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/Common/ScrollToTop';
 import ScrollToTopButton from './components/Common/ScrollToTopButton';
+import Loading from './components/Common/Loading';
 
 // 레이아웃 및 페이지 임포트
 import MainLayout from './components/Layout/MainLayout';
 import ProtectedRoute from './components/Common/ProtectedRoute';
-// ... (rest of the page imports are the same)
-import Main from './pages/Main';
-import { AuthPage } from './pages/Auth/AuthPage'; // 통합 인증 페이지
-import SocialLoginCallback from './pages/Auth/SocialLoginCallback';
-import MyPage from './pages/MyPage/MyPage'; // MyPage 메인
-import AiInterviewLog from './pages/MyPage/AiInterviewLog'; // AI 면접 로그
-import CsInterviewLog from './pages/MyPage/CsInterviewLog'; // CS 면접 로그
-import SavedProblems from './pages/MyPage/SavedProblems/SavedProblems'; // 저장된 문제
-import AccountSettings from './pages/MyPage/AccountSettings'; // 계정 설정
-import AboutPage from './pages/About/AboutPage';
 
-// 학습 커뮤니티 페이지 임포트
-import StudyList from './pages/Study/StudyList';
-import StudyDetail from './pages/Study/StudyDetail/StudyDetail';
+// Lazy Load Pages
+const Main = React.lazy(() => import('./pages/Main'));
+const AuthPage = React.lazy(() => import('./pages/Auth/AuthPage').then(module => ({ default: module.AuthPage })));
+const SocialLoginCallback = React.lazy(() => import('./pages/Auth/SocialLoginCallback'));
+const MyPage = React.lazy(() => import('./pages/MyPage/MyPage'));
+const AiInterviewLog = React.lazy(() => import('./pages/MyPage/AiInterviewLog'));
+const CsInterviewLog = React.lazy(() => import('./pages/MyPage/CsInterviewLog'));
+const SavedProblems = React.lazy(() => import('./pages/MyPage/SavedProblems/SavedProblems'));
+const AccountSettings = React.lazy(() => import('./pages/MyPage/AccountSettings'));
+const AboutPage = React.lazy(() => import('./pages/About/AboutPage'));
 
-// 커뮤니티 페이지 임포트
-import { CommunityList, CommunityDetail } from './pages/Community/CommunityPage';
-import CreatePostPage from './pages/Community/CreatePostPage';
-import EditPostPage from './pages/Community/EditPostPage';
+const StudyList = React.lazy(() => import('./pages/Study/StudyList'));
+const StudyDetail = React.lazy(() => import('./pages/Study/StudyDetail/StudyDetail'));
 
-// 면접 도메인 페이지 임포트
-import EnvironmentCheck from './pages/Interview/EnvironmentCheck';
-import RealMode from './pages/Interview/RealMode';
-import PracticeMode from './pages/Interview/PracticeMode';
-import InterviewReport from './pages/Interview/InterviewReport';
-import CategorySelectionPage from './pages/Interview/CategorySelectionPage';
-import DocumentSelectionPage from './pages/Interview/DocumentSelectionPage';
+const CommunityList = React.lazy(() => import('./pages/Community/CommunityPage').then(module => ({ default: module.CommunityList })));
+const CommunityDetail = React.lazy(() => import('./pages/Community/CommunityPage').then(module => ({ default: module.CommunityDetail })));
+const CreatePostPage = React.lazy(() => import('./pages/Community/CreatePostPage'));
+const EditPostPage = React.lazy(() => import('./pages/Community/EditPostPage'));
 
-// ✅ [추가됨] 고객지원(Support) 페이지 임포트
-import GuideFAQ from './pages/Support/GuideFAQ';
-import ContactUs from './pages/Support/ContactUs';
-import PrivacyPolicy from './pages/Support/PrivacyPolicy';
+const EnvironmentCheck = React.lazy(() => import('./pages/Interview/EnvironmentCheck'));
+const RealMode = React.lazy(() => import('./pages/Interview/RealMode'));
+const PracticeMode = React.lazy(() => import('./pages/Interview/PracticeMode'));
+const InterviewReport = React.lazy(() => import('./pages/Interview/InterviewReport'));
+const CategorySelectionPage = React.lazy(() => import('./pages/Interview/CategorySelectionPage'));
+const DocumentSelectionPage = React.lazy(() => import('./pages/Interview/DocumentSelectionPage'));
 
-// P2P demo
-import PeerDemo from './p2p/PeerDemo';
+const GuideFAQ = React.lazy(() => import('./pages/Support/GuideFAQ'));
+const ContactUs = React.lazy(() => import('./pages/Support/ContactUs'));
+const PrivacyPolicy = React.lazy(() => import('./pages/Support/PrivacyPolicy'));
 
-import MyPortfolio from './pages/MyPage/MyPortfolio/MyPortfolio';
-import LikedPosts from './pages/MyPage/LikedPosts/LikedPosts';
-import MyStories from './pages/MyPage/MyStories/MyStories';
-import MyPageLayout from './components/Layout/MyPageLayout';
+const PeerDemo = React.lazy(() => import('./p2p/PeerDemo'));
+
+const MyPortfolio = React.lazy(() => import('./pages/MyPage/MyPortfolio/MyPortfolio'));
+const LikedPosts = React.lazy(() => import('./pages/MyPage/LikedPosts/LikedPosts'));
+const MyStories = React.lazy(() => import('./pages/MyPage/MyStories/MyStories'));
+const MyPageLayout = React.lazy(() => import('./components/Layout/MyPageLayout'));
 
 const App: React.FC = () => {
 
@@ -53,6 +51,7 @@ const App: React.FC = () => {
     <>
       <ScrollToTop />
       <ScrollToTopButton />
+      <Suspense fallback={<Loading />}>
       <Routes>
         {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
         <Route element={<MainLayout />}>
@@ -122,6 +121,7 @@ const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+      </Suspense>
     </>
   );
 };
