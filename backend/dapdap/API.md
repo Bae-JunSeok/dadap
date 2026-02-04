@@ -1001,6 +1001,7 @@ Response
         "postId": 10,
         "title": "첫 번째 글",
         "authorName": "alice",
+        "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-1.png",
         "views": 3,
         "likes": 2,
         "createdAt": "2026-01-27T12:00:00",
@@ -1040,6 +1041,7 @@ Response
     "postId": 10,
     "title": "안녕하세요",
     "authorName": "alice",
+    "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-1.png",
     "content": "게시글 내용입니다.",
     "imageUrl": "https://cdn.dapdap.com/boards/user-1/xxx.png",
     "views": 0,
@@ -1068,6 +1070,7 @@ Response
     "postId": 10,
     "title": "안녕하세요",
     "authorName": "alice",
+    "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-1.png",
     "content": "게시글 내용입니다.",
     "imageUrl": "https://cdn.dapdap.com/boards/user-1/xxx.png",
     "views": 1,
@@ -1079,6 +1082,7 @@ Response
         "commentId": 100,
         "parentCommentId": null,
         "authorName": "bob",
+        "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-2.png",
         "content": "댓글입니다.",
         "createdAt": "2026-01-27T12:03:00",
         "replies": [
@@ -1086,6 +1090,7 @@ Response
             "commentId": 101,
             "parentCommentId": 100,
             "authorName": "alice",
+            "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-1.png",
             "content": "대댓글입니다.",
             "createdAt": "2026-01-27T12:04:00",
             "replies": []
@@ -1200,6 +1205,7 @@ Response
     "commentId": 100,
     "parentCommentId": null,
     "authorName": "bob",
+    "authorProfileImageUrl": "https://cdn.dapdap.com/profiles/user-2.png",
     "content": "댓글 내용",
     "createdAt": "2026-01-27T12:03:00",
     "replies": []
