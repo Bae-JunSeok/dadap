@@ -14,4 +14,4 @@ export const VOICE_PRESETS: VoicePreset[] = [
 /**
  * 답변 시작 전 카운트다운 시간 (초)
  */
-export const COUNTDOWN_DURATION = 5;
+export const COUNTDOWN_DURATION = 3;
