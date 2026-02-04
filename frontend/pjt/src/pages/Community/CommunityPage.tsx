@@ -93,6 +93,8 @@ const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: num
 
 export const CommunityList: React.FC = () => {
   const [posts, setPosts] = useState<BoardListItem[]>([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const itemsPerPage = 7;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -109,6 +111,13 @@ export const CommunityList: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const totalPages = Math.max(1, Math.ceil(posts.length / itemsPerPage));
+  React.useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const currentPosts = posts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
@@ -147,8 +156,8 @@ export const CommunityList: React.FC = () => {
               <p className="text-zinc-500">{error}</p>
             </div>
           ) : Array.isArray(posts) && posts.length > 0 ? (
-            // posts가 배열일 때 무조건 렌더링 (key는 postId 없으면 idx)
-            posts.map((post, idx) => (
+            // currentPosts로 페이징된 항목만 렌더링
+            currentPosts.map((post, idx) => (
               <CommunityItem
                 key={post?.postId ?? idx}
                 post={post}
@@ -165,11 +174,25 @@ export const CommunityList: React.FC = () => {
         </main>
 
         <footer className="flex justify-center items-center gap-2 mt-16 pb-16">
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronLeft size={18} /></button>
-          {[1].map(num => (
-            <button key={num} className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${num === 1 ? 'bg-blue-600 text-white border border-blue-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'}`}>{num}</button>
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className={`w-10 h-10 flex items-center justify-center rounded-lg ${currentPage === 1 ? 'bg-white/[0.01] text-zinc-700 cursor-not-allowed' : 'bg-white/[0.02] text-zinc-600 hover:text-white'} border border-white/10 transition-all`}
+          ><ChevronLeft size={18} /></button>
+
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map(num => (
+            <button
+              key={num}
+              onClick={() => setCurrentPage(num)}
+              className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${num === currentPage ? 'bg-blue-600 text-white border border-blue-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'}`}
+            >{num}</button>
           ))}
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronRight size={18} /></button>
+
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className={`w-10 h-10 flex items-center justify-center rounded-lg ${currentPage === totalPages ? 'bg-white/[0.01] text-zinc-700 cursor-not-allowed' : 'bg-white/[0.02] text-zinc-600 hover:text-white'} border border-white/10 transition-all`}
+          ><ChevronRight size={18} /></button>
         </footer>
       </div>
     </div>
@@ -366,7 +389,7 @@ export const CommunityDetail: React.FC = () => {
           </div>
         </div>
 
-        <div className={`${isReply ? 'text-zinc-200 text-sm mt-2' : 'mt-2'}`}>{comment.content}</div>
+        <div className={`${isReply ? 'text-zinc-200 text-sm mt-2' : 'mt-2'} break-words break-all whitespace-pre-wrap`}>{comment.content}</div>
 
         {openReplyParent === comment.commentId && (
           <form onSubmit={(e) => handleReplySubmit(e, comment.commentId)} className="flex gap-2 mt-3">
@@ -619,8 +642,8 @@ export const CommunityDetail: React.FC = () => {
 
         <main className="bg-transparent min-h-[300px]">
             <ReactMarkdown components={{
-              h3: (props) => <h3 className="text-2xl font-bold text-white mt-12 mb-4 border-b border-zinc-800 pb-3" {...props} />,
-              p: (props) => <p className="text-lg text-zinc-300 leading-relaxed my-6" {...props} />,
+              h3: (props) => <h3 className="text-2xl font-bold text-white mt-12 mb-4 border-b border-zinc-800 pb-3 break-words break-all whitespace-pre-wrap" {...props} />,
+              p: (props) => <p className="text-lg text-zinc-300 leading-relaxed my-6 break-words break-all whitespace-pre-wrap" {...props} />,
               ul: (props) => <ul className="list-disc list-inside my-6 pl-4 space-y-3" {...props} />,
               code(props) {
                 const { inline, className, children, ...rest } = props as any;
@@ -636,7 +659,7 @@ export const CommunityDetail: React.FC = () => {
                     </SyntaxHighlighter>
                   </div>
                 ) : (
-                  <code className="text-amber-400 bg-zinc-800/80 rounded px-1.5 py-1 text-sm font-mono" {...rest}>{children}</code>
+                  <code className="text-amber-400 bg-zinc-800/80 rounded px-1.5 py-1 text-sm font-mono break-words whitespace-pre-wrap" {...rest}>{children}</code>
                 );
               }
             }}>
