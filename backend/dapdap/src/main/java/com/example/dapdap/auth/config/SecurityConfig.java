@@ -71,6 +71,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/test/**").permitAll()
                 .requestMatchers("/learning/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/boards", "/boards/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
                 // 나머지는 인증 필요
