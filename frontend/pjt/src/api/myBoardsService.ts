@@ -37,13 +37,28 @@ export type BoardListItem = {
 
 export type BoardListResponse = {
   posts: BoardListItem[];
+  page?: number;
+  size?: number;
+  totalElements?: number;
+  totalPages?: number;
 }
 
 export const boardsService = {
   // 게시글 목록 조회
-  getBoards: async (sort: 'latest' | 'likes' | 'views' = 'latest'): Promise<BoardListResponse> => {
-    const res = await axiosInstance.get<GlobalApiResponse<BoardListResponse>>(`/boards?sort=${sort}`);
-    return res.data; 
+  getBoards: async (
+    opts: 'latest' | 'likes' | 'views' | { sort?: 'latest' | 'likes' | 'views'; page?: number; size?: number } = 'latest'
+  ): Promise<BoardListResponse> => {
+    const resolved =
+      typeof opts === 'string'
+        ? { sort: opts, page: undefined, size: undefined }
+        : { sort: opts.sort ?? 'latest', page: opts.page, size: opts.size };
+    const params = new URLSearchParams();
+    if (resolved.sort) params.set('sort', resolved.sort);
+    if (typeof resolved.page === 'number') params.set('page', String(resolved.page));
+    if (typeof resolved.size === 'number') params.set('size', String(resolved.size));
+    const query = params.toString();
+    const res = await axiosInstance.get<GlobalApiResponse<BoardListResponse>>(`/boards${query ? `?${query}` : ''}`);
+    return res.data;
   },
 
   // 게시글 상세 조회

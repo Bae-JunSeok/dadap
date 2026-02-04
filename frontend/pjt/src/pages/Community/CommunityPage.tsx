@@ -95,20 +95,26 @@ export const CommunityList: React.FC = () => {
   const [posts, setPosts] = useState<BoardListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sort, setSort] = useState<'latest' | 'likes' | 'views'>('latest');
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
   const navigate = useNavigate();
 
   React.useEffect(() => {
-    boardsService.getBoards()
+    setLoading(true);
+    boardsService.getBoards({ sort, page, size })
       .then((data) => {
-        console.log('[boardsService.getBoards] 응답:', data);
-        setPosts(data.posts);
+        console.log('[boardsService.getBoards] ??:', data);
+        setPosts(data.posts || []);
+        setTotalPages(typeof data.totalPages === 'number' ? data.totalPages : 1);
       })
       .catch((err) => {
-        setError('게시글을 불러오지 못했습니다.');
-        console.error('[boardsService.getBoards] 에러:', err);
+        setError('???? ???? ?????.');
+        console.error('[boardsService.getBoards] ??:', err);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [sort, page, size]);
 
   return (
     <div className="relative min-h-screen w-full bg-[#050505] pb-20 font-sans text-white overflow-hidden">
@@ -127,27 +133,47 @@ export const CommunityList: React.FC = () => {
           </p>
         </div>
 
-        {/* 글쓰기 버튼 추가 */}
-        <div className="flex justify-end mb-6">
+        <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-bold uppercase tracking-widest text-zinc-500">Sort</label>
+            <select
+              value={sort}
+              onChange={(e) => { setSort(e.target.value as 'latest' | 'likes' | 'views'); setPage(0); }}
+              className="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest border border-white/15 bg-gradient-to-b from-zinc-900/80 to-zinc-900/40 text-white/90 shadow-[0_8px_20px_rgba(0,0,0,0.35),inset_0_0_0_1px_rgba(255,255,255,0.03)] hover:border-white/30 focus:outline-none focus:border-white/50 focus:shadow-[0_0_0_2px_rgba(59,130,246,0.35)]"
+            >
+              <option value="latest" className="bg-zinc-900 text-white">Latest</option>
+              <option value="likes" className="bg-zinc-900 text-white">Likes</option>
+              <option value="views" className="bg-zinc-900 text-white">Views</option>
+            </select>
+            <label className="text-xs font-bold uppercase tracking-widest text-zinc-500 ml-2">Size</label>
+            <select
+              value={size}
+              onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}
+              className="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest border border-white/15 bg-gradient-to-b from-zinc-900/80 to-zinc-900/40 text-white/90 shadow-[0_8px_20px_rgba(0,0,0,0.35),inset_0_0_0_1px_rgba(255,255,255,0.03)] hover:border-white/30 focus:outline-none focus:border-white/50 focus:shadow-[0_0_0_2px_rgba(59,130,246,0.35)]"
+            >
+              <option value={10} className="bg-zinc-900 text-white">10</option>
+              <option value={20} className="bg-zinc-900 text-white">20</option>
+              <option value={30} className="bg-zinc-900 text-white">30</option>
+            </select>
+          </div>
           <button
             className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow transition-colors"
             onClick={() => navigate('/community/create')}
           >
-            글쓰기
+            ???
           </button>
         </div>
 
         <main className="border-t border-zinc-800/50">
           {loading ? (
             <div className="text-center py-20 border-b border-zinc-800/50">
-              <p className="text-zinc-500">로딩 중...</p>
+              <p className="text-zinc-500">?? ?..</p>
             </div>
           ) : error ? (
             <div className="text-center py-20 border-b border-zinc-800/50">
               <p className="text-zinc-500">{error}</p>
             </div>
           ) : Array.isArray(posts) && posts.length > 0 ? (
-            // posts가 배열일 때 무조건 렌더링 (key는 postId 없으면 idx)
             posts.map((post, idx) => (
               <CommunityItem
                 key={post?.postId ?? idx}
@@ -159,18 +185,74 @@ export const CommunityList: React.FC = () => {
             ))
           ) : (
             <div className="text-center py-20 border-b border-zinc-800/50">
-              <p className="text-zinc-500">게시글이 없습니다.</p>
+              <p className="text-zinc-500">???? ????.</p>
             </div>
           )}
         </main>
 
-        <footer className="flex justify-center items-center gap-2 mt-16 pb-16">
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronLeft size={18} /></button>
-          {[1].map(num => (
-            <button key={num} className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${num === 1 ? 'bg-blue-600 text-white border border-blue-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'}`}>{num}</button>
-          ))}
-          <button className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all"><ChevronRight size={18} /></button>
-        </footer>
+        {totalPages > 1 && (
+          <footer className="flex justify-center items-center gap-2 mt-16 pb-16">
+            <button
+              className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all disabled:opacity-40"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page <= 0}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            {(() => {
+              const windowSize = 8;
+              const start = Math.max(0, Math.min(page - 2, totalPages - windowSize));
+              const end = Math.min(totalPages, start + windowSize);
+              const pages = Array.from({ length: end - start }, (_, i) => start + i);
+              const showLeftEllipsis = start > 0;
+              const showRightEllipsis = end < totalPages;
+              return (
+                <>
+                  {showLeftEllipsis && (
+                    <>
+                      <button
+                        onClick={() => setPage(0)}
+                        className="w-10 h-10 rounded-lg font-bold text-sm transition-colors bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white"
+                      >
+                        1
+                      </button>
+                      <span className="text-zinc-600 px-2">...</span>
+                    </>
+                  )}
+                  {pages.map((idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setPage(idx)}
+                      className={`w-10 h-10 rounded-lg font-bold text-sm transition-colors ${
+                        idx === page ? 'bg-blue-600 text-white border border-blue-500' : 'bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
+                  {showRightEllipsis && (
+                    <>
+                      <span className="text-zinc-600 px-2">...</span>
+                      <button
+                        onClick={() => setPage(totalPages - 1)}
+                        className="w-10 h-10 rounded-lg font-bold text-sm transition-colors bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white"
+                      >
+                        {totalPages}
+                      </button>
+                    </>
+                  )}
+                </>
+              );
+            })()}
+            <button
+              className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/[0.02] border border-white/10 text-zinc-600 hover:text-white transition-all disabled:opacity-40"
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page >= totalPages - 1}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </footer>
+        )}
       </div>
     </div>
   );
