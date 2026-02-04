@@ -7,31 +7,49 @@ export const STARTER_STYLES = {
     group relative flex flex-col items-center justify-center p-8 text-center
     w-[260px] h-[320px] md:w-[320px] md:h-[380px] rounded-[3rem] overflow-hidden
     appearance-none outline-none focus:outline-none select-none
-    transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]
+    transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
+    hover:scale-105 hover:z-30
     light:bg-white light:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)]
     dark:bg-zinc-900/40 dark:backdrop-blur-3xl dark:border dark:border-white/10
-    after:absolute after:inset-0 after:rounded-[3rem] after:p-[2px] after:bg-gradient-to-br after:from-[var(--color-hover-overlay-from)] after:via-[var(--color-hover-overlay-via)] after:to-transparent after:mask-[linear-gradient(#fff_0_0)_content-box,linear-gradient(#fff_0_0)] after:mask-composite-exclude after:opacity-0 hover:after:opacity-100 after:transition-opacity after:duration-300
+    after:absolute after:inset-0 after:rounded-[3rem] after:p-[2px] 
+    after:bg-[linear-gradient(110deg,var(--color-hover-overlay-from),var(--color-hover-overlay-via),transparent)] 
+    after:bg-[length:200%_100%] hover:after:animate-shimmer
+    after:mask-[linear-gradient(#fff_0_0)_content-box,linear-gradient(#fff_0_0)] 
+    after:mask-composite-exclude after:opacity-0 hover:after:opacity-100 after:transition-opacity after:duration-300
+    tracking-tight
   `,
-  startIndicator: "mt-4 px-4 py-1.5 rounded-full text-[10px] font-black tracking-[0.2em] transition-all duration-300 group-hover:scale-110",
+  startIndicator: "mt-6 px-8 py-2.5 rounded-full text-[11px] font-black tracking-[0.2em] transition-all duration-300 group-hover:bg-white/20",
   gridPattern: "absolute inset-0 opacity-[0.05] pointer-events-none [mask-image:radial-gradient(ellipse_at_center,black,transparent)]",
   innerGlow: "absolute inset-0 rounded-[3rem] pointer-events-none opacity-20 group-hover:opacity-100 transition-opacity duration-700 [box-shadow:inset_0_20px_60px_-10px_var(--glow-color)]",
   systemLabel: "hidden",
   headlineContainer: "relative z-20 text-center mb-6",
-  headlineTitle: "text-3xl md:text-4xl font-black tracking-tighter text-text-main mb-3 leading-tight",
+  headlineTitle: "text-3xl md:text-4xl font-black tracking-tight text-text-main mb-3 leading-tight",
   headlineSubtitle: "text-text-sub text-xs md:text-sm font-bold tracking-[0.4em] uppercase opacity-80",
   
   cardTag: "text-[10px] font-bold tracking-[0.3em] uppercase bg-white/5 px-2 py-0.5 rounded-full border border-white/10",
-  cardTitle: "text-3xl font-black tracking-tighter text-text-main transition-all duration-500 group-hover:scale-95 group-hover:opacity-0",
+  cardTitle: "text-3xl font-black tracking-tight text-text-main transition-all duration-500",
   
-  cardDescription: "absolute inset-0 flex items-center justify-center text-base font-medium leading-relaxed max-w-[85%] mx-auto opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 pointer-events-none whitespace-pre-line",
+  cardDescription: "absolute inset-0 flex items-center justify-center text-base font-medium leading-relaxed max-w-[85%] mx-auto opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 pointer-events-none whitespace-pre-line tracking-tight",
   
   startButtonText: "mt-8 flex items-center gap-3 text-xs font-bold tracking-[0.4em] text-text-sub transition-all duration-300",
   
   startButtonIconContainer: "w-10 h-10 rounded-full border border-border-main flex items-center justify-center transition-all duration-500 shadow-xl",
   
-  animateFadeInUp: `
-    .animate-fade-in-up { animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  floatingAnimation: `
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .animate-float {
+      animation: float 3.5s ease-in-out infinite;
+    }
+    .animate-shimmer {
+      animation: shimmer 3s infinite linear;
+    }
   `,
 };
 
