@@ -12,6 +12,7 @@ public class BoardCommentResponse {
     private Long commentId;
     private Long parentCommentId;
     private String authorName;
+    private String authorProfileImageUrl;
     private String content;
     private LocalDateTime createdAt;
     private List<BoardCommentResponse> replies;
