@@ -371,3 +371,11 @@
 *::-webkit-scrollbar {
   display: none !important; /* Chrome, Safari, Opera */
 }
+
+* {
+  caret-color: transparent;
+}
+
+input, textarea, [contenteditable="true"] {
+  caret-color: auto;
+}
