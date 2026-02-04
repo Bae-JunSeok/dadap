@@ -5,6 +5,7 @@ export type BoardPost = {
   postId: number;
   title: string;
   authorName: string;
+  authorProfileImageUrl?: string | null;
   content: string;
   imageUrl: string | null;
   views: number;
@@ -19,6 +20,7 @@ export type BoardComment = {
   commentId: number;
   parentCommentId: number | null;
   authorName: string;
+  authorProfileImageUrl?: string | null;
   content: string;
   createdAt: string;
   replies: BoardComment[];
@@ -28,6 +30,7 @@ export type BoardListItem = {
   postId: number;
   title: string;
   authorName: string;
+  authorProfileImageUrl?: string | null;
   views: number;
   likes: number;
   liked: boolean;
