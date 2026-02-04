@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Loader, Lightbulb, Settings } from 'lucide-react';
+import { Loader, Lightbulb, Settings } from 'lucide-react';
 import ConfirmModal from '../../../components/Common/ConfirmModal';
 
 import { usePracticeMode } from './usePracticeMode';
@@ -24,6 +24,7 @@ const PracticeMode: React.FC = () => {
     debugMsg,
     isFetchingQuestion,
     isFinishModalOpen,
+    isExitModalOpen,
     showHint,
     voiceOptions,
     selectedVoice,
@@ -55,6 +56,7 @@ const PracticeMode: React.FC = () => {
     handleFinish,
     onConfirmFinish,
     handleExit,
+    onConfirmExit,
     formatTime,
 
     // last recorded video + skip-next
@@ -64,13 +66,13 @@ const PracticeMode: React.FC = () => {
 
     // modal setters
     setIsFinishModalOpen,
+    setIsExitModalOpen,
   } = usePracticeMode();
 
   return (
     <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
       <header className="px-6 py-4 flex items-center justify-between bg-[#121212] border-b border-white/5 z-10 shrink-0">
           <div className="flex items-center gap-4">
-              <Menu className="w-6 h-6 text-zinc-400" />
               <h1 className="text-xl font-bold italic text-blue-500 tracking-wider">Practice Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
                   Question {currentIndex + 1} / 5
@@ -224,6 +226,17 @@ const PracticeMode: React.FC = () => {
         description="모든 질문이 완료되었습니다. 결과를 제출하고 분석을 시작하시겠습니까?"
         confirmText="결과 분석 요청"
         cancelText="돌아가기"
+        theme="blue"
+      />
+
+      <ConfirmModal 
+        isOpen={isExitModalOpen}
+        onClose={() => setIsExitModalOpen(false)}
+        onConfirm={onConfirmExit}
+        title="인터뷰 중단"
+        description={`인터뷰를 중단하고 나가시겠습니까?\n진행 중인 내용은 저장되지 않습니다.`}
+        confirmText="나가기"
+        cancelText="취소"
         theme="blue"
       />
     </div>

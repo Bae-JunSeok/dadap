@@ -28,7 +28,7 @@ const StudyLog: React.FC = () => {
       {/* --- Top Row: Full Width Title --- */}
       <header className="md:col-span-12 mb-2">
         <h1 className="text-2xl font-black tracking-tighter text-text-main uppercase italic">
-          Learning Archive
+          Study Log
         </h1>
       </header>
 
