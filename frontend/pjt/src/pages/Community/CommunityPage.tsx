@@ -28,6 +28,7 @@ const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: num
   const title = post.title || '(제목 없음)';
   const authorName = post.authorName || '알 수 없음';
   const createdAt = post.createdAt ? String(post.createdAt).slice(0, 10) : '';
+  const views = typeof post.views === 'number' ? post.views : 0;
   const likes = typeof post.likes === 'number' ? post.likes : 0;
   return (
     <div 
@@ -45,14 +46,22 @@ const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: num
             {title}
           </h3>
         </div>
-        <div className="flex items-center gap-6 text-zinc-500 text-sm font-medium mt-2 sm:mt-0">
+          <div className="flex items-center gap-6 text-zinc-500 text-sm font-medium mt-2 sm:mt-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
-              <img src="/images/cat_logo.png" alt="user" className="w-full h-full object-cover" />
+              <img
+                src={post.authorProfileImageUrl || "/images/cat_logo.png"}
+                alt="user"
+                className="w-full h-full object-cover"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
+              />
             </div>
             <span className="text-zinc-400">{authorName}</span>
           </div>
           <span className="text-zinc-600 hidden sm:block">{createdAt}</span>
+          <span className="text-zinc-600 hidden sm:flex items-center gap-2">
+            <Eye size={14} /> <span className="text-zinc-400">조회수 {views}</span>
+          </span>
           <div
             className={`flex items-center gap-2 transition-colors ${post.liked ? 'text-rose-400' : 'hover:text-rose-400'}`}
             onClick={async (e) => {
@@ -411,7 +420,14 @@ export const CommunityDetail: React.FC = () => {
       <li key={comment.commentId} className={containerCls}>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
-            <div className={`${isReply ? 'w-7 h-7' : 'w-9 h-9'} rounded-full bg-zinc-700 flex items-center justify-center text-xs text-zinc-300 font-bold`}>{(comment.authorName || '?').slice(0,1).toUpperCase()}</div>
+            <div className={`${isReply ? 'w-7 h-7' : 'w-9 h-9'} rounded-full bg-zinc-700 overflow-hidden border border-zinc-700`}>
+              <img
+                src={comment.authorProfileImageUrl || "/images/cat_logo.png"}
+                alt={comment.authorName || 'user'}
+                className="w-full h-full object-cover"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
+              />
+            </div>
             <div className="flex flex-col">
               <span className={`font-semibold ${isReply ? 'text-sm text-zinc-200' : 'text-zinc-300'}`}>{comment.authorName}</span>
               <span className="text-xs text-zinc-500">{comment.createdAt?.slice(0, 16).replace('T', ' ')}</span>
@@ -652,7 +668,7 @@ export const CommunityDetail: React.FC = () => {
               <div className="flex items-center gap-4">
                 <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 overflow-hidden">
                   <img
-                    src="/images/cat_logo.png"
+                    src={post.authorProfileImageUrl || "/images/cat_logo.png"}
                     alt="Author"
                     className="w-full h-full object-cover"
                     onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/cat_logo.png'; }}
