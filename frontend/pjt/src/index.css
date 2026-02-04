@@ -181,11 +181,11 @@
 
 @layer base {
 
-  body {
+    body {
 
-    @apply bg-bg-main text-text-main font-sans min-h-screen transition-colors duration-300 m-0 p-0 overflow-x-hidden;
+      @apply scrollbar-hide bg-bg-main text-text-main font-sans min-h-screen transition-colors duration-300 m-0 p-0 overflow-x-hidden;
 
-  }
+    }
 
  
 
@@ -355,4 +355,15 @@
 
   background-color: var(--text-sub); /* 호버 시에는 서브 텍스트 컬러 활용 */
 
+}
+
+
+/* Force-hide all scrollbars globally (fallback for components using their own scrollbars) */
+* {
+  -ms-overflow-style: none !important; /* IE and Edge */
+  scrollbar-width: none !important; /* Firefox */
+}
+
+*::-webkit-scrollbar {
+  display: none !important; /* Chrome, Safari, Opera */
 }
