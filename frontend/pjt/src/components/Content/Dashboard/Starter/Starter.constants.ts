@@ -2,19 +2,16 @@ import type { CardItem } from './Starter.types';
 
 export const STARTER_STYLES = {
   container: "relative flex flex-col items-center text-text-main font-sans overflow-hidden h-auto py-8 bg-transparent", 
-  cardWrapper: "relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 w-full max-w-screen-lg mx-auto px-3 md:px-6 py-4 overflow-y-auto md:overflow-visible custom-scrollbar",
+  cardWrapper: "relative z-10 flex flex-nowrap md:flex-wrap justify-start md:justify-center -space-x-20 md:-space-x-32 w-full max-w-screen-2xl mx-auto px-12 py-24 overflow-x-auto md:overflow-visible hide-scrollbar [perspective:1500px]",
   cardBase: `
     group relative flex flex-col items-center justify-center p-8 text-center
-    aspect-square rounded-2xl overflow-hidden
-    bg-bg-card border border-border-main backdrop-blur-3xl backdrop-saturate-[180%]
+    w-[280px] h-[280px] md:w-[350px] md:h-[350px] rounded-3xl overflow-hidden
+    bg-white/[0.03] border border-white/10 backdrop-blur-2xl backdrop-saturate-[180%]
     appearance-none outline-none focus:outline-none select-none
-    transition-all duration-1000 ease-[cubic-bezier(0.23,1,0.32,1)]
-    hover:scale-[1.02]
-    hover:rounded-[50%]
-    hover:shadow-[0_20px_50px_-20px_rgba(255,255,255,0.3)]
-    dark:bg-white/[0.08] dark:border-white/20
-    light:bg-black/[0.05] light:border-black/10
+    transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]
+    after:absolute after:inset-0 after:rounded-3xl after:border after:border-white/20 after:opacity-0 hover:after:opacity-100 after:transition-opacity
   `,
+  systemLabel: "absolute top-4 right-6 text-[8px] font-mono tracking-[0.2em] text-white/30 uppercase",
   headlineContainer: "relative z-20 text-center mb-6",
   headlineTitle: "text-3xl md:text-4xl font-black tracking-tight text-text-main mb-3 leading-tight",
   headlineSubtitle: "text-text-sub text-xs md:text-sm font-bold tracking-[0.4em] uppercase opacity-80",
@@ -70,5 +67,16 @@ export const STARTER_CARD_DATA: CardItem[] = [
     accent: 'text-emerald-500', 
     glow: 'shadow-[inset_0_0_20px_rgba(16,185,129,0.08)]', 
     hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(16,185,129,0.15),0_0_20px_rgba(16,185,129,0.4)] group-hover:border-emerald-500/70'
+  },
+  { 
+    id: 'p2p', 
+    tag: 'SYSTEM 04', 
+    title: '스터디룸', 
+    desc: `동료들과 실시간
+    면접 연습`, 
+    bg: 'group-hover:bg-orange-500/15 dark:group-hover:bg-orange-500/30', 
+    accent: 'text-orange-500', 
+    glow: 'shadow-[inset_0_0_20px_rgba(249,115,22,0.08)]', 
+    hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(249,115,22,0.15),0_0_20px_rgba(249,115,22,0.4)] group-hover:border-orange-500/70'
   }
 ];
