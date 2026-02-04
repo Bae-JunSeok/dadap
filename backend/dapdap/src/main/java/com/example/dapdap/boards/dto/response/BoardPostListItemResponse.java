@@ -11,6 +11,7 @@ public class BoardPostListItemResponse {
     private Long postId;
     private String title;
     private String authorName;
+    private String authorProfileImageUrl;
     private long views;
     private long likes;
     private boolean liked;

@@ -71,6 +71,7 @@ public class BoardService {
                         p.getId(),
                         p.getTitle(),
                         p.getAuthor().getNickname(),
+                        p.getAuthor().getProfileUrl(),
                         p.getViews(),
                         p.getLikes(),
                         likedPostIds.contains(p.getId()),
@@ -227,6 +228,7 @@ public class BoardService {
                 saved.getId(),
                 parent != null ? parent.getId() : null,
                 saved.getAuthor().getNickname(),
+                saved.getAuthor().getProfileUrl(),
                 saved.getContent(),
                 saved.getCreatedAt(),
                 List.of()
@@ -254,6 +256,7 @@ public class BoardService {
                 post.getId(),
                 post.getTitle(),
                 post.getAuthor().getNickname(),
+                post.getAuthor().getProfileUrl(),
                 post.getContent(),
                 post.getImageUrl(),
                 post.getViews(),
@@ -342,6 +345,7 @@ public class BoardService {
                     comment.getId(),
                     comment.getParent() != null ? comment.getParent().getId() : null,
                     comment.getAuthor().getNickname(),
+                    comment.getAuthor().getProfileUrl(),
                     comment.getContent(),
                     comment.getCreatedAt(),
                     new ArrayList<>()
