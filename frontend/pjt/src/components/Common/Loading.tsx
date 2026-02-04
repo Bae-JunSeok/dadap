@@ -3,12 +3,12 @@ import LoadingLogo from './LoadingLogo';
 
 const Loading = () => {
   return (
-    <div className="fixed inset-0 bg-black flex flex-col items-center justify-center z-50 overflow-hidden">
+    <div className="fixed inset-0 bg-bg-main flex flex-col items-center justify-center z-50 overflow-hidden">
       
       {/* 마스코트 이미지와 흰색 원형 배경 */}
       <div className="relative w-80 h-80 flex items-center justify-center animate-float-pulse">
-        {/* 흰색 원형 배경 */}
-        <div className="absolute w-64 h-64 bg-white rounded-full opacity-100"></div>
+        {/* 흰색 원형 배경 - 시맨틱한 bg-bg-surface 적용 및 테두리 추가 */}
+        <div className="absolute w-64 h-64 bg-bg-surface border border-border-main rounded-full opacity-100 shadow-xl"></div>
         {/* 고양이 마스코트 (z-index로 흰색 원형 위에 오도록 설정) */}
         <img
           src="/images/cat_mascot.png"
@@ -22,8 +22,8 @@ const Loading = () => {
         <LoadingLogo />
       </div>
       
-      {/* 로딩 텍스트 */}
-      <p className="mt-8 text-white text-xl font-semibold">
+      {/* 로딩 텍스트 - 시맨틱한 text-text-main 및 text-h3 적용 */}
+      <p className="mt-8 text-text-main text-h3 font-semibold">
         서비스를 준비 중입니다...
       </p>
       
