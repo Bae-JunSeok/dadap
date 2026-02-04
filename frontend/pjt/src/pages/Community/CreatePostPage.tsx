@@ -6,7 +6,6 @@ const CreatePostPage: React.FC = () => {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const maxContentLength = 800;
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -47,12 +46,8 @@ const CreatePostPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    if (content.length > maxContentLength) {
-      setError(`내용은 최대 ${maxContentLength}자까지 입력할 수 있습니다.`);
-      return;
-    }
     setLoading(true);
+    setError(null);
     try {
       const req = imageFile ? { title, content } : { title, content, imageUrl: null };
       const res = await boardsService.createBoard(req, imageFile || undefined);
@@ -91,18 +86,10 @@ const CreatePostPage: React.FC = () => {
             <label className="block mb-2 font-semibold">내용</label>
             <textarea
               value={content}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val.length <= maxContentLength) setContent(val);
-                else setContent(val.slice(0, maxContentLength));
-              }}
+              onChange={(e) => setContent(e.target.value)}
               className="w-full px-4 py-2 rounded bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-blue-500 min-h-[200px]"
               required
             />
-            <div className="flex justify-end mt-2 text-sm text-zinc-400">
-              <span className={`${content.length >= maxContentLength ? 'text-rose-400 font-semibold' : ''}`}>{content.length}</span>
-              <span className="ml-1">/ {maxContentLength}자</span>
-            </div>
           </div>
 
           <div className="mb-6">
