@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Loader, Lightbulb, Settings } from 'lucide-react';
+import { Loader, Lightbulb, Settings } from 'lucide-react';
 import ConfirmModal from '../../../components/Common/ConfirmModal';
 
 import { usePracticeMode } from './usePracticeMode';
@@ -70,7 +70,6 @@ const PracticeMode: React.FC = () => {
     <div className="h-screen w-full bg-[#121212] text-white overflow-hidden flex flex-col">
       <header className="px-6 py-4 flex items-center justify-between bg-[#121212] border-b border-white/5 z-10 shrink-0">
           <div className="flex items-center gap-4">
-              <Menu className="w-6 h-6 text-zinc-400" />
               <h1 className="text-xl font-bold italic text-blue-500 tracking-wider">Practice Mode</h1>
               <div className="ml-4 px-3 py-1 rounded-full bg-zinc-800 text-xs text-zinc-400 font-mono">
                   Question {currentIndex + 1} / 5
