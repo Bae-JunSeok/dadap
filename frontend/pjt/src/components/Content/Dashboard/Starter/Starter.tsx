@@ -33,7 +33,7 @@ const Starter = () => {
 
 
   return (
-    <section className="relative w-full h-[600px] flex flex-col items-center justify-center overflow-visible px-4">
+    <section className="relative w-full h-fit py-16 flex flex-col items-center overflow-visible px-4">
       <div className="w-full mt-2">
         <h1 className="text-2xl font-black tracking-tighter text-text-main uppercase italic text-left">
           Start Your AI Interview
@@ -41,7 +41,7 @@ const Starter = () => {
       </div>
 
       {/* 카드 데크 영역 */}
-      <div className="relative w-full h-full flex items-center justify-center overflow-visible mt-6">
+      <div className="relative w-full grid grid-cols-2 gap-4 lg:grid-cols-4 place-items-center mt-6">
         {STARTER_CARD_DATA.map((card, i) => (
           <button
             key={card.id}
