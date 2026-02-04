@@ -55,25 +55,50 @@ const App: React.FC = () => {
       <Routes>
         {/* 모든 서비스 페이지의 공통 레이아웃 적용 */}
         <Route element={<MainLayout />}>
+          
+          {/* =========================================
+              [Public Routes] 비로그인 접근 가능
+          ========================================= */}
           <Route path="/" element={<Main />} />
           <Route path="/about" element={<AboutPage />} />
 
-          {/* 커뮤니티 라우트 */}
-          <Route path="/community">
-            <Route index element={<CommunityList />} />
-            <Route path="create" element={<CreatePostPage />} />
-            <Route path="edit/:id" element={<EditPostPage />} />
-            <Route path=":id" element={<CommunityDetail />} />
-          </Route>
+          {/* 커뮤니티 (목록/상세 조회) */}
+          <Route path="/community" element={<CommunityList />} />
+          <Route path="/community/:id" element={<CommunityDetail />} />
 
           {/* 통합 인증 라우트 */}
           <Route path="/login" element={<AuthPage />} />
           <Route path="/signup" element={<AuthPage />} />
           <Route path="/password-reset" element={<AuthPage />} />
           <Route path="/oauth/:provider/redirect" element={<SocialLoginCallback />} />
-		  
-		            {/* 보호된 라우트 */}
+
+          {/* 학습 커뮤니티 도메인 */}
+          <Route path="/study">
+            <Route index element={<Navigate to="/study/category/all" replace />} />
+            <Route path="category/:category" element={<StudyList />} />
+            <Route path="post/:id" element={<StudyDetail />} />
+          </Route>          
+
+          {/* 고객지원(Support) 도메인 */}
+          <Route path="/support">
+            <Route path="guide" element={<GuideFAQ />} />
+            <Route path="contact" element={<ContactUs />} />
+            <Route path="privacy" element={<PrivacyPolicy />} />
+          </Route>
+
+          {/* P2P demo page (local testing) */}
+          <Route path="/p2p" element={<PeerDemo />} />
+
+
+          {/* =========================================
+              [Protected Routes] 로그인 필수
+          ========================================= */}
           <Route element={<ProtectedRoute />}>
+            
+            {/* 커뮤니티 (작성/수정) - 로그인 필요 */}
+            <Route path="/community/create" element={<CreatePostPage />} />
+            <Route path="/community/edit/:id" element={<EditPostPage />} />
+
             {/* 마이페이지 라우트 그룹 */}
             <Route path="/mypage" element={<MyPageLayout />}>
               <Route index element={<MyPage />} />
@@ -97,23 +122,6 @@ const App: React.FC = () => {
               <Route path="report" element={<InterviewReport />} />
             </Route>
           </Route>
-
-          {/* 학습 커뮤니티 도메인 */}
-          <Route path="/study">
-            <Route index element={<Navigate to="/study/category/all" replace />} />
-            <Route path="category/:category" element={<StudyList />} />
-            <Route path="post/:id" element={<StudyDetail />} />
-          </Route>          
-
-          {/* ✅ [추가됨] 고객지원(Support) 도메인 */}
-          <Route path="/support">
-            <Route path="guide" element={<GuideFAQ />} />
-            <Route path="contact" element={<ContactUs />} />
-            <Route path="privacy" element={<PrivacyPolicy />} />
-          </Route>
-
-          {/* P2P demo page (local testing) */}
-          <Route path="/p2p" element={<PeerDemo />} />
 
         </Route>
         
