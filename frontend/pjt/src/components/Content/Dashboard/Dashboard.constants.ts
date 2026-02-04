@@ -28,9 +28,9 @@ export const DASHBOARD_STYLES = {
   tabButtonBase: "relative px-5 py-3 text-sm font-bold rounded-xl transition-all duration-200 flex items-center gap-2",
   tabButtonActive: "text-text-main bg-bg-card",
   tabButtonInactive: "text-text-muted hover:text-text-sub hover:bg-bg-card",
-  viewAreaContainer: "w-full h-auto min-h-[500px] relative overflow-hidden rounded-3xl backdrop-blur-xl bg-bg-surface shadow-[0_0_0_1px_var(--border-main),0_20px_40px_-20px_rgba(0,0,0,0.5)]",
+  viewAreaContainer: "w-full h-auto min-h-[600px] relative overflow-visible rounded-3xl backdrop-blur-xl bg-bg-surface shadow-[0_0_0_1px_var(--border-main)] [perspective:2000px]",
   topHighlight: "absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-text-main/30 to-transparent opacity-50",
-  contentWrapper: "w-full h-full p-4 md:p-6",
+  contentWrapper: "w-full h-full p-8 overflow-visible flex items-center justify-center",
   customScrollbarStyles: `
     .custom-scrollbar::-webkit-scrollbar { width: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: var(--scroll-track); }
