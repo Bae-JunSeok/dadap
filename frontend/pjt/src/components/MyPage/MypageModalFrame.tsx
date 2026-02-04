@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import MypageIcon from './MypageIcon';
 
 interface MypageModalFrameProps {
@@ -28,13 +29,13 @@ const MypageModalFrame: React.FC<MypageModalFrameProps> = ({
   if (!open) return null;
 
   const confirmBtnClass = confirmType === 'error'
-    ? "btn-danger-outline"
-    : "btn-primary";
-  const cancelBtnClass = "btn-secondary-outline";
+    ? "flex-1 py-3 rounded-xl font-bold transition-all bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20"
+    : "flex-1 py-3 rounded-xl font-bold transition-all bg-accent-primary text-white hover:bg-accent-primary/90 shadow-lg shadow-accent-primary/20";
+  const cancelBtnClass = "flex-1 py-3 rounded-xl font-bold transition-all bg-bg-card border border-border-main text-text-sub hover:text-text-main hover:bg-bg-surface";
 
   const iconType = type === 'confirm' ? (confirmType || 'info') : type;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-bg-main/80 animate-in fade-in duration-200">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-bg-main/80 animate-in fade-in duration-200">
       <div className={`w-[370px] bg-bg-surface border border-border-main rounded-xl p-8 shadow-lg relative`}>
         <button onClick={onClose} className="absolute top-4 right-4 text-text-muted hover:text-text-main/80 transition-colors">
           <span className="text-2xl font-bold">×</span>
@@ -61,14 +62,15 @@ const MypageModalFrame: React.FC<MypageModalFrameProps> = ({
           ) : (
             <button
               onClick={onClose}
-              className="w-full btn-primary"
+              className="w-full py-3 rounded-xl font-bold transition-all bg-accent-primary text-white hover:bg-accent-primary/90 shadow-lg shadow-accent-primary/20"
             >
               {buttonText}
             </button>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
