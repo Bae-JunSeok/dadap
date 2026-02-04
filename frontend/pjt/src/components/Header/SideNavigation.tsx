@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, LogOut, Home, Info, BookOpen, Mic, User, Users } from 'lucide-react';
+import { X, LogOut, Home, Info, BookOpen, Mic, User, Users, MessageSquare } from 'lucide-react';
 import Logo from './Logo';
 import type { SideNavigationProps } from './Header.types';
 import { useHeader } from './useHeader';
@@ -11,9 +11,10 @@ const SideNavigation: React.FC<SideNavigationProps> = ({ isOpen, setIsOpen }) =>
     { index: '01', title: 'HOME', path: '/', icon: <Home size={18} />, items: ['Dashboard'] },
     { index: '02', title: 'ABOUT', path: '/about', icon: <Info size={18} />, items: ['Service Intro'] },
     { index: '03', title: 'STUDY', path: '/study', icon: <BookOpen size={18} />, items: ['DB', 'OS', 'DSA', 'FE', 'BE', 'NW'] },
-    { index: '04', title: 'INTERVIEW', path: '/interview', icon: <Mic size={18} />, items: ['경험 면접', 'IT 기술 면접'] },
-    { index: '05', title: 'P2P INTERVIEW', path: '/p2p', icon: <Users size={18} />, items: ['1:1 Interview'] },
-    { index: '06', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Docs', 'History'] },
+    { index: '04', title: 'COMMUNITY', path: '/community', icon: <MessageSquare size={18} />, items: ['커뮤니티'] },
+    { index: '05', title: 'INTERVIEW', path: '/interview', icon: <Mic size={18} />, items: ['경험 면접', 'IT 기술 면접'] },
+    { index: '06', title: 'P2P INTERVIEW', path: '/p2p', icon: <Users size={18} />, items: ['1:1 Interview'] },
+    { index: '07', title: 'MY PAGE', path: '/mypage', icon: <User size={18} />, items: ['Docs', 'History'] },
   ];
 
   return (
