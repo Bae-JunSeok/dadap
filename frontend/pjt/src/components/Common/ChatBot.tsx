@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Loader2 } from 'lucide-react'; // 아이콘 추가
+import { CHATBOT_QUICK_ITEMS } from './chatbotFaq';
 
 interface ChatBotProps {
   isVisible: boolean;
@@ -68,6 +69,16 @@ const ChatBot: React.FC<ChatBotProps> = ({ isVisible, setIsVisible }) => {
     }, 1500);
   };
 
+  const handleQuickReply = (answer: string) => {
+    const aiMsg: Message = {
+      id: Date.now(),
+      text: answer,
+      sender: 'ai',
+      timestamp: new Date(),
+    };
+    setMessages(prev => [...prev, aiMsg]);
+  };
+
   // 엔터키 핸들러
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -107,6 +118,19 @@ const ChatBot: React.FC<ChatBotProps> = ({ isVisible, setIsVisible }) => {
 
             {/* 2. 대화 내용 (스크롤 영역) */}
             <div className="flex-1 p-4 overflow-y-auto bg-transparent scrollbar-hide text-white space-y-4">
+              {/* 빠른 선택 버튼 */}
+              <div className="flex flex-wrap gap-2">
+                {CHATBOT_QUICK_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => handleQuickReply(item.answer)}
+                    className="px-3 py-1.5 text-xs font-semibold rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/40 hover:bg-white/5 transition-colors"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
               {messages.map((msg) => (
                 <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[85%] px-3 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
