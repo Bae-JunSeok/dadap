@@ -4,21 +4,14 @@ export const STARTER_STYLES = {
   container: "relative flex flex-col items-center text-text-main font-sans h-auto py-12 bg-transparent", 
   cardWrapper: "relative z-10 flex items-center justify-center w-full max-w-screen-2xl mx-auto py-[100px] px-24 overflow-visible [perspective:1200px] [transform-style:preserve-3d]",
   cardBase: `
-    group relative flex flex-col items-center justify-center p-8 text-center
-    w-[260px] h-[320px] md:w-[320px] md:h-[380px] rounded-[3rem] overflow-hidden
+    group relative flex flex-col items-center justify-start pt-10 px-6 pb-8 text-center
+    w-[260px] h-[320px] md:w-[280px] md:h-[360px] rounded-3xl overflow-hidden
     appearance-none outline-none focus:outline-none select-none
-    transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
-    hover:scale-105 hover:z-30
-    light:bg-white light:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)]
-    dark:bg-zinc-900/40 dark:backdrop-blur-3xl dark:border dark:border-white/10
-    after:absolute after:inset-0 after:rounded-[3rem] after:p-[2px] 
-    after:bg-[linear-gradient(110deg,var(--color-hover-overlay-from),var(--color-hover-overlay-via),transparent)] 
-    after:bg-[length:200%_100%] hover:after:animate-shimmer
-    after:mask-[linear-gradient(#fff_0_0)_content-box,linear-gradient(#fff_0_0)] 
-    after:mask-composite-exclude after:opacity-0 hover:after:opacity-100 after:transition-opacity after:duration-300
-    tracking-tight
+    bg-zinc-900/70 border border-zinc-800/80 backdrop-blur-xl
+    transition-all duration-300 ease-in-out
+    hover:!border-white/30 hover:-translate-y-2
   `,
-  startIndicator: "mt-6 px-8 py-2.5 rounded-full text-[11px] font-black tracking-[0.2em] transition-all duration-300 group-hover:bg-white/20",
+  startIndicator: "absolute bottom-8 px-10 py-3 rounded-full text-xs font-black tracking-widest uppercase bg-zinc-800/50 border border-zinc-700/80 transition-all duration-300 group-hover:bg-white/5 group-hover:border-white/10 group-hover:text-white",
   gridPattern: "absolute inset-0 opacity-[0.05] pointer-events-none [mask-image:radial-gradient(ellipse_at_center,black,transparent)]",
   innerGlow: "absolute inset-0 rounded-[3rem] pointer-events-none opacity-20 group-hover:opacity-100 transition-opacity duration-700 [box-shadow:inset_0_20px_60px_-10px_var(--glow-color)]",
   systemLabel: "hidden",
@@ -40,7 +33,7 @@ export const STARTER_STYLES = {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-8px); }
     }
-    @keyframes shimmer {
+    .animate-shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
@@ -60,10 +53,10 @@ export const STARTER_CARD_DATA: CardItem[] = [
     title: '경험 면접', 
     desc: `자기소개서와 포트폴리오
     맥락 분석과 디테일한 질문`, 
-    bg: 'group-hover:bg-blue-500/15 dark:group-hover:bg-blue-500/30', 
+    bg: '', 
     accent: 'text-blue-500', 
     glow: 'shadow-[inset_0_0_20px_rgba(59,130,246,0.08)]', 
-    hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(59,130,246,0.15),0_0_20px_rgba(59,130,246,0.4)] group-hover:border-blue-500/70',
+    hoverGlow: 'group-hover:shadow-[inset_0_0_40px_-10px_rgba(59,130,246,0.3)] group-hover:!border-blue-500/60',
   },
   { 
     id: 'cs', 
@@ -71,10 +64,10 @@ export const STARTER_CARD_DATA: CardItem[] = [
     title: 'IT 기술 면접', 
     desc: `CS 핵심 이론
     심층 검증`, 
-    bg: 'group-hover:bg-purple-500/15 dark:group-hover:bg-purple-500/30', 
+    bg: '', 
     accent: 'text-purple-500', 
     glow: 'shadow-[inset_0_0_20px_rgba(168,85,247,0.08)]', 
-    hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(168,85,247,0.15),0_0_20px_rgba(168,85,247,0.4)] group-hover:border-purple-500/70',
+    hoverGlow: 'group-hover:shadow-[inset_0_0_40px_-10px_rgba(168,85,247,0.3)] group-hover:!border-purple-500/60',
   },
   { 
     id: 'p2p', 
@@ -82,10 +75,10 @@ export const STARTER_CARD_DATA: CardItem[] = [
     title: 'P2P 스터디룸', 
     desc: `다른 사용자와의
     면접 스터디 플랫폼`, 
-    bg: 'group-hover:bg-orange-500/15 dark:group-hover:bg-orange-500/30', 
+    bg: '', 
     accent: 'text-orange-500', 
     glow: 'shadow-[inset_0_0_20px_rgba(249,115,22,0.08)]', 
-    hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(249,115,22,0.15),0_0_20px_rgba(249,115,22,0.4)] group-hover:border-orange-500/70',
+    hoverGlow: 'group-hover:shadow-[inset_0_0_40px_-10px_rgba(249,115,22,0.3)] group-hover:!border-orange-500/60',
   },
   { 
     id: 'archive', 
@@ -93,9 +86,9 @@ export const STARTER_CARD_DATA: CardItem[] = [
     title: '학습 아카이브', 
     desc: `합격에 가까워지는
     전략적 답변 데이터`, 
-    bg: 'group-hover:bg-emerald-500/15 dark:group-hover:bg-emerald-500/30', 
+    bg: '', 
     accent: 'text-emerald-500', 
     glow: 'shadow-[inset_0_0_20px_rgba(16,185,129,0.08)]', 
-    hoverGlow: 'group-hover:shadow-[inset_0_0_30px_rgba(16,185,129,0.15),0_0_20px_rgba(16,185,129,0.4)] group-hover:border-emerald-500/70',
+    hoverGlow: 'group-hover:shadow-[inset_0_0_40px_-10px_rgba(16,185,129,0.3)] group-hover:!border-emerald-500/60',
   },
 ];
