@@ -52,12 +52,15 @@ export const useStudylog = () => {
 
   const mapCategoryNameToKey = (name: string): CategoryKey => {
     const n = name.toLowerCase();
+    if (n.includes('운영') || n.includes('운영체제')) return 'OS';
     if (n.includes('os')) return 'OS';
     if (n.includes('network') || n.includes('네트워크')) return 'NETWORK';
     if (n.includes('db') || n.includes('database') || n.includes('데이터')) return 'DATABASE';
-    if (n.includes('algorithm') || n.includes('알고리즘')) return 'ALGORITHM';
-    if (n.includes('ds') || n.includes('자료구조')) return 'DS';
-    return 'ALGORITHM';
+    if (n.includes('portfolio') || n.includes('포트폴리오')) return 'PORTFOLIO';
+    if (n.includes('backend') || n.includes('백엔드')) return 'BACKEND';
+    if (n.includes('front') || n.includes('frontend') || n.includes('프론트')) return 'FRONTEND';
+    if (n.includes('dsa') || n.includes('자료구조') || n.includes('algorithm') || n.includes('알고리즘')) return 'DSA';
+    return 'DSA';
   };
 
   const availableYears = useMemo(() => {
