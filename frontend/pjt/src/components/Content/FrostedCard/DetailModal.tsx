@@ -65,8 +65,6 @@ const DetailModal: React.FC<DetailModalProps> = ({ selectedItem, onClose }) => {
 
             <div className="relative z-10 mt-12 md:mt-0 space-y-4 text-xs font-mono text-text-muted">
                <p>DOC-ID: {String(selectedItem.id).toUpperCase()}</p>
-               <p>ACCESS: LEVEL-3</p>
-               <p>DATE: 2026.01.21</p>
             </div>
           </div>
 
