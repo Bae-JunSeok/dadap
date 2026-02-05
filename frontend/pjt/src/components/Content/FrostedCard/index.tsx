@@ -46,6 +46,7 @@ const FrostedCard: React.FC = () => {
         <DetailModal 
           selectedItem={selectedItem}
           onClose={() => setSelectedItem(null)}
+          summaryMaxLength={150}
         />
       )}
 
