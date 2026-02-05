@@ -324,7 +324,7 @@ const InterviewReport: React.FC = () => {
 
   const charsPerMinStatus = useMemo(() => {
     if (typeof charsPerMin !== 'number') return null;
-    if (charsPerMin > 300) return { label: '빠름', tone: 'text-rose-600', bg: 'bg-rose-50' };
+    if (charsPerMin > 350) return { label: '빠름', tone: 'text-rose-600', bg: 'bg-rose-50' };
     if (charsPerMin < 200) return { label: '느림', tone: 'text-amber-600', bg: 'bg-amber-50' };
     return { label: '보통', tone: 'text-emerald-600', bg: 'bg-emerald-50' };
   }, [charsPerMin]);
