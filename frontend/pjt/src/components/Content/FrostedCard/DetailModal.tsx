@@ -76,7 +76,6 @@ const DetailModal: React.FC<DetailModalProps> = ({ selectedItem, onClose, summar
         style={{ perspective: '1000px' }}
         onClick={e => e.stopPropagation()}
       >
-        {/* 배경 데코레이션 (가독성 저하로 제거) */}
         
         <div className="flex flex-col h-full max-h-[95vh]">
           {/* 상단: 타이틀 및 핵심 정보 (X 버튼 포함) */}
