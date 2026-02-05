@@ -24,6 +24,14 @@ export const useAccountSettings = () => {
   const [formData, setFormData] = useState<AccountSettingsFormData>(INITIAL_FORM_DATA);
 
   const isSocialUser = !!socialType;
+  const isNicknameValid = (value: string) => {
+    if (value.length < 2 || value.length > 20) return false;
+    const allowedRegex = /^[A-Za-z0-9가-힣]+$/;
+    const jamoOnlyRegex = /^[\u3131-\u3163]+$/;
+    if (!allowedRegex.test(value)) return false;
+    if (jamoOnlyRegex.test(value)) return false;
+    return true;
+  };
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -60,6 +68,11 @@ export const useAccountSettings = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'nickname') {
+      const trimmed = value.slice(0, 20);
+      setFormData(prev => ({ ...prev, [name]: trimmed }));
+      return;
+    }
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -131,6 +144,16 @@ export const useAccountSettings = () => {
     setIsLoading(true);
 
     try {
+      if (!isNicknameValid(formData.nickname)) {
+        setModal({
+          open: true,
+          message: '사용할 수 없는 닉네임입니다.',
+          type: 'error',
+        });
+        setIsLoading(false);
+        return;
+      }
+
       const profileResponse = await mypageService.updateProfile({
         nickname: formData.nickname,
         bio: formData.bio
