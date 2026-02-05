@@ -75,7 +75,7 @@ const Main: React.FC = React.memo(() => {
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col items-center md:items-start w-full gap-8"
+            className="flex flex-col items-center md:items-start w-full gap-8 md:-ml-40"
           >
             <motion.span variants={itemVariants} className="text-accent-primary font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
               AI Interview Solution
@@ -85,7 +85,7 @@ const Main: React.FC = React.memo(() => {
               <span className="text-transparent" style={{ WebkitTextStroke: '1px var(--text-main)' }}>증명하세요</span>
 
             </motion.h1>
-            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end gap-8 md:gap-24 w-full">
+            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end gap-8 md:gap-28 w-full">
                 <p className="text-text-main/90 max-w-3xl text-base md:text-lg lg:text-xl leading-relaxed font-bold break-keep text-center md:text-left">
                     다답(DADAP)은 <br/>
                     AI 기술을 통해 CS 지식의 깊이를 진단하고<br/>
