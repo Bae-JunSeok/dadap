@@ -178,8 +178,7 @@ const CsInterviewLog: React.FC = () => {
       className="w-full"
     >
       <MyPageHeader
-        title="CS Interview Log"
-        description="컴퓨터 사이언스 지식 테스트 상세 기록입니다."
+        title="CS 지식 면접 기록"
       >
       </MyPageHeader>
 

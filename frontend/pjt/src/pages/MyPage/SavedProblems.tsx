@@ -74,7 +74,7 @@ const SavedProblems: React.FC = () => {
           category: it.categoryName ?? String(it.categoryId ?? ''),
           subCategory: '',
           title: it.title,
-          difficulty: (it.difficulty === 1 ? 'Easy' : it.difficulty === 2 ? 'Medium' : 'Hard'),
+          difficulty: (it.difficulty === 1 ? '쉬움' : it.difficulty === 2 ? '보통' : '어려움'),
           savedDate: '',
           tags: [],
         }));
@@ -129,7 +129,7 @@ const SavedProblems: React.FC = () => {
       className="w-full"
     >
       <MyPageHeader
-        title="Saved Problems"
+        title="저장한 문제"
         showDot={false}
       />
 
@@ -141,7 +141,7 @@ const SavedProblems: React.FC = () => {
             onClick={() => { setCategory(c as any); setPage(1); }}
             className={`px-4 py-2 rounded-full text-sm font-semibold ${category === c ? 'bg-indigo-500 text-white shadow-[0_6px_20px_rgba(99,102,241,0.3)]' : 'bg-white/5 text-zinc-300 hover:bg-white/10'}`}
           >
-            {c === 'ALL' ? 'ALL' : c === 'STUDY' ? 'STUDY' : 'COMMUNITY'}
+            {c === 'ALL' ? '전체' : c === 'STUDY' ? '학습' : '커뮤니티'}
           </button>
         ))}
       </div>
@@ -182,7 +182,7 @@ const SavedProblems: React.FC = () => {
                           category: it.categoryName ?? String(it.categoryId ?? ''),
                           subCategory: '',
                           title: it.title,
-                          difficulty: (it.difficulty === 1 ? 'Easy' : it.difficulty === 2 ? 'Medium' : 'Hard'),
+                          difficulty: (it.difficulty === 1 ? '쉬움' : it.difficulty === 2 ? '보통' : '어려움'),
                           savedDate: '',
                           tags: [],
                         }));
@@ -213,13 +213,13 @@ const SavedProblems: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <button
                         onClick={(e) => { e.stopPropagation(); removeSavedBoard(entry.data.id); }}
-                        title="Remove"
+                        title="삭제"
                         className="w-9 h-9 rounded-md flex items-center justify-center border border-white/10 bg-white/5 text-zinc-300 hover:bg-rose-600/10 hover:text-rose-400 hover:border-rose-400 transition-colors"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v2"/></svg>
                       </button>
 
-                      <button onClick={() => navigate(`/community/${entry.data.id}`, { state: { from: '/mypage/saved' } })} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white">View</button>
+                      <button onClick={() => navigate(`/community/${entry.data.id}`, { state: { from: '/mypage/saved' } })} className="px-3 py-2 rounded bg-zinc-700 hover:bg-zinc-600 text-white">보기</button>
                     </div>
                   </div>
                 </motion.div>

@@ -3,6 +3,7 @@ import { motion, useScroll } from 'framer-motion';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import Dashboard from '../components/Content/Dashboard/Dashboard';
 import FrostedCard from '../components/Content/FrostedCard';
+import HeroImageSlider from '../components/Content/HeroImageSlider';
 
 const MarqueeItem = ({ text, onClick }: { text: string; onClick?: () => void }) => (
   <button
@@ -61,40 +62,51 @@ const Main: React.FC = React.memo(() => {
       />
 
       {/* 1. Hero Section */}
-      <section className="h-[100dvh] w-full snap-start flex flex-col justify-center items-center relative overflow-hidden bg-bg-main px-6">
-        <div className="relative z-10 w-full max-w-7xl mx-auto">
+      <section
+        className="h-[100dvh] w-full snap-start flex flex-col justify-center items-center relative overflow-visible px-6 bg-transparent"
+      >
+        {/* 배경 이미지: 절대 레이어로 배치하여 텍스트 앞/뒤 레이어 제어 */}
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          {/* 이미지 슬라이더 */}
+          <HeroImageSlider />
+        </div>
+        <div className="relative z-30 w-full max-w-7xl mx-auto flex items-start justify-center min-h-[72vh] px-6 md:px-0">
           <motion.div 
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col items-start w-full"
+            className="flex flex-col items-center md:items-start w-full gap-8 md:-ml-40"
           >
             <motion.span variants={itemVariants} className="text-accent-primary font-bold tracking-[0.3em] text-xs md:text-sm lg:text-base mb-4 md:mb-6 uppercase">
               AI Interview Solution
             </motion.span>
-            <motion.h1 variants={itemVariants} className="font-black tracking-tighter text-text-main uppercase whitespace-nowrap leading-[1.1] mb-6 md:mb-8">
+            <motion.h1 variants={itemVariants} className="font-black tracking-tighter text-text-main uppercase text-4xl md:text-6xl lg:text-7xl leading-tight mb-6 md:mb-8 text-center md:text-left">
               당신의 역량을<br />
               <span className="text-transparent" style={{ WebkitTextStroke: '1px var(--text-main)' }}>증명하세요</span>
+
             </motion.h1>
-            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center gap-8 md:gap-24 w-full">
-              <p className="text-text-sub max-w-lg text-sm md:text-base lg:text-lg leading-relaxed font-bold break-keep">
+            <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end gap-8 md:gap-28 w-full">
+                <p className="text-text-main/90 max-w-3xl text-base md:text-lg lg:text-xl leading-relaxed font-bold break-keep text-center md:text-left">
                     다답(DADAP)은 <br/>
                     AI 기술을 통해 CS 지식의 깊이를 진단하고<br/>
                     포트폴리오에 숨겨진 기술적 가치를 분석합니다.<br/>
                     정밀한 피드백 데이터로 당신의 가능성을 현실로 만드세요.
                    </p>
-               <motion.div 
-                 animate={{ x: [0, 10, 0] }} 
-                 transition={{ duration: 2, repeat: Infinity }}
-                 className="flex items-center gap-4 text-text-main font-black tracking-widest uppercase text-xs md:text-sm group cursor-pointer whitespace-nowrap"
-                 onClick={() => document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' })}
-               >
-                 START WORKSPACE <div className="w-12 h-[1px] bg-text-main group-hover:w-20 transition-all duration-500" />
-               </motion.div>
             </motion.div>
           </motion.div>
+          {/* START WORKSPACE 버튼: 왼쪽 하단에 절대 배치, 크기 확대 */}
+            <div className="absolute left-1/2 bottom-6 md:bottom-12 z-40 transform -translate-x-1/2">
+            <button
+              onClick={() => document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' })}
+              className="group flex items-center gap-6 text-text-main font-extrabold uppercase tracking-widest text-lg md:text-2xl lg:text-3xl px-6 py-3 md:px-8 md:py-4 bg-transparent transform transition-all duration-300 hover:-translate-y-1 hover:scale-105 focus:outline-none"
+              style={{ letterSpacing: '0.12em' }}
+            >
+              <span>START WORKSPACE</span>
+              <div className="w-20 h-[3px] bg-white group-hover:w-40 transition-all duration-300" />
+            </button>
+          </div>
         </div>
-        
+
         <div className="absolute left-0 bottom-12 md:bottom-16 w-full z-10 pointer-events-auto">
           <div className="w-full overflow-hidden flex justify-center">
             <div className="w-full bg-bg-main py-4 border-y border-border-main">
@@ -157,7 +169,7 @@ const Main: React.FC = React.memo(() => {
       </section>
 
       {/* 4. Archive Section */}
-      <section className="h-[100dvh] w-full snap-start flex flex-col relative bg-bg-surface pt-24">
+      <section className="h-[100dvh] w-full snap-start flex flex-col relative bg-bg-main dark:bg-black pt-24" style={{ backgroundColor: 'var(--bg-main)' }}>
         <div className="w-full h-full flex flex-col overflow-hidden">
           <motion.div 
             initial={{ opacity: 0, x: 30 }}

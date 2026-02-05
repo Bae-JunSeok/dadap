@@ -175,8 +175,7 @@ const AiInterviewLog: React.FC = () => {
       className="w-full"
     >
       <MyPageHeader
-        title="AI Interview Log"
-        description="AI 면접 데이터 상세 기록입니다."
+        title="AI 면접 기록"
       >
       </MyPageHeader>
 
