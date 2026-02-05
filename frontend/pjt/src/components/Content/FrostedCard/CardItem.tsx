@@ -54,23 +54,23 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
       </div>
 
       {/* 2. 내부 종이 (제목) */}
-      <div className="absolute inset-x-4 bottom-4 min-h-[192px] glass-ui rounded-lg
+      <div className="absolute inset-x-4 bottom-4 min-h-[192px] glass-ui rounded-2xl border border-border-subtle
                       flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                       [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2]">
-        <span className="text-text-sub text-xs font-bold uppercase mb-2 tracking-[0.2em] border-b border-border-subtle pb-1">Document</span>
-        <h3 className="text-text-main text-lg md:text-xl font-black leading-snug text-right transition-all group-hover:scale-105 break-keep line-clamp-3">
+        <span className="text-text-sub text-xs font-bold uppercase mb-2 tracking-[0.2em] border-b border-border-subtle pb-1">QUESTION</span>
+        <h3 className="text-text-main text-lg md:text-xl  font-black leading-snug text-right transition-all group-hover:scale-105 break-keep line-clamp-3">
           {item.title}
         </h3>
       </div>
 
       {/* 3. 폴더 앞면 (카테고리) */}
       <div 
-        className="absolute inset-x-0 bottom-0 h-[156px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
+        className="absolute inset-x-0 bottom-0 h-[156px] rounded-2xl rounded-b-2xl [transform:translateZ(40px)] z-[3]
                    flex flex-col justify-end items-end p-6 border-t border-border-subtle shadow-[-20px_-20px_40px_var(--border-subtle)]"
         style={folderFrontStyle}
       >
         <div className="text-right w-full overflow-hidden">
-          <p className="text-[11px] font-black text-text-main/70 uppercase tracking-[0.2em] mb-0.5">Index Section</p>
+          <p className="text-[11px] font-black text-text-main/70 uppercase tracking-[0.2em] mb-0.5">CATEGORY</p>
           <h4 className={`text-lg md:text-xl font-black leading-tight tracking-tighter drop-shadow-md ${currentCategory.colorClass}`}>
             {currentCategory.name}
           </h4>
