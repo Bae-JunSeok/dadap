@@ -14,20 +14,20 @@ import MypageModal from '../../components/MyPage/MypageModal';
 const CONTENT_SECTIONS = [
   { 
     id: 'ai', 
-    title: "AI Interview Log", 
-    description: "Deep-learning based behavioral analysis data.", 
+    title: "AI 면접 기록", 
+    description: "자기소개서/포트폴리오 면접 기록", 
     path: "/mypage/ai-log"
   },
   { 
     id: 'cs', 
-    title: "CS Knowledge Log", 
-    description: "Hierarchical retrieval performance records.",
+    title: "CS 면접 기록", 
+    description: "CS 지식 면접 기록",
     path: "/mypage/cs-log"
   },
   { 
     id: 'saved', 
-    title: "Saved Problems", 
-    description: "Curated list for intensive review.",
+    title: "저장한 문제", 
+    description: "저장한 문제 목록",
     path: "/mypage/saved"
   },
 ];
@@ -262,8 +262,8 @@ const MyPage: React.FC = () => {
       {/* Activity Sections */}
       <section className="flex-1 flex flex-col min-h-0">
         <div className="flex items-end justify-between px-2 mb-6 shrink-0">
-           <h3 className="text-4xl font-black tracking-tighter uppercase text-text-main leading-none">Archives</h3>
-           <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Updated: {lastUpdated}</span>
+           <h3 className="text-4xl font-black tracking-tighter uppercase text-text-main leading-none">활동 기록</h3>
+           <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">최근 업데이트: {lastUpdated}</span>
         </div>
         
         <div className="grid gap-4 flex-1">

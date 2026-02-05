@@ -28,7 +28,7 @@ const SavedProblems: React.FC = () => {
       className="w-full"
     >
       <MyPageHeader
-        title="Saved Problems"
+        title="저장한 문제"
         showDot={false}
       />
 

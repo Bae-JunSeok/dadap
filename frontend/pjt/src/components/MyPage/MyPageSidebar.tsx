@@ -9,9 +9,9 @@ import type { RootState } from '../../redux/store';
 import { setLogout } from '../../redux/slices/authSlice';
 
 const MENU_ITEMS = [
-  { id: 'docs', icon: <FolderOpen size={18} />, label: "Docs", path: "/mypage/docs" },
-  { id: 'likes', icon: <Heart size={18} />, label: "Liked Posts", path: "/mypage/likes", color: "group-hover:text-accent-primary" },
-  { id: 'posts', icon: <MessageSquare size={18} />, label: "My Stories", path: "/mypage/stories" },
+  { id: 'docs', icon: <FolderOpen size={18} />, label: "내 문서", path: "/mypage/docs" },
+  { id: 'likes', icon: <Heart size={18} />, label: "좋아요 한 글", path: "/mypage/likes", color: "group-hover:text-accent-primary" },
+  { id: 'posts', icon: <MessageSquare size={18} />, label: "내가 쓴 글", path: "/mypage/stories" },
 ];
 
 const MyPageSidebar: React.FC = () => {
@@ -59,9 +59,9 @@ const MyPageSidebar: React.FC = () => {
             />
           </div>
           <div className="text-center">
-            <h3 className="font-black tracking-tighter uppercase text-text-main mb-1">{nickname || 'User'}</h3>
+            <h3 className="font-black tracking-tighter uppercase text-text-main mb-1">{nickname || '사용자'}</h3>
             <span className="px-3 py-1 rounded-full bg-bg-main border border-border-subtle text-xs font-black tracking-widest text-accent-primary uppercase shadow-md">
-              {email || 'MEMBER'}
+              {email || '멤버'}
             </span>
           </div>
         </div>
@@ -87,14 +87,14 @@ const MyPageSidebar: React.FC = () => {
             className="flex items-center gap-3 w-full p-4 rounded-2xl text-text-muted hover:text-text-main hover:bg-bg-main transition-all text-sm font-bold tracking-tight group"
           >
             <Settings size={18} className="group-hover:rotate-45 transition-transform" />
-            Account Settings
+            계정 설정
           </button>
           <button 
             onClick={handleLogout}
             className="flex items-center gap-3 w-full p-4 rounded-2xl text-rose-500 hover:text-rose-400 hover:bg-bg-main border border-transparent transition-all text-sm font-bold tracking-tight"
           >
             <LogOut size={18} />
-            Logout
+            로그아웃
           </button>
         </div>
       </motion.div>

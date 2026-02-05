@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loader, Lightbulb, Settings } from 'lucide-react';
+import { Loader, Lightbulb, Settings, Play } from 'lucide-react';
 import ConfirmModal from '../../../components/Common/ConfirmModal';
 
 import { usePracticeMode } from './usePracticeMode';
@@ -113,14 +113,20 @@ const PracticeMode: React.FC = () => {
       <div className="flex-1 flex min-h-0">
           <div className="flex-1 relative bg-zinc-900 border-r border-white/5 p-6 flex flex-col justify-center">
              <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-blue-900/20">
-                {isProcessing && lastRecordedVideoUrl ? (
-                  <video
-                    src={lastRecordedVideoUrl}
-                    autoPlay
-                    loop
-                    className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
-                  />
-                ) : (
+                 {isProcessing && lastRecordedVideoUrl ? (
+                    <>
+                      <video
+                        src={lastRecordedVideoUrl}
+                        autoPlay
+                        loop
+                        className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"
+                      />
+                      <div className="absolute top-6 left-6 flex items-center gap-2 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-blue-500/50 z-10">
+                        <Play className="w-3 h-3 fill-blue-500 text-blue-500" />
+                        <span className="text-xs font-bold text-white tracking-wider">답변 영상 재생 중</span>
+                      </div>
+                    </>
+                  ) : (
                   <>
                     {!stream && (
                       <div className="absolute inset-0 flex items-center justify-center z-50 bg-black/90">
