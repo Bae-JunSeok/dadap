@@ -82,7 +82,8 @@ const Main: React.FC = React.memo(() => {
             </motion.span>
             <motion.h1 variants={itemVariants} className="font-black tracking-tighter text-text-main uppercase text-4xl md:text-6xl lg:text-7xl leading-tight mb-6 md:mb-8 text-center md:text-left">
               당신의 역량을<br />
-              <span className="text-text-main dark:text-white" style={{ WebkitTextStroke: '1px var(--text-main)' }}>증명하세요</span>
+              <span className="text-transparent" style={{ WebkitTextStroke: '1px var(--text-main)' }}>증명하세요</span>
+
             </motion.h1>
             <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-end gap-8 md:gap-24 w-full">
                 <p className="text-text-main/90 max-w-3xl text-base md:text-lg lg:text-xl leading-relaxed font-bold break-keep text-center md:text-left">
@@ -94,10 +95,10 @@ const Main: React.FC = React.memo(() => {
             </motion.div>
           </motion.div>
           {/* START WORKSPACE 버튼: 왼쪽 하단에 절대 배치, 크기 확대 */}
-          <div className="absolute left-1/2 bottom-6 md:bottom-12 z-40 transform -translate-x-1/2">
+            <div className="absolute left-1/2 bottom-6 md:bottom-12 z-40 transform -translate-x-1/2">
             <button
               onClick={() => document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' })}
-              className="group flex items-center gap-6 text-text-main dark:text-white font-extrabold uppercase tracking-widest text-lg md:text-2xl lg:text-3xl px-6 py-3 md:px-8 md:py-4 bg-transparent transform transition-all duration-300 hover:-translate-y-1 hover:scale-105 focus:outline-none"
+              className="group flex items-center gap-6 text-text-main font-extrabold uppercase tracking-widest text-lg md:text-2xl lg:text-3xl px-6 py-3 md:px-8 md:py-4 bg-transparent transform transition-all duration-300 hover:-translate-y-1 hover:scale-105 focus:outline-none"
               style={{ letterSpacing: '0.12em' }}
             >
               <span>START WORKSPACE</span>
