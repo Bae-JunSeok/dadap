@@ -7,6 +7,8 @@ export const InputField: React.FC<InputFieldProps> = ({
   label, 
   icon, 
   helperText, 
+  statusText,
+  statusTone = 'info',
   className = '', 
   ...props 
 }) => (
@@ -18,8 +20,17 @@ export const InputField: React.FC<InputFieldProps> = ({
           {icon}
         </div>
       )}
+      {statusText && (
+        <div
+          className={`absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold ${
+            statusTone === 'error' ? 'text-red-500' : 'text-text-muted'
+          }`}
+        >
+          {statusText}
+        </div>
+      )}
       <input 
-        className={`${STYLES.inputBase} ${icon ? 'pl-11' : 'pl-4'} ${className}`}
+        className={`${STYLES.inputBase} ${icon ? 'pl-11' : 'pl-4'} ${statusText ? 'pr-16' : 'pr-4'} ${className}`}
         {...props}
       />
     </div>

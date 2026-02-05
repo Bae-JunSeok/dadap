@@ -324,7 +324,7 @@ const InterviewReport: React.FC = () => {
 
   const charsPerMinStatus = useMemo(() => {
     if (typeof charsPerMin !== 'number') return null;
-    if (charsPerMin > 300) return { label: '빠름', tone: 'text-rose-600', bg: 'bg-rose-50' };
+    if (charsPerMin > 350) return { label: '빠름', tone: 'text-rose-600', bg: 'bg-rose-50' };
     if (charsPerMin < 200) return { label: '느림', tone: 'text-amber-600', bg: 'bg-amber-50' };
     return { label: '보통', tone: 'text-emerald-600', bg: 'bg-emerald-50' };
   }, [charsPerMin]);
@@ -574,7 +574,7 @@ const InterviewReport: React.FC = () => {
                     </button>
                     {showTooltip && (
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-4 bg-slate-800/95 backdrop-blur-md text-white text-[10px] leading-relaxed rounded-xl shadow-2xl z-20 animate-in fade-in zoom-in-95 origin-bottom border border-white/10 text-center">
-                        보안을 위해 영상은 서버에 저장되지 않습니다.
+                        모바일·PC 모두 다운로드 가능합니다.
                       </div>
                     )}
                   </div>
