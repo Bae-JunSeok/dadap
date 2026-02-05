@@ -3,6 +3,7 @@ export interface CardItem {
   tag: string;
   title: string;
   desc: string;
+  img: string;
   bg: string;
   accent: string;
   glow: string;
