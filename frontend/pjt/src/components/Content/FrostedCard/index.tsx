@@ -20,7 +20,7 @@ const FrostedCard: React.FC = () => {
   };
   
   return (
-    <div className="w-full flex flex-col font-sans selection:bg-accent-primary/20 relative select-none">
+    <div className="w-full flex flex-col font-sans selection:bg-accent-primary/20 relative select-none" style={{ backgroundColor: 'var(--bg-main)' }}>
       {/* 액션 타일: 왼쪽 상단 사분면에서 약간 왼쪽으로, 위로 박스 높이의 2배만큼 이동.
           ARCHIVE 제목 제거, 박스 크기/폰트 증가 */}
       {/* 슬라이더 상단 중앙에 투명 CTA 텍스트로 배치 */}

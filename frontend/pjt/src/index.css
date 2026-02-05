@@ -106,6 +106,27 @@
 
 
 
+  /* Semantic color aliases used by Tailwind-generated CSS */
+  :root {
+    --color-bg-main: var(--bg-main);
+    --color-bg-surface: var(--bg-surface);
+    --color-bg-card: var(--bg-card);
+
+    --color-text-main: var(--text-main);
+    --color-text-sub: var(--text-sub);
+    --color-text-muted: var(--text-muted);
+
+    --color-border-main: var(--border-main);
+    --color-border-subtle: var(--border-subtle);
+
+    --color-accent-primary: var(--accent-primary);
+    --color-accent-secondary: var(--accent-secondary);
+    --color-accent-neon: #00C0FF;
+
+    /* helpful rgb variable used in some custom shadows */
+    --accent-primary-rgb: 59,130,246;
+  }
+
 /* 2. Theme Variables Definition (Default: Dark) */
 
 :root {
@@ -146,9 +167,29 @@
 
 
 
+/* Mirror semantic aliases for light mode as well */
+:root.light, html.light, body.light {
+  --color-bg-main: var(--bg-main);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-card: var(--bg-card);
+
+  --color-text-main: var(--text-main);
+  --color-text-sub: var(--text-sub);
+  --color-text-muted: var(--text-muted);
+
+  --color-border-main: var(--border-main);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-neon: #00C0FF;
+
+  --accent-primary-rgb: 37,99,235;
+}
+
 /* 3. Light Mode Overrides */
 
-.light {
+:root.light, html.light, body.light {
   --bg-main: #FFFFFF;
   --bg-surface: #F9FAFB;
   --bg-card: rgba(0, 0, 0, 0.02);
