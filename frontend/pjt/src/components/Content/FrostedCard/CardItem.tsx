@@ -37,7 +37,7 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
   return (
     <div
       onClick={() => onCardClick(item)}
-      className="group relative w-[280px] h-[200px] shrink-0 -ml-16 cursor-pointer
+      className="group relative w-[336px] h-[240px] shrink-0 -ml-16 cursor-pointer
                  transition-transform duration-700
                  [transform-style:preserve-3d]
                  [transform:rotateY(-32deg)_rotateX(8deg)_rotateZ(6deg)]
@@ -54,7 +54,7 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
       </div>
 
       {/* 2. 내부 종이 (제목) */}
-      <div className="absolute inset-x-4 bottom-4 min-h-[160px] glass-ui rounded-lg
+      <div className="absolute inset-x-4 bottom-4 min-h-[192px] glass-ui rounded-lg
                       flex flex-col items-end justify-center p-6 transition-all duration-500 ease-out
                       [transform:translateZ(10px)] group-hover:-translate-y-28 z-[2]">
         <span className="text-text-sub text-xs font-bold uppercase mb-2 tracking-[0.2em] border-b border-border-subtle pb-1">Document</span>
@@ -65,7 +65,7 @@ const Card: React.FC<CardItemProps> = ({ item, index, totalItems, onCardClick })
 
       {/* 3. 폴더 앞면 (카테고리) */}
       <div 
-        className="absolute inset-x-0 bottom-0 h-[130px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
+        className="absolute inset-x-0 bottom-0 h-[156px] rounded-b-2xl [transform:translateZ(40px)] z-[3]
                    flex flex-col justify-end items-end p-6 border-t border-border-subtle shadow-[-20px_-20px_40px_var(--border-subtle)]"
         style={folderFrontStyle}
       >
