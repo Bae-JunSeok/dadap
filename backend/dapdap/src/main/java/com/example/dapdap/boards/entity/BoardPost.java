@@ -5,7 +5,10 @@ import com.example.dapdap.users.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +19,8 @@ import java.util.List;
         @Index(name = "idx_board_posts_created", columnList = "created_at"),
         @Index(name = "idx_board_posts_author", columnList = "author_id")
 })
+@SQLDelete(sql = "UPDATE board_posts SET deleted_at = NOW() WHERE post_id = ?")
+@SQLRestriction("deleted_at IS NULL")
 public class BoardPost extends BaseTimeEntity {
 
     @Id
@@ -38,6 +43,9 @@ public class BoardPost extends BaseTimeEntity {
 
     @Column(nullable = false)
     private long likes = 0L;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", nullable = false)
