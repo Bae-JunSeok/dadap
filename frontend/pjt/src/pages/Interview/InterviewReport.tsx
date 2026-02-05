@@ -574,7 +574,7 @@ const InterviewReport: React.FC = () => {
                     </button>
                     {showTooltip && (
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-4 bg-slate-800/95 backdrop-blur-md text-white text-[10px] leading-relaxed rounded-xl shadow-2xl z-20 animate-in fade-in zoom-in-95 origin-bottom border border-white/10 text-center">
-                        보안을 위해 영상은 서버에 저장되지 않습니다.
+                        모바일·PC 모두 다운로드 가능합니다.
                       </div>
                     )}
                   </div>
