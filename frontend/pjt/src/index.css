@@ -145,7 +145,8 @@
 
   --text-muted: #71717A;
 
- 
+    --scroll-thumb: rgba(255, 255, 255, 0.2);
+    --stroke-color: #000000;
 
   --border-main: rgba(255, 255, 255, 0.1);
 
@@ -187,12 +188,16 @@
   --accent-primary-rgb: 37,99,235;
 }
 
+/* (stroke-color set separately per theme) */
+
 /* 3. Light Mode Overrides */
 
 :root.light, html.light, body.light {
   --bg-main: #FFFFFF;
   --bg-surface: #F9FAFB;
   --bg-card: rgba(0, 0, 0, 0.02);
+
+  --stroke-color: #FFFFFF;
 
  
 
