@@ -1,28 +1,24 @@
-<<<<<<< HEAD
 /** @type {import('tailwindcss').Config} */
 export default {
-=======
-import type { Config } from 'tailwindcss';
-
-const config: Config = {
->>>>>>> 70b565740a108a9da97a866c81036121a6a42b76
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: 'class',
   theme: {
-<<<<<<< HEAD
-    extend: {},
-  },
-  plugins: [],
-}
-=======
     extend: {
-      // 커스텀 색상(neon, darkcard) 제거
+      colors: {
+        'accent-neon': 'var(--color-accent-neon)',
+        'soft-blue': '#A7C7E7',
+        'candy-pink': '#FFC0CB',
+        'mint-green': '#98FF98',
+        'peach-orange': '#FFDAB9',
+      },
+      boxShadow: {
+        'inner-clay': 'inset 5px 5px 10px #b0b0b0, inset -5px -5px 10px #ffffff',
+        'inner-clay-dark': 'inset 5px 5px 10px #1a1a1a, inset -5px -5px 10px #333333',
+      },
     },
   },
-  plugins: [],
-};
-
-export default config;
->>>>>>> 70b565740a108a9da97a866c81036121a6a42b76
+  plugins: [require('tailwindcss-textshadow')],
+}
