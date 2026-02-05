@@ -22,6 +22,8 @@ export interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElem
   label: string;
   icon?: React.ReactNode;
   helperText?: string;
+  statusText?: string;
+  statusTone?: 'error' | 'info';
 }
 
 export interface SelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
