@@ -1,7 +1,7 @@
 services:
   frontend:
     ports:
-      - "8080:80"
+      - "3000:80"
 
   backend:
     ports:
