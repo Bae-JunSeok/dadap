@@ -25,7 +25,12 @@ import type { BoardListItem, BoardPost, BoardComment } from '../../api/myBoardsS
 const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: number, data: { likes: number; liked: boolean; views?: number }) => void }> = ({ post, onToggleLike }) => {
   const navigate = useNavigate();
   // 필드 기본값 처리
-  const title = post.title || '(제목 없음)';
+  const rawTitle = post.title || '(없음)';
+  const MAX_TITLE_LEN = 30;
+  const title =
+  rawTitle.length > MAX_TITLE_LEN
+    ? `${rawTitle.slice(0, MAX_TITLE_LEN)}...`
+    : rawTitle;
   const authorName = post.authorName || '알 수 없음';
   const createdAt = post.createdAt ? String(post.createdAt).slice(0, 10) : '';
   const views = typeof post.views === 'number' ? post.views : 0;
@@ -42,7 +47,7 @@ const CommunityItem: React.FC<{ post: BoardListItem; onToggleLike?: (postId: num
               <span className="inline-block text-xs px-3 py-1 rounded-full bg-zinc-900/60 text-blue-400 border border-zinc-800">{post.category}</span>
             )}
           </div>
-          <h3 className="text-2xl md:text-3xl font-extrabold text-blue-400 group-hover:text-blue-300 transition-colors mb-2">
+          <h3 className="text-lg md:text-xl font-extrabold text-blue-400 group-hover:text-blue-300 transition-colors mb-2">
             {title}
           </h3>
         </div>

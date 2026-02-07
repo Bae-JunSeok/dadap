@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.*
+deploy/.env
+deploy/.end.*
+deploy/.end.ai
+deploy/.end.ai.*
+
+src/main/resources/application-secret.properties
+src/main/resources/application.properties
+# optional: local IDE
+.idea/
+*.iml
+
+#keep templates
+!deploy/.env.example
+!deploy/.env.ai.example

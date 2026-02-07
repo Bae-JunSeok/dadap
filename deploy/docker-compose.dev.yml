@@ -1,0 +1,29 @@
+services:
+  frontend:
+    ports:
+      - "8080:80"
+
+  backend:
+    ports:
+      - "8082:8080"
+    env_file:
+      - ./.env.dev
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  ai:
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./.env.ai.dev
+
+  peerjs:
+    ports:
+      - "9000:9000"
+
+  db:
+    ports:
+      - "8003:3306"
+    env_file:
+      - ./.env.dev
+

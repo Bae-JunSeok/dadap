@@ -1,0 +1,28 @@
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:8080:80"
+
+  backend:
+    ports:
+      - "127.0.0.1:8082:8080"
+    env_file:
+      - ./.env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+  ai:
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - ./.env.ai.prod
+
+  peerjs:
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  db:
+    ports:
+      - "127.0.0.1:8003:3306"
+    env_file:
+      - ./.env.prod

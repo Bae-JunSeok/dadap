@@ -150,7 +150,7 @@ const StudyLog: React.FC = () => {
                 {currentLogs.length}
               </p>
               <p className="text-[9px] font-black text-text-muted uppercase tracking-widest mt-2">
-                Month Activity
+                Daily Activity
               </p>
             </div>
             <div>
