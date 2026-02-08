@@ -43,7 +43,8 @@ public class SecurityConfig {
                 configuration.setAllowedOrigins(List.of(
                         "http://localhost:3000",
                         "http://localhost:5173",
-                        "https://www.dadap.site"
+                        "https://www.dadap.site",
+                        "http://localhost:5173"
                 ));
                 configuration.setAllowedMethods(List.of("*"));
                 configuration.setAllowedHeaders(List.of("*"));
