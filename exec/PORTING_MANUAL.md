@@ -97,6 +97,7 @@ VISION_MODEL_PATH=models/vision
 배포를 위해 Git 저장소를 클론한다.
 ```bash
 git clone <Git Repository URL>
+git switch test
 cd <프로젝트 루트 디렉토리>/deploy 
 ```
 ### 5.2 Docker 이미지 빌드 및 실행
