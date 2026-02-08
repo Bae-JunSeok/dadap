@@ -174,6 +174,9 @@ cd ai-server
 pip install -r requirements.txt
 uvicorn main:app --reload
 ```
+## 실행 방법 (서버 예시)
+> Docker 기반 배포 환경에서 실행됩니다.  
+> 자세한 설정 및 환경 변수는 `exec/PORTING_MANUAL.md` 참고
 
 ---
 
