@@ -68,7 +68,7 @@ DADAP은 CS/포트폴리오 면접을 **실전처럼 연습**하고, **AI가 답
 ## 🏗 시스템 아키텍처
 
 <p align="center">
-  <img src="img/architecture.png" width="700" />
+  <img src="img/시스템아키텍처.png" width="700" />
 </p>
 
 ### 구성 요소
@@ -198,12 +198,46 @@ uvicorn main:app --reload
 
 ---
 
-## 🖼 화면 구성
+## 🖼 와이어프레임
 
 <p align="center">
   <img src="img/wireframe.png" width="700" />
 </p>
 
+## 🖼 화면 구성
+### 포트폴리오 업로드
 <p align="center">
-  <img src="img/screenshot.png" width="700" />
+  <img src="img/포트폴리오 업로드.gif" width="700"/>
+</p>
+
+
+### 포트폴리오 면접
+<p align="center">
+  <img src="img/포트폴리오.gif" width="700"/>
+</p>
+
+### 실전 면접 및 면접 결과
+<p align="center">
+  <img src="img/실전모드-결과화면.gif" width="700"/>
+</p>
+
+
+### 마이페이지
+<p align="center">
+  <img src="img/마이페이지.gif" width="700"/>
+</p>
+
+### 아카이브 화면
+<p align="center">
+  <img src="img/ARCHIVE.gif" width="700"/>
+</p>
+
+### 학습 페이지
+<p align="center">
+  <img src="img/학습아카이브로 이동 .gif" width="700"/>
+</p>
+
+### P2P
+<p align="center">
+  <img src="img/GIF_DADAP_P2P.gif" width="700"/>
 </p>
