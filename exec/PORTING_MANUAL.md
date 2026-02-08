@@ -6,7 +6,6 @@
 - Repository URL: https://lab.ssafy.com/s14-webmobile1-sub1/S14P11D203
 
 ## 2. 시스템 아키텍처
-- 전체 구조 요약:
 - 사용 기술 스택
     - Frontend: Typescript, React, Vite, Tailwind CSS, Node.js, PostCss
     - Backend: Spring Boot, Java
