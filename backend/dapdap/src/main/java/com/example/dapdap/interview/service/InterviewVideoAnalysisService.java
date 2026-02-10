@@ -17,12 +17,15 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InterviewVideoAnalysisService {
@@ -32,6 +35,10 @@ public class InterviewVideoAnalysisService {
     private final AnalysisJobRepository jobRepository;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final VideoAnalysisWorker videoAnalysisWorker;
+
+    @Value("${app.video-analysis.mode:async}")
+    private String videoAnalysisMode;
 
     @Transactional
     public VideoAnalysisJobStartResponse startVideoAnalysis(Long userId, Long interviewId, Long turnId) {
@@ -40,6 +47,7 @@ public class InterviewVideoAnalysisService {
 
     @Transactional
     public VideoAnalysisAcceptedResponse submitVideoAnalysis(Long userId, Long interviewId, Long turnId, JsonNode payload) {
+        long submitStart = System.nanoTime();
         Interview interview = interviewRepository.findByIdAndUser_IdAndDeletedAtIsNull(interviewId, userId)
             .orElseThrow(() -> new IllegalArgumentException("면접을 찾을 수 없습니다. interviewId=" + interviewId));
 
@@ -66,6 +74,10 @@ public class InterviewVideoAnalysisService {
                 });
         saved = jobRepository.save(saved);
 
+        long submitElapsedMs = (System.nanoTime() - submitStart) / 1_000_000;
+        log.info("video-analysis submit: interviewId={}, turnId={}, jobId={}, mode={}, elapsedMs={}",
+                interviewId, turnId, saved.getId(), videoAnalysisMode, submitElapsedMs);
+
         // persist input duration from summary into interview turn (if present)
         if (summary != null && summary.getDuration() != null) {
             turnRepository.findByIdAndInterview_Id(turnId, interviewId)
@@ -75,8 +87,18 @@ public class InterviewVideoAnalysisService {
                     });
         }
 
-        eventPublisher.publishEvent(new VideoAnalysisRequestedEvent(saved.getId(), userId));
+        boolean sync = "sync".equalsIgnoreCase(videoAnalysisMode);
+        if (sync) {
+            long startNanos = System.nanoTime();
+            videoAnalysisWorker.runVideoAnalysisSync(saved.getId(), userId);
+            long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000;
+            AnalysisJob refreshed = jobRepository.findById(saved.getId()).orElse(saved);
+            log.info("video-analysis sync done: jobId={}, interviewId={}, turnId={}, status={}, elapsedMs={}",
+                    saved.getId(), interviewId, turnId, refreshed.getStatus(), elapsedMs);
+            return new VideoAnalysisAcceptedResponse(interviewId, turnId, saved.getId(), mapStatus(refreshed.getStatus()));
+        }
 
+        eventPublisher.publishEvent(new VideoAnalysisRequestedEvent(saved.getId(), userId));
         return new VideoAnalysisAcceptedResponse(interviewId, turnId, saved.getId(), "PROCESSING");
     }
 

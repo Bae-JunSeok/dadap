@@ -97,10 +97,15 @@ public class InterviewAudioAnalysisService {
         }
 
         AiAnalyzeResponse aiRes;
+        long aiStart = System.nanoTime();
         try {
             aiRes = aiAnalyzeService.analyzeAudio(req, interview.getInterviewType());
+            long aiElapsedMs = (System.nanoTime() - aiStart) / 1_000_000;
+            log.info("audio-analysis done: interviewId={}, turnId={}, aiMs={}", interviewId, turnId, aiElapsedMs);
         } catch (Exception e) {
+            long aiElapsedMs = (System.nanoTime() - aiStart) / 1_000_000;
             log.error("AI audio analyze failed: interviewId={}, turnId={}", interviewId, turnId, e);
+            log.info("audio-analysis failed: interviewId={}, turnId={}, aiMs={}", interviewId, turnId, aiElapsedMs);
             turn.markAnalysisFailed();
             throw new IllegalStateException("AI 분석 실패: " + e.getMessage(), e);
         }

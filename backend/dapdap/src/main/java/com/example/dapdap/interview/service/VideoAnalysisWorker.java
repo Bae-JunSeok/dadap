@@ -31,6 +31,16 @@ public class VideoAnalysisWorker {
     @Async("analysisTaskExecutor")
     @Transactional
     public void runVideoAnalysisAsync(Long jobId, Long userId) {
+        runVideoAnalysis(jobId, userId, "async");
+    }
+
+    @Transactional
+    public void runVideoAnalysisSync(Long jobId, Long userId) {
+        runVideoAnalysis(jobId, userId, "sync");
+    }
+
+    private void runVideoAnalysis(Long jobId, Long userId, String mode) {
+        long totalStart = System.nanoTime();
         AnalysisJob job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new IllegalArgumentException("job not found. id=" + jobId));
 
@@ -52,12 +62,14 @@ public class VideoAnalysisWorker {
 
             String path = Objects.requireNonNullElse(aiProperties.getAnalyzeVideoPath(), aiProperties.getAnalyzePath());
 
+            long aiStart = System.nanoTime();
             JsonNode aiRes = aiWebClient.post()
                     .uri(path)
                     .bodyValue(payload)
                     .retrieve()
                     .bodyToMono(JsonNode.class)
                     .block();
+            long aiElapsedMs = (System.nanoTime() - aiStart) / 1_000_000;
 
             if (aiRes == null) {
                 throw new IllegalStateException("AI video response is empty.");
@@ -75,10 +87,17 @@ public class VideoAnalysisWorker {
                     : null;
             job.markDone(objectMapper.writeValueAsString(aiRes), totalScore, feedbackTitle, detailedFeedback, coachingMessage);
 
+            long totalElapsedMs = (System.nanoTime() - totalStart) / 1_000_000;
+            log.info("video-analysis {} done: jobId={}, interviewId={}, turnId={}, aiMs={}, totalMs={}",
+                    mode, jobId, job.getInterview().getId(), job.getTurnId(), aiElapsedMs, totalElapsedMs);
         } catch (Exception e) {
             log.error("AI video analyze failed: jobId={}, interviewId={}, turnId={}",
                     jobId, job.getInterview().getId(), job.getTurnId(), e);
             job.markFailed(e.getMessage());
+
+            long totalElapsedMs = (System.nanoTime() - totalStart) / 1_000_000;
+            log.info("video-analysis {} failed: jobId={}, interviewId={}, turnId={}, totalMs={}",
+                    mode, jobId, job.getInterview().getId(), job.getTurnId(), totalElapsedMs);
         }
     }
 }
