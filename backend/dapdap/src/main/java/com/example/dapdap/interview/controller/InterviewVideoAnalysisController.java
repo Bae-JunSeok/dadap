@@ -19,19 +19,6 @@ public class InterviewVideoAnalysisController {
 
     private final InterviewVideoAnalysisService videoAnalysisService;
 
-    @PostMapping("/{interviewId}/turns/{turnId}/analyze-video")
-    public GlobalApiResponse<VideoAnalysisJobStartResponse> analyzeVideo(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable Long interviewId,
-            @PathVariable Long turnId
-    ) {
-        Long userId = userDetails.getUser().getId();
-        return GlobalApiResponse.ok(
-                "비디오 분석 작업이 시작되었습니다.",
-                videoAnalysisService.startVideoAnalysis(userId, interviewId, turnId)
-        );
-    }
-
     @PostMapping("/{interviewId}/turns/{turnId}/video-analysis")
     public GlobalApiResponse<VideoAnalysisAcceptedResponse> submitVideoAnalysis(
             @AuthenticationPrincipal CustomUserDetails userDetails,
