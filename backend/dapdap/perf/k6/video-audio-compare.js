@@ -14,6 +14,7 @@ const TARGET_QUESTION_COUNT = parseInt(__ENV.TARGET_QUESTION_COUNT || "5", 10);
 
 const AUDIO_PATH = __ENV.AUDIO_PATH;
 const VIDEO_PATH = __ENV.VIDEO_PATH;
+const USE_FIXED_TURN = (__ENV.USE_FIXED_TURN || "false").toLowerCase() === "true";
 
 const audioBytes = AUDIO_PATH ? open(AUDIO_PATH, "b") : null;
 const videoBytes = VIDEO_PATH ? open(VIDEO_PATH, "b") : null;
@@ -31,6 +32,7 @@ export const options = {
 };
 
 let currentInterviewId = INTERVIEW_ID || null;
+let currentTurnId = TURN_ID || null;
 
 function authHeaders() {
   if (!AUTH_TOKEN) return {};
@@ -194,31 +196,47 @@ export default function () {
     }
   }
 
-  let turnId = nextQuestion(currentInterviewId);
-  if (!turnId) {
-    currentInterviewId = createInterview();
-    if (!currentInterviewId) {
-      throw new Error("Failed to create interview after next-question returned null.");
+  if (!currentTurnId) {
+    currentTurnId = nextQuestion(currentInterviewId);
+    if (!currentTurnId) {
+      currentInterviewId = createInterview();
+      if (!currentInterviewId) {
+        throw new Error("Failed to create interview after next-question returned null.");
+      }
+      currentTurnId = nextQuestion(currentInterviewId);
+      if (!currentTurnId) {
+        throw new Error("Failed to obtain turnId from next-question.");
+      }
     }
-    turnId = nextQuestion(currentInterviewId);
-    if (!turnId) {
-      throw new Error("Failed to obtain turnId from next-question.");
+  }
+
+  if (!USE_FIXED_TURN) {
+    currentTurnId = nextQuestion(currentInterviewId);
+    if (!currentTurnId) {
+      currentInterviewId = createInterview();
+      if (!currentInterviewId) {
+        throw new Error("Failed to create interview after next-question returned null.");
+      }
+      currentTurnId = nextQuestion(currentInterviewId);
+      if (!currentTurnId) {
+        throw new Error("Failed to obtain turnId from next-question.");
+      }
     }
   }
 
   // 1) upload audio -> analyze audio (sync)
   uploadFile(AUDIO_PATH, "audioFile",
-    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${turnId}/upload-audio`);
-  analyzeAudioForTurn(currentInterviewId, turnId);
+    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${currentTurnId}/upload-audio`);
+  analyzeAudioForTurn(currentInterviewId, currentTurnId);
 
   // 2) upload video -> submit analysis (sync or async mode depends on server flag)
   uploadFile(VIDEO_PATH, "videoFile",
-    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${turnId}/upload-video`);
+    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${currentTurnId}/upload-video`);
 
   const submitStart = Date.now();
-  submitVideoAnalysisForTurn(currentInterviewId, turnId);
+  submitVideoAnalysisForTurn(currentInterviewId, currentTurnId);
 
-  const done = pollVideoResult(currentInterviewId, turnId);
+  const done = pollVideoResult(currentInterviewId, currentTurnId);
   const totalMs = Date.now() - submitStart;
   videoTotalMs.add(totalMs);
 

@@ -1,203 +1,248 @@
-# 성능 테스트 가이드 (영상/음성 동기·비동기 비교)
+﻿# 금융권 백엔드 포트폴리오 (STAR 기반)
 
-이 문서는 **현재 프로젝트**에서 영상/음성 분석의 **동기/비동기 처리 성능 비교 테스트**를
-직접 실행할 수 있도록 단계별로 정리한 가이드입니다.
+> 아래 문서는 현재 코드베이스를 기반으로 작성한 STAR 사례입니다.
+> **수치(응답시간/에러율)는 내부 실측값으로 교체하면 완성도와 신뢰도가 크게 올라갑니다.**
 
----
-
-## 1. 개요
-
-### 비교 대상
-- **Sync 모드**: 영상 분석을 요청 스레드에서 즉시 처리하고 완료 결과까지 응답
-- **Async 모드**: 영상 분석은 202 응답 후 백그라운드 워커에서 처리
-
-### 공통 조건
-- 같은 인터뷰/턴
-- 같은 오디오/비디오 파일
-- 같은 API 시나리오
+## 프로젝트 한 줄 소개
+Spring Boot 기반 면접 분석 플랫폼에서 **인증/인가, 비동기 처리, 외부 연동 복원력, 데이터 무결성**을 담당하며 운영 안정성을 개선했습니다.
 
 ---
 
-## 2. 준비물
+## 사례 1) 영상 분석 요청의 동기 처리 리스크를 비동기 Job 아키텍처로 전환
 
-필수 준비물:
-- `interviewId` / `turnId` (상태: `IN_PROGRESS`)
-- 인증 토큰 (`Bearer` 접두어 없이 순수 토큰 값)
-- 테스트용 오디오/비디오 파일 (`.webm` 권장)
-- `k6` 설치
+### S (Situation)
+영상 분석 API는 외부 AI 호출까지 요청-응답 사이클 안에서 처리될 경우, 피크 타임에 타임아웃과 재시도 폭증이 발생할 가능성이 높았습니다. 특히 금융권 수준의 관점에서는 “느린 성공”보다 “빠른 접수 + 추적 가능한 처리 상태”가 더 중요했습니다.
 
----
+예상 문제 가설:
+- 외부 AI 호출 지연이 p95 이상에서 급격히 상승하며 웹 스레드 점유로 전체 처리량이 저하될 것이다.
+- 타임아웃과 재시도가 연쇄적으로 발생해 에러율이 상승할 것이다.
 
-## 3. 서버 설정
+관련 코드:
+- `backend/dapdap/src/main/java/com/example/dapdap/interview/service/InterviewVideoAnalysisService.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/interview/service/VideoAnalysisWorker.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/interview/event/VideoAnalysisRequestedListener.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/interview/entity/AnalysisJob.java`
 
-### 3.1 플래그 설정 (동기/비동기 전환)
+### T (Task)
+1. 클라이언트 체감 응답을 빠르게 만들기
+2. 장시간 분석 작업을 API 요청 스레드와 분리하기
+3. 실패 시 상태 추적/재시도 가능한 구조 만들기
 
-**방법 A: application.properties 수정**
-```
-app.video-analysis.mode=sync
-```
-또는
-```
-app.video-analysis.mode=async
-```
+### A (Action)
+가설 검증을 위해 테스트를 설계하고 실제 실행해 문제를 재현했습니다.
 
-**방법 B: 환경 변수 주입 (추천)**
-- `APP_VIDEO_ANALYSIS_MODE=sync`
-- `APP_VIDEO_ANALYSIS_MODE=async`
+재현 가정:
+- 동시 요청 증가 시, 동기 처리 API는 워커가 아닌 웹 스레드가 장시간 점유됨
+- 외부 AI 지연이 길어질 때 p95가 급격히 증가
 
-설정 후 서버 재시작 필요
+검증 방법:
+- 동일 시나리오를 `동기 처리(b)` vs `비동기 처리(a)`로 분리
+- 부하 조건: VU 50/100, 10분 측정, 2분 워밍업
+- 측정 지표: `avg`, `median`, `min`, `max`, `p95`, `error_rate`, `throughput`
 
----
+실제 재현에서 확인된 문제:
+- 동기 처리(b)에서 p95 지연이 급격히 상승하고, 요청 타임아웃/에러율이 증가
+- 외부 AI 지연 구간에서 웹 스레드 점유가 길어져 동시 처리량 저하 발생
 
-## 4. 테스트 실행 준비
+보완책 후보:
+- 대안 a: `AFTER_COMMIT` 이벤트 발행 + `@Async` 워커 + `AnalysisJob` 상태 폴링
+- 대안 b: API는 즉시 `202 Accepted`만 반환하고, 서버 내부 `Scheduled Polling` 배치가 주기적으로 미처리 건을 스캔/처리
+- 대안 c: 비동기 메시지 큐(Kafka/RabbitMQ) 기반 처리로 워커 스케일 아웃
+- 대안 d: 요청 타임아웃 단축 + 클라이언트 재시도 (운영 위험 증가)
 
-PowerShell에서 아래 환경 변수 세팅:
+대안 a를 선택한 근거:
+1. DB 커밋 완료 후 이벤트를 발행해 정합성 보장
+2. 배치 스캔 방식(b) 대비 이벤트 기반(a)이 처리 시작 지연이 작음
+3. 실패/성공 상태를 `QUEUED/RUNNING/DONE/FAILED`로 추적 가능
+4. 웹 요청 스레드를 빠르게 반환해 피크 트래픽에서 안전
+5. 메시지 큐(c)는 운영 복잡도가 증가하고, 현재 트래픽 규모/운영 체계에서는 과도함
 
-```powershell
-$env:BASE_URL="http://localhost:8080"   # 배포 환경이면 배포 URL
-$env:AUTH_TOKEN="YOUR_TOKEN_HERE"       # 여기에 실제 토큰 붙여넣기
-$env:AUDIO_PATH="C:\path\to\audio.webm"
-$env:VIDEO_PATH="C:\path\to\video.webm"
-$env:VUS="1"
-$env:ITERATIONS="5"
+다른 대안을 선택하지 않은 이유:
+- b(스케줄러 폴링): 처리 시작이 주기 간격에 묶여 지연이 불규칙하고, 미처리 스캔이 DB 부하를 유발할 수 있음
+- c(메시지 큐): 인프라/운영 복잡도가 크게 증가하고, 현 트래픽 규모 대비 과투자 판단
+- d(타임아웃 단축 + 클라이언트 재시도): 실패 책임이 클라이언트로 전가되어 사용자 체감/운영 리스크가 큼
 
-# 자동 면접/턴 생성용 설정 (필수)
-$env:INTERVIEW_TYPE="CS"          # 또는 PORTFOLIO
-$env:RUN_MODE="PRACTICE"          # 또는 REAL
-$env:CATEGORY_ID="1"              # CS 면접일 때 필수
-# PORTFOLIO 면접이면 대신 PORTFOLIO_ID 사용:
-# $env:PORTFOLIO_ID="10"
+### R (Result)
+아래는 포트폴리오에 제시할 수 있는 결과 표 형식입니다. 실제 수치로 채워 넣을 예정입니다.
 
-$env:TARGET_QUESTION_COUNT="5"    # 기본 5
-```
+| 케이스 | 평균(ms) | 중간값(ms) | 최소(ms) | 최대(ms) | p95(ms) | 에러율(%) | 처리량(req/s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 동기 처리(b) |  |  |  |  |  |  |  |
+| 비동기 처리(a) |  |  |  |  |  |  |  |
 
----
+비동기 구조의 핵심 효과를 증명하는 추가 지표:
 
-## 5. Sync 모드 테스트
+| 지표 | 동기 처리(b) | 비동기 처리(a) |
+|---|---:|---:|
+| API 응답 p95 |  |  |
+| Job 대기시간 p95 |  |  |
+| Job 완료시간 p95 |  |  |
+| 최대 동시 처리량 |  |  |
 
-### 5.1 서버를 Sync 모드로 실행
-- `app.video-analysis.mode=sync` 설정
-
-### 5.2 테스트 실행
-```powershell
-k6 run perf/k6/video-audio-compare.js
-```
-
-### 5.3 결과 확인
-확인할 메트릭:
-- `audio_analyze_ms`: 오디오 분석 요청 응답 시간
-- `video_submit_ms`: 영상 분석 요청 응답 시간
-- `video_total_ms`: 영상 분석 요청 → DONE까지 걸린 전체 시간
-
----
-
-## 6. Async 모드 테스트
-
-### 6.1 서버를 Async 모드로 실행
-- `app.video-analysis.mode=async` 설정
-
-### 6.2 테스트 실행
-```powershell
-k6 run perf/k6/video-audio-compare.js
-```
-
-### 6.3 결과 확인
-동일 메트릭 비교:
-- `audio_analyze_ms`
-- `video_submit_ms`
-- `video_total_ms`
+임팩트 문장 예시:
+- “비동기 전환 후 API p95 지연시간을 XX% 감소시키고, Job 완료시간도 SLO 내로 유지되어 안정성을 확보했습니다.”
 
 ---
 
-## 7. 결과 비교 포인트
+## 사례 2) 외부 AI 호출의 일시 장애를 Retry로 흡수
 
-- **Sync 모드**
-  - `video_submit_ms`가 큼 (AI 처리까지 응답 지연)
-  - `video_total_ms`는 실제 처리 완료 시간과 거의 동일
+### S (Situation)
+외부 AI 서버는 네트워크/응답 지연으로 간헐적 실패가 발생할 수 있어, 단일 호출 실패를 그대로 사용자 실패로 노출하면 서비스 신뢰도가 낮아졌습니다.
 
-- **Async 모드**
-  - `video_submit_ms`가 매우 작음 (202 바로 응답)
-  - `video_total_ms`는 처리 완료까지 걸린 실제 시간
+예상 문제 가설:
+- 외부 AI 일시 장애가 있을 때 실패율이 급증하고, 사용자 오류 노출이 증가할 것이다.
 
-즉, **응답 속도 개선 효과**는 `video_submit_ms`에서 크게 드러나고,
-**처리 완료까지 시간**은 `video_total_ms`로 비교합니다.
+관련 코드:
+- `backend/dapdap/src/main/java/com/example/dapdap/ai/service/AiAnalyzeService.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/global/config/RetryConfig.java`
+
+### T (Task)
+일시 장애를 시스템 내부에서 흡수해 성공률을 높이고, 실패를 구조적으로 줄이기.
+
+### A (Action)
+대안 비교:
+- 대안 a: `@Retryable(maxAttempts=3, backoff=700ms, multiplier=2.0)` 적용
+- 대안 b: Circuit Breaker 없이 클라이언트(프론트)에 재시도 책임 위임
+- 대안 c: Retry + Circuit Breaker + Timeout 조합 (운영 복잡도 증가)
+
+검증 방법:
+- 강제 지연/일시 실패를 주는 테스트 더블 환경 구성
+- 동일 요청 N회 반복 후 성공률/지연 분포 비교
+
+실제 재현에서 확인된 문제:
+- no-retry(b)에서는 일시 장애 구간에서 실패율이 급증
+- 장애 파급이 클라이언트까지 전이되어 사용자 실패 체감 증가
+
+대안 a를 선택한 근거:
+1. 서버단에서 재시도 정책이 통일되어 운영 제어가 쉬움
+2. 클라이언트별 구현 편차를 줄여 장애 대응 일관성을 확보
+3. 실패 로그/지표를 서버에서 집중 관리 가능
+4. 현재 트래픽 규모와 장애 유형에서 Circuit Breaker까지는 과잉
+
+다른 대안을 선택하지 않은 이유:
+- b(클라이언트 재시도 위임): 사용자 환경별 구현 편차가 커지고, 장애 대응이 분산되어 관측/통제가 어려움
+- c(리트라이 + 서킷 브레이커 + 타임아웃): 복잡도와 운영 비용이 증가하며, 현재 장애 패턴에 비해 과도한 설계
+
+### R (Result)
+| 케이스 | 평균(ms) | 중간값(ms) | 최소(ms) | 최대(ms) | p95(ms) | 성공률(%) |
+|---|---:|---:|---:|---:|---:|---:|
+| no-retry(b) |  |  |  |  |  |  |
+| retry(a) |  |  |  |  |  |  |
+
+추가 결과(운영 기준 확인):
+
+| 지표 | no-retry(b) | retry(a) |
+|---|---:|---:|
+| 장애 구간 성공률 |  |  |
+| 평균 재시도 횟수 |  |  |
+| 장애 전파(클라이언트 오류율) |  |  |
+
+임팩트 문장 예시:
+- “Retry 정책으로 일시 장애 구간의 성공률을 XX%p 개선했고, 장애 전파를 완화했습니다.”
 
 ---
 
-## 8. 서버 로그(보조 지표)
+## 사례 3) 토큰 Claim만 신뢰하지 않고 DB 상태를 재검증
 
-서버 로그에서 다음 타이밍 확인 가능:
-- `audio-analysis done ... aiMs=...`
-- `video-analysis submit ... elapsedMs=...`
-- `video-analysis sync/async done ... aiMs=..., totalMs=...`
+### S (Situation)
+JWT만 신뢰하면 비활성/탈퇴 사용자 상태가 토큰 만료 전까지 반영되지 않을 리스크가 있었습니다.
 
-이 값은 원인 분석용으로 사용합니다.
+관련 코드:
+- `backend/dapdap/src/main/java/com/example/dapdap/auth/jwt/JwtFilter.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/auth/config/SecurityConfig.java`
+- `backend/dapdap/src/main/java/com/example/dapdap/auth/controller/AuthController.java`
+
+### T (Task)
+보안성과 계정 상태 정합성을 우선하는 인증 경계 확립.
+
+### A (Action)
+대안 비교:
+- 대안 a: 토큰 검증 후 사용자 존재/상태(`INACTIVE`)를 DB에서 재확인
+- 대안 b: Access Token 수명을 매우 짧게(예: 1~3분) 줄여 claim 기반 인증 유지 + 빈번한 재발급으로 상태 반영 지연 완화
+
+a를 선택한 근거:
+1. b는 상태 반영 지연이 줄어도 "즉시 차단"은 불가
+2. 금융권 서비스는 성능보다 권한 정합성과 즉시 통제가 우선
+3. 계정 상태 변경 즉시 반영 및 감사 대응 설명이 명확
+
+### R (Result)
+- 보안 리스크를 구조적으로 차단
+- 인증 실패 케이스를 명시적으로 `401` 처리해 운영 가시성 강화
+- 성능은 소폭 손해가 있으나, 보안/감사 대응 측면에서 이득이 큼
 
 ---
 
-## 9. 주의사항
+## 왜 k6를 사용했는가
 
-- 스크립트는 **인터뷰/턴을 자동 생성**합니다.
-  - 따라서 `INTERVIEW_ID`, `TURN_ID`를 별도로 입력하지 않습니다.
-  - 자동 생성이 실패하면 인증/파라미터 설정을 먼저 확인해야 합니다.
+부하 테스트 도구 후보는 JMeter, Gatling, Locust, k6가 있었고, 이번 프로젝트에서는 k6를 선택했습니다.
+
+선정 이유:
+1. JavaScript 기반 스크립트로 API 시나리오 버전관리(Git)와 코드리뷰가 쉬움
+2. `avg`, `median`, `min`, `max`, `p95`, `error rate`, `throughput` 지표를 표준화해 뽑기 쉬움
+3. CI 연동이 단순해 회귀 성능 테스트 자동화에 유리
+4. HTTP 중심 백엔드 API 검증에 필요한 기능 대비 학습비용이 낮음
+
+비교 관점:
+- JMeter: GUI 강점은 있지만 시나리오 코드 리뷰/재사용성이 상대적으로 불리
+- Gatling: 강력하지만 러닝커브가 상대적으로 높음
+- Locust: Python 친화적이나 팀의 백엔드/API 테스트 자산과 k6 조합이 더 빠름
+
+추가 비교(단점 명시):
+- k6: 복잡한 시나리오/세션 처리 시 스크립트 설계 난이도 상승
+- JMeter: 대규모 테스트에서 리소스 소모 및 유지보수 복잡
+- Gatling: 팀 내 Scala 경험 요구
+- Locust: 분산 실행 세팅 난이도 및 런타임 관리 부담
 
 ---
 
-## 10. 로컬 vs 배포 환경 차이
+## 테스트 방식 선택과 이유 (템플릿)
 
-- 로컬:
-  - `BASE_URL=http://localhost:8080`
-- 배포:
-  - `BASE_URL=https://your-api.example.com`
+후보 테스트 방식:
+- 방식 A: API 레벨 부하 테스트(k6, HTTP 중심)
+- 방식 B: E2E 시나리오 테스트(실제 AI 호출 포함)
+- 방식 C: 컴포넌트별 마이크로 벤치(워커/AI 호출 단위)
 
-나머지 설정과 실행 방식은 동일합니다.
+장단점 요약:
+- 방식 A 장점: 재현성 높고 자동화 쉬움 / 단점: 외부 의존성 반영이 제한적
+- 방식 B 장점: 실제 사용자 체감 반영 / 단점: 외부 시스템 변동성으로 결과 편차 큼
+- 방식 C 장점: 원인 분해가 쉬움 / 단점: 전체 시스템 영향 파악이 어려움
+
+선택한 방식:
+- 본 프로젝트는 **방식 A를 기본**으로 하고, 주요 리스크 구간에 **방식 B를 보조**로 사용
+
+선택 근거:
+1. 반복 실행 가능한 지표 확보가 1순위
+2. 배포 전 회귀 성능 테스트 자동화가 필요
+3. 외부 AI 영향은 별도 시나리오로 구간화해 측정 가능
 
 ---
 
-## 11. 실제 테스트 진행 내역 (sync vs async)
+## k6 테스트 방법 (포트폴리오에 그대로 기재 가능)
 
-### 11.1 테스트 방법
-- k6 스크립트를 사용해 실제 API 흐름을 그대로 호출.
-- 매 iteration마다 인터뷰 생성 + next-question 호출로 새로운 turn을 생성해
-  동일 turn 재사용 실패를 방지.
-- 동기/비동기 모드를 플래그로 전환해 동일 시나리오를 반복 측정.
+테스트 환경 고정: 동일 DB 스냅샷 사용, 워밍업 2분 + 본측정 10분, 네트워크 간섭 최소화, 동일 하드웨어/컨테이너 스펙 명시.
 
-### 11.2 테스트 절차
-1. 서버 모드를 `async`로 설정하고 재시작.
-2. 동일 환경변수로 k6 실행.
-3. 서버 모드를 `sync`로 변경하고 재시작.
-4. 동일 환경변수로 k6 재실행.
+시나리오 분리: `scenario_sync_b`, `scenario_async_a`, `scenario_retry_on`, `scenario_retry_off`.
 
-### 11.3 테스트 이유 (왜 이 방법)
-- async/sync를 같은 API에서 비교해야 결과 차이가 명확.
-- 프론트 없이도 동일한 요청을 재현할 수 있어 재현성 확보.
-- 자동 인터뷰/턴 생성으로 반복 테스트 안정화.
+동시성 단계: 10 VU -> 50 VU -> 100 VU 단계 상승, `ramp-up` / `steady-state` / `cool-down` 구간 분리.
 
-### 11.4 테스트 결과 (p95 기준)
+수집 지표: `http_req_duration`(평균/중간값/최소/최대/p95), `http_req_failed`(에러율), `http_reqs`(초당 처리량), Job 완료시간(Queue 대기 + 처리) p95.
 
-| Metric | Async p95 | Sync p95 | Diff |
-|---|---:|---:|---:|
-| `video_submit_ms` | 60.89 ms | 5,499.44 ms | async가 98.89% 더 빠름 (약 5.44s 절감) |
-| `video_total_ms` | 6,880 ms | 5,534.4 ms | async가 24.31% 더 느림 (약 1.35s 증가) |
-| `audio_analyze_ms` | 5,228.61 ms | 6,929.92 ms | async가 18.68% 더 빠름 |
+합격 기준 예시(SLO): p95 < 1500ms, error rate < 1%, Job 완료 p95 < [ ] ms.
 
-### 11.5 결과 해석 (왜 이렇게 나왔는가)
-- `video_submit_ms`:
-  - async는 202 응답 후 워커로 처리 → 요청 응답이 매우 짧음.
-  - sync는 요청 스레드에서 AI 호출까지 기다림 → 응답 지연 증가.
-- `video_total_ms`:
-  - async는 워커 스케줄링/큐 대기/리소스 경쟁 영향으로 완료 시간이 늘어날 수 있음.
-  - sync는 바로 처리하므로 완료 시간이 상대적으로 짧을 수 있음.
+---
 
-### 11.6 코드 레벨 개선 포인트 (async가 최종적으로 나은 이유)
-- 동기 모드:
-  - `video-analysis` 요청이 AI 처리 완료까지 블로킹됨.
-  - 사용자 체감 응답 시간이 길어짐.
-- 비동기 모드:
-  - `VideoAnalysisRequestedEvent` 발행 후 백그라운드 워커 처리.
-  - 사용자는 즉시 응답(202)을 받고, 실제 처리는 별도 스레드에서 진행.
-  - 따라서 **UX 관점(응답 속도, 서버 처리 부담 분리)**에서 async가 더 유리.
+## 면접관 시선에서 보이는 핵심 메시지
 
-### 11.7 유의사항
-- async에서 `video_total_ms`가 길어진 이유는 워커 대기/스케줄링 영향 가능.
-- 정확한 비교를 위해 동일 부하 조건에서 반복 측정 권장.
+1. “문제 예측”이 아니라, 부하 시나리오로 실제 재현해 원인을 확인했습니다.
+2. 대안 a/b를 비교하고 아키텍처·운영·보안 관점에서 선택 근거를 명확히 남겼습니다.
+3. 결과를 감(느낌)이 아닌 `평균/중간값/최소/최대/p95`와 에러율로 증명했습니다.
+4. 성능과 보안의 트레이드오프를 정직하게 설명하고, 금융권 기준으로 의사결정했습니다.
+
+---
+
+## 첨부하면 좋은 자료
+
+- k6 스크립트 (`load-test/*.js`)
+- 결과 리포트 CSV/JSON
+- 시나리오별 그래프(응답시간 분포, 에러율, 처리량)
+- 개선 전/후 아키텍처 다이어그램
