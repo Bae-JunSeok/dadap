@@ -27,6 +27,9 @@ import java.util.List;
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.enabled:true}")
+    private boolean securityEnabled;
+
     @Bean
     public BCryptPasswordEncoder encoder() {
         return new BCryptPasswordEncoder();
@@ -63,20 +66,23 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         );
 
-        http.authorizeHttpRequests(auth -> auth
-                // preflight
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+        http.authorizeHttpRequests(auth -> {
+            // preflight
+            auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 
-                // 인증 없이 허용할 경로(임시)
-                .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/test/**").permitAll()
-                .requestMatchers("/learning/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/boards", "/boards/**").permitAll()
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-
-                // 나머지는 인증 필요
-                .anyRequest().authenticated()
-        );
+            if (!securityEnabled) {
+                // 성능 테스트 모드: 모든 요청 허용
+                auth.anyRequest().permitAll();
+            } else {
+                // 운영 모드: 경로별 권한 설정
+                auth.requestMatchers("/auth/**").permitAll()
+                    .requestMatchers("/test/**").permitAll()
+                    .requestMatchers("/learning/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/boards", "/boards/**").permitAll()
+                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
+                    .anyRequest().authenticated();
+            }
+        });
 
         // JWT 필터
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

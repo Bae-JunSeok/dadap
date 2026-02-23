@@ -21,12 +21,17 @@ public class InterviewController {
 
     private final InterviewService interviewService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.enabled:true}")
+    private boolean securityEnabled;
+
     @PostMapping
     public GlobalApiResponse<InterviewCreateResponse> create(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestBody InterviewCreateRequest req
     ) {
-        Long userId = userDetails.getUser().getId();
+        Long userId = (userDetails != null) ? userDetails.getUser().getId() 
+                     : (!securityEnabled ? 1L : null);
+        if (userId == null) throw new IllegalArgumentException("사용자 인증 정보가 필요합니다.");
         return GlobalApiResponse.created("면접이 생성되었습니다.", interviewService.createInterview(userId, req));
     }
 
@@ -35,7 +40,9 @@ public class InterviewController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long interviewId
     ) {
-        Long userId = userDetails.getUser().getId();
+        Long userId = (userDetails != null) ? userDetails.getUser().getId() 
+                     : (!securityEnabled ? 1L : null);
+        if (userId == null) throw new IllegalArgumentException("사용자 인증 정보가 필요합니다.");
         return GlobalApiResponse.ok(interviewService.nextQuestion(userId, interviewId));
     }
 

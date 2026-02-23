@@ -1,0 +1,175 @@
+{
+    "metrics": {
+        "http_req_receiving": {
+            "med": 0,
+            "max": 11.9128,
+            "p(90)": 2.9229,
+            "p(95)": 3.6794599999999806,
+            "avg": 0.8479649999999991,
+            "min": 0
+        },
+        "vus": {
+            "value": 4,
+            "min": 4,
+            "max": 20
+        },
+        "data_sent": {
+            "count": 237700,
+            "rate": 5526.392436766701
+        },
+        "http_req_blocked": {
+            "avg": 0.24226258620689656,
+            "min": 0,
+            "med": 0,
+            "max": 8.241,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_reqs": {
+            "count": 580,
+            "rate": 13.484676539018455
+        },
+        "http_req_duration": {
+            "med": 7.45645,
+            "max": 380.6278,
+            "p(90)": 93.20208000000002,
+            "p(95)": 168.71077499999998,
+            "avg": 30.370288793103484,
+            "min": 0.5079
+        },
+        "video_total_ms": {
+            "avg": 25347.45,
+            "min": 9235,
+            "med": 25347,
+            "max": 41456,
+            "p(90)": 41453.3,
+            "p(95)": 41456
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 580,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_sending": {
+            "avg": 0.014953275862068967,
+            "min": 0,
+            "med": 0,
+            "max": 0.7822,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "iterations": {
+            "rate": 0.46498884617305014,
+            "count": 20
+        },
+        "iteration_duration": {
+            "avg": 26904.103730000003,
+            "min": 10789.544,
+            "med": 26901.92455,
+            "max": 43011.7844,
+            "p(90)": 43011.2632,
+            "p(95)": 43011.28926
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 7.45645,
+            "max": 380.6278,
+            "p(90)": 93.20208000000002,
+            "p(95)": 168.71077499999998,
+            "avg": 30.370288793103484,
+            "min": 0.5079
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "checks": {
+            "passes": 60,
+            "fails": 20,
+            "value": 0.75
+        },
+        "api_latency_ms": {
+            "max": 112.4918,
+            "p(90)": 111.9425,
+            "p(95)": 111.969965,
+            "avg": 102.81258,
+            "min": 93.1082,
+            "med": 102.99475
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "avg": 0.04262310344827586,
+            "min": 0,
+            "med": 0,
+            "max": 2.7896,
+            "p(90)": 0
+        },
+        "video_submit_ms": {
+            "p(90)": 112,
+            "p(95)": 112,
+            "avg": 102.8,
+            "min": 93,
+            "med": 103,
+            "max": 112
+        },
+        "http_req_waiting": {
+            "avg": 29.507370517241387,
+            "min": 0.5079,
+            "med": 6.9391,
+            "max": 377.0238,
+            "p(90)": 93.20208000000002,
+            "p(95)": 168.71077499999998
+        },
+        "data_received": {
+            "rate": 7175.940368565596,
+            "count": 308650
+        }
+    },
+    "root_group": {
+        "groups": {},
+        "checks": {
+                "create interview status is 201": {
+                    "fails": 0,
+                    "name": "create interview status is 201",
+                    "path": "::create interview status is 201",
+                    "id": "53f4960def19c555be682360510ab733",
+                    "passes": 20
+                },
+                "next question status is 200": {
+                    "name": "next question status is 200",
+                    "path": "::next question status is 200",
+                    "id": "f9f02327b69cdaabd30d08de7275838c",
+                    "passes": 20,
+                    "fails": 0
+                },
+                "video analysis submitted": {
+                    "fails": 0,
+                    "name": "video analysis submitted",
+                    "path": "::video analysis submitted",
+                    "id": "3050a989e7a6d11d44dd9bd56acdc62a",
+                    "passes": 20
+                },
+                "analysis workflow finished successfully": {
+                    "path": "::analysis workflow finished successfully",
+                    "id": "40338468c0ab2ad3951cc1d47453de79",
+                    "passes": 0,
+                    "fails": 20,
+                    "name": "analysis workflow finished successfully"
+                }
+            },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}

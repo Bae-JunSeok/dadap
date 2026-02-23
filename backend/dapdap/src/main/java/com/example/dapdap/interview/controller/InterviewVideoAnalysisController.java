@@ -19,6 +19,9 @@ public class InterviewVideoAnalysisController {
 
     private final InterviewVideoAnalysisService videoAnalysisService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.enabled:true}")
+    private boolean securityEnabled;
+
     @PostMapping("/{interviewId}/turns/{turnId}/video-analysis")
     public GlobalApiResponse<VideoAnalysisAcceptedResponse> submitVideoAnalysis(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -26,7 +29,9 @@ public class InterviewVideoAnalysisController {
             @PathVariable Long turnId,
             @RequestBody JsonNode payload
     ) {
-        Long userId = userDetails.getUser().getId();
+        Long userId = (userDetails != null) ? userDetails.getUser().getId() 
+                     : (!securityEnabled ? 1L : null);
+        if (userId == null) throw new IllegalArgumentException("사용자 인증 정보가 필요합니다.");
         return GlobalApiResponse.of(
                 HttpStatus.ACCEPTED,
                 "VIDEO_ANALYSIS_ACCEPTED",
@@ -40,7 +45,9 @@ public class InterviewVideoAnalysisController {
             @PathVariable Long interviewId,
             @PathVariable Long turnId
     ) {
-        Long userId = userDetails.getUser().getId();
+        Long userId = (userDetails != null) ? userDetails.getUser().getId() 
+                     : (!securityEnabled ? 1L : null);
+        if (userId == null) throw new IllegalArgumentException("사용자 인증 정보가 필요합니다.");
         return GlobalApiResponse.ok(
                 videoAnalysisService.getVideoAnalysis(userId, interviewId, turnId)
         );

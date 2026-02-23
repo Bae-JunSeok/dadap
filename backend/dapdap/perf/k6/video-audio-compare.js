@@ -1,5 +1,5 @@
 import http from "k6/http";
-import { check, sleep } from "k6";
+import { check, sleep, fail } from "k6";
 import { Trend } from "k6/metrics";
 
 const BASE_URL = __ENV.BASE_URL || "http://localhost:8080";
@@ -16,27 +16,34 @@ const AUDIO_PATH = __ENV.AUDIO_PATH;
 const VIDEO_PATH = __ENV.VIDEO_PATH;
 const USE_FIXED_TURN = (__ENV.USE_FIXED_TURN || "false").toLowerCase() === "true";
 
-const audioBytes = AUDIO_PATH ? open(AUDIO_PATH, "b") : null;
-const videoBytes = VIDEO_PATH ? open(VIDEO_PATH, "b") : null;
+// 파일 오픈 시 에러 방지
+let audioBytes = null;
+let videoBytes = null;
+try {
+  audioBytes = AUDIO_PATH ? open(AUDIO_PATH, "b") : null;
+  videoBytes = VIDEO_PATH ? open(VIDEO_PATH, "b") : null;
+} catch (e) {
+  console.error("Failed to open media files. Check paths.");
+}
 
 const VIDEO_POLL_INTERVAL_MS = parseInt(__ENV.VIDEO_POLL_INTERVAL_MS || "1000", 10);
 const VIDEO_POLL_TIMEOUT_MS = parseInt(__ENV.VIDEO_POLL_TIMEOUT_MS || "60000", 10);
 
+// Metrics
 const videoSubmitMs = new Trend("video_submit_ms");
 const videoTotalMs = new Trend("video_total_ms");
 const audioAnalyzeMs = new Trend("audio_analyze_ms");
+const uploadLatency = new Trend("upload_latency_ms");
 
 export const options = {
   vus: parseInt(__ENV.VUS || "1", 10),
   iterations: parseInt(__ENV.ITERATIONS || "1", 10),
 };
 
-let currentInterviewId = INTERVIEW_ID || null;
-let currentTurnId = TURN_ID || null;
-
-function authHeaders() {
-  if (!AUTH_TOKEN) return {};
-  return { Authorization: `Bearer ${AUTH_TOKEN}` };
+function authHeaders(isMultipart = false) {
+  const headers = { "Authorization": `Bearer ${AUTH_TOKEN}` };
+  if (!isMultipart) headers["Content-Type"] = "application/json";
+  return headers;
 }
 
 function createInterview() {
@@ -47,137 +54,93 @@ function createInterview() {
     targetQuestionCount: TARGET_QUESTION_COUNT,
   };
   if (INTERVIEW_TYPE === "CS") {
-    if (!CATEGORY_ID) {
-      throw new Error("CATEGORY_ID is required for CS interview.");
-    }
+    if (!CATEGORY_ID) fail("CATEGORY_ID is required for CS");
     payload.categoryId = parseInt(CATEGORY_ID, 10);
   } else {
-    if (!PORTFOLIO_ID) {
-      throw new Error("PORTFOLIO_ID is required for PORTFOLIO interview.");
-    }
+    if (!PORTFOLIO_ID) fail("PORTFOLIO_ID is required for Portfolio");
     payload.portfolioId = parseInt(PORTFOLIO_ID, 10);
   }
 
-  const res = http.post(url, JSON.stringify(payload), {
-    headers: {
-      ...authHeaders(),
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (res.status !== 201 && res.status !== 200) {
-    console.log(`create interview failed: ${url} status=${res.status} body=${res.body}`);
-    return null;
+  const res = http.post(url, JSON.stringify(payload), { headers: authHeaders() });
+  if (check(res, { "interview created": (r) => r.status === 201 || r.status === 200 })) {
+    return res.json().data.interviewId;
   }
-
-  const body = res.json();
-  return body && body.data ? body.data.interviewId : null;
+  fail(`Interview creation failed: ${res.status}`);
 }
 
-function nextQuestion(interviewId) {
+function getNextTurnId(interviewId) {
   const url = `${BASE_URL}/api/interviews/${interviewId}/next-question`;
   const res = http.post(url, null, { headers: authHeaders() });
-  if (res.status !== 200) {
-    console.log(`next-question failed: ${url} status=${res.status} body=${res.body}`);
-    return null;
+  if (check(res, { "turn created": (r) => r.status === 200 })) {
+    return res.json().data.turnId;
   }
-  const body = res.json();
-  return body && body.data ? body.data.turnId : null;
+  fail(`Next question failed: ${res.status}`);
 }
 
-function uploadFile(path, fieldName, url) {
-  const fileBytes = fieldName === "audioFile" ? audioBytes : videoBytes;
-  if (!fileBytes) {
-    throw new Error(`Missing file bytes for ${fieldName}. Check AUDIO_PATH/VIDEO_PATH.`);
-  }
-  const data = {};
-  data[fieldName] = http.file(fileBytes, path);
+function uploadMedia(interviewId, turnId, type) {
+  const isAudio = type === "audio";
+  const fieldName = isAudio ? "audioFile" : "videoFile";
+  const fileBytes = isAudio ? audioBytes : videoBytes;
+  const fileName = isAudio ? "test_audio.webm" : "test_video.webm";
+  const endpoint = isAudio ? "upload-audio" : "upload-video";
+  
+  const url = `${BASE_URL}/api/interviews/${interviewId}/turns/${turnId}/${endpoint}`;
+  
+  if (!fileBytes) fail(`No file bytes for ${type}`);
 
-  const res = http.post(url, data, {
-    headers: {
-      ...authHeaders(),
-    },
-  });
+  const data = {
+    [fieldName]: http.file(fileBytes, fileName),
+  };
 
-  if (res.status !== 200) {
-    console.log(`upload failed: ${url} status=${res.status} body=${res.body}`);
-  }
+  const startTime = Date.now();
+  const res = http.post(url, data, { headers: authHeaders(true) });
+  uploadLatency.add(Date.now() - startTime);
+
   check(res, {
-    "upload ok": (r) => r.status === 200,
+    [`${type} upload success`]: (r) => r.status === 200,
   });
 
-  return res;
+  if (res.status !== 200) {
+    console.error(`${type} upload failed: ${res.status} ${res.body}`);
+    return false;
+  }
+  return true;
 }
 
-function analyzeAudioForTurn(interviewId, turnId) {
+function analyzeAudio(interviewId, turnId) {
   const url = `${BASE_URL}/api/interviews/${interviewId}/turns/${turnId}/analyze-audio`;
+  const startTime = Date.now();
   const res = http.post(url, null, { headers: authHeaders() });
-  if (res.status !== 200) {
-    console.log(`analyze-audio failed: ${url} status=${res.status} body=${res.body}`);
-  }
-  audioAnalyzeMs.add(res.timings.duration);
-  check(res, {
-    "analyze-audio ok": (r) => r.status === 200,
-  });
+  
+  audioAnalyzeMs.add(Date.now() - startTime);
+  check(res, { "audio analysis triggered": (r) => r.status === 200 });
 }
 
-function submitVideoAnalysisForTurn(interviewId, turnId) {
+function submitVideoAnalysis(interviewId, turnId) {
   const url = `${BASE_URL}/api/interviews/${interviewId}/turns/${turnId}/video-analysis`;
   const payload = {
     interview_id: interviewId,
     turn_id: turnId,
-    summary: {
-      duration: 30,
-      eyeContactScore: 70,
-      poseStabilityScore: 65,
-      movementScore: 60,
-      mainEmotion: "neutral",
-      emotionTop3: [
-        { emotion: "neutral", percent: 55 },
-        { emotion: "happy", percent: 25 },
-        { emotion: "surprised", percent: 20 },
-      ],
-    },
+    summary: { duration: 30, eyeContactScore: 70, poseStabilityScore: 80, movementScore: 60, mainEmotion: "neutral", emotionTop3: [] }
   };
 
-  const res = http.post(url, JSON.stringify(payload), {
-    headers: {
-      ...authHeaders(),
-      "Content-Type": "application/json",
-    },
-  });
+  const startTime = Date.now();
+  const res = http.post(url, JSON.stringify(payload), { headers: authHeaders() });
+  videoSubmitMs.add(Date.now() - startTime);
 
-  if (res.status !== 202 && res.status !== 200) {
-    console.log(`video-analysis failed: ${url} status=${res.status} body=${res.body}`);
-  }
-  videoSubmitMs.add(res.timings.duration);
-  check(res, {
-    "video-analysis accepted": (r) => r.status === 202 || r.status === 200,
-  });
-
-  return res;
+  check(res, { "video analysis submitted": (r) => r.status === 202 || r.status === 200 });
 }
 
 function pollVideoResult(interviewId, turnId) {
   const url = `${BASE_URL}/api/interviews/${interviewId}/turns/${turnId}/video-analysis`;
-  const start = Date.now();
+  const startPolling = Date.now();
 
-  while (Date.now() - start < VIDEO_POLL_TIMEOUT_MS) {
+  while (Date.now() - startPolling < VIDEO_POLL_TIMEOUT_MS) {
     const res = http.get(url, { headers: authHeaders() });
     if (res.status === 200) {
-      try {
-        const body = res.json();
-        if (body && body.data && body.data.status === "DONE") {
-          return true;
-        }
-        if (body && body.data && body.data.status === "FAILED") {
-          return false;
-        }
-      } catch (e) {
-        // ignore JSON parse errors in polling
-      }
-    } else {
-      console.log(`video-analysis poll failed: ${url} status=${res.status} body=${res.body}`);
+      const status = res.json().data.status;
+      if (status === "DONE") return true;
+      if (status === "FAILED") return false;
     }
     sleep(VIDEO_POLL_INTERVAL_MS / 1000);
   }
@@ -185,62 +148,27 @@ function pollVideoResult(interviewId, turnId) {
 }
 
 export default function () {
-  if (!AUDIO_PATH || !VIDEO_PATH) {
-    throw new Error("AUDIO_PATH and VIDEO_PATH are required.");
+  if (!AUDIO_PATH || !VIDEO_PATH) fail("Media paths are required");
+
+  // VU별 독립 세션
+  const interviewId = INTERVIEW_ID || createInterview();
+  const turnId = getNextTurnId(interviewId);
+
+  // 1. Audio Upload & Analysis
+  if (uploadMedia(interviewId, turnId, "audio")) {
+    analyzeAudio(interviewId, turnId);
   }
 
-  if (!currentInterviewId) {
-    currentInterviewId = createInterview();
-    if (!currentInterviewId) {
-      throw new Error("Failed to create interview.");
-    }
+  // 2. Video Upload & Analysis
+  if (uploadMedia(interviewId, turnId, "video")) {
+    const submitStart = Date.now();
+    submitVideoAnalysis(interviewId, turnId);
+    
+    const isDone = pollVideoResult(interviewId, turnId);
+    videoTotalMs.add(Date.now() - submitStart);
+
+    check(isDone, { "video analysis workflow complete": (d) => d === true });
   }
 
-  if (!currentTurnId) {
-    currentTurnId = nextQuestion(currentInterviewId);
-    if (!currentTurnId) {
-      currentInterviewId = createInterview();
-      if (!currentInterviewId) {
-        throw new Error("Failed to create interview after next-question returned null.");
-      }
-      currentTurnId = nextQuestion(currentInterviewId);
-      if (!currentTurnId) {
-        throw new Error("Failed to obtain turnId from next-question.");
-      }
-    }
-  }
-
-  if (!USE_FIXED_TURN) {
-    currentTurnId = nextQuestion(currentInterviewId);
-    if (!currentTurnId) {
-      currentInterviewId = createInterview();
-      if (!currentInterviewId) {
-        throw new Error("Failed to create interview after next-question returned null.");
-      }
-      currentTurnId = nextQuestion(currentInterviewId);
-      if (!currentTurnId) {
-        throw new Error("Failed to obtain turnId from next-question.");
-      }
-    }
-  }
-
-  // 1) upload audio -> analyze audio (sync)
-  uploadFile(AUDIO_PATH, "audioFile",
-    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${currentTurnId}/upload-audio`);
-  analyzeAudioForTurn(currentInterviewId, currentTurnId);
-
-  // 2) upload video -> submit analysis (sync or async mode depends on server flag)
-  uploadFile(VIDEO_PATH, "videoFile",
-    `${BASE_URL}/api/interviews/${currentInterviewId}/turns/${currentTurnId}/upload-video`);
-
-  const submitStart = Date.now();
-  submitVideoAnalysisForTurn(currentInterviewId, currentTurnId);
-
-  const done = pollVideoResult(currentInterviewId, currentTurnId);
-  const totalMs = Date.now() - submitStart;
-  videoTotalMs.add(totalMs);
-
-  check(done, {
-    "video analysis completed": (v) => v === true,
-  });
+  sleep(1);
 }

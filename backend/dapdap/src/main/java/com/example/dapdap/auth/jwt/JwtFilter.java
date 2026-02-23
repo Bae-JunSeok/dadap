@@ -11,6 +11,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,12 +27,21 @@ public class JwtFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
 
+    @Value("${app.security.enabled:true}")
+    private boolean securityEnabled;
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+
+        // 성능 테스트를 위해 보안이 비활성화된 경우 필터 스킵
+        if (!securityEnabled) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         String header = request.getHeader("Authorization");
 
@@ -42,7 +52,6 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String accessToken = header.substring(7);
 
-        // 1) 토큰 검증 (만료/서명/형식)
         try {
             jwtUtil.validateToken(accessToken);
         } catch (ExpiredJwtException e) {
@@ -53,17 +62,12 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
-        // 2) access 토큰인지 확인
         if (!"access".equals(jwtUtil.getCategory(accessToken))) {
             unauthorized(response, "invalid access token");
             return;
         }
 
-        // 3) username/email, role 추출
         String email = jwtUtil.getUsername(accessToken);
-        String role = jwtUtil.getRole(accessToken);
-
-        // 4) email 기반으로 DB에서 User 조회
         User user = userRepository.findByEmail(email).orElse(null);
 
         if (user == null) {
@@ -76,14 +80,7 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
-        // (선택) 토큰 role과 DB role 불일치 시 DB를 신뢰(보안상 권장)
-        // 토큰의 role을 신뢰하면 권한 상승 공격에 취약해질 수 있어요.
-        // 따라서 아래처럼 DB role 기반으로 authority를 구성하는 편이 안전합니다.
-        // 현재 CustomUserDetails는 user.getRole()을 사용하므로 DB role이 적용됩니다.
-
-        // 5) Authentication 세팅
         CustomUserDetails customUserDetails = new CustomUserDetails(user);
-
         Authentication authToken = new UsernamePasswordAuthenticationToken(
                 customUserDetails,
                 null,
@@ -91,7 +88,6 @@ public class JwtFilter extends OncePerRequestFilter {
         );
 
         SecurityContextHolder.getContext().setAuthentication(authToken);
-
         filterChain.doFilter(request, response);
     }
 

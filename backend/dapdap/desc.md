@@ -1,159 +1,65 @@
-﻿# 사례 1 성능 테스트 방법 (동기 vs 비동기, 현 코드 기준)
+# 면접 분석 시스템 성능 테스트 가이드 (동기 vs 비동기 비교)
 
-목표: 영상 분석 요청의 동기 처리와 비동기 처리 성능을 동일 시나리오로 비교한다.
-
-이 문서는 현재 코드 흐름을 반영한다.
-- `InterviewVideoAnalysisService.submitVideoAnalysis(...)`에서 Job 저장 후 동기/비동기 분기
-- 비동기 모드: `VideoAnalysisRequestedEvent` -> `VideoAnalysisRequestedListener(AFTER_COMMIT)` -> `VideoAnalysisWorker.runVideoAnalysisAsync`
-- 상태/결과 조회: `/api/interviews/{interviewId}/turns/{turnId}/video-analysis`
-- Job 직접 조회: `/api/analysis-jobs/{jobId}`
+이 문서는 AI 영상 분석 요청의 처리 방식(동기/비동기)에 따른 성능 차이를 누구나 쉽게 재현하고 측정할 수 있도록 구성된 가이드입니다.
 
 ---
 
-## 1) 테스트 설계 기준
+## 1. 실전 테스트 퀵 스타트 (How to Use)
 
-### 목표 지표
-- API 응답 체감: `video_submit_ms`
-- 전체 처리 시간: `video_total_ms`
-- 에러율: `http_req_failed`
-- 분포 지표: `http_req_duration` p95
+성능 테스트를 진행하기 위해 총 3개의 터미널이 필요합니다.
 
-### 부하 수준 결정 근거
-- 영상 분석은 외부 AI 호출을 포함해 장시간 작업으로 분류된다.
-- 동기 모드는 웹 스레드가 작업을 대기하므로, 동시 요청이 늘면 지연과 실패가 증가한다.
-- 비동기 모드는 빠른 접수와 워커 처리 분리의 효과가 나타나야 한다.
-- 워커 스레드 풀은 `core=4, max=8`이므로, 동시 요청이 20 이상이면 큐 대기가 발생할 가능성이 높다.
+### **Step 1: Mock AI 서버 가동**
+실제 AI 서버를 호출하는 대신, 통제된 환경(2초 지연)을 제공하는 가짜 서버를 실행합니다.
+- **방법**: `python perf/mock/mock_ai_server.py` 실행
+- **이유**: 외부 네트워크 변수를 제거하고, 오직 백엔드 아키텍처의 효율성만을 정밀하게 측정하기 위함입니다.
 
-### 결과가 유의미해지는 조건
-- AI 서버에 최소 1~3초 이상의 응답 지연이 존재할 것
-- 동기/비동기 테스트 모두 동일한 조건으로 실행할 것
-- 동일한 데이터셋과 동일한 인터뷰 생성 전략을 적용할 것
+### **Step 2: 백엔드 서버 모드 설정 및 실행**
+테스트하고자 하는 모드(Sync 또는 Async)를 설정하고 서버를 띄웁니다. 
+이때, **성능 테스트 전용 보안 해제 옵션**을 함께 사용하면 코드 수정 없이 인증을 우회할 수 있습니다.
 
----
+- **동기 모드**: `$env:APP_AI_BASEURL="http://localhost:8081"; $env:APP_VIDEO_ANALYSIS_MODE="sync"; $env:APP_SECURITY_ENABLED="false"; .\gradlew.bat bootRun`
+- **비동기 모드**: `$env:APP_AI_BASEURL="http://localhost:8081"; $env:APP_VIDEO_ANALYSIS_MODE="async"; $env:APP_SECURITY_ENABLED="false"; .\gradlew.bat bootRun`
+- **이유**: 동일한 로직에서 처리 방식만 변경하여 아키텍처 전환의 실질적인 임팩트를 확인하기 위함입니다.
 
-## 2) 준비 사항
-1. 서버 구동
-2. `AUTH_TOKEN` 확보
-3. 테스트 환경 고정(DB 스냅샷, 워커 수, AI 서버 응답 특성)
-4. 동기/비동기 비교 시 동일한 조건 유지
-   - 동일한 VU/ITERATIONS
-   - 동일한 인터뷰/턴 생성 전략
-   - 동일한 AI 서버(실호출 vs mock)
+### **Step 3: k6 부하 생성**
+20명의 가상 사용자가 동시에 요청을 보내는 부하 테스트를 수행합니다.
+- **방법**: 
+  1. `$env:AUTH_TOKEN` (아무 값이나 입력), `$env:CATEGORY_ID` 등 환경변수 설정
+  2. `& "C:\Program Files\k6\k6.exe" run perf/k6/video-async-compare.js` 실행
+- **이유**: 단일 요청이 아닌 실제 서비스 환경(동시 접속)에서의 스레드 경합과 지연 현상을 재현하기 위함입니다.
 
 ---
 
-## 3) 필요한 환경 변수
-- `BASE_URL` 예: `http://localhost:8080`
-- `AUTH_TOKEN` 예: `eyJ...` (Bearer 접두어 없이)
-- `INTERVIEW_ID` (선택, 없으면 스크립트가 생성)
-- `INTERVIEW_TYPE` 기본값 `CS`
-- `CATEGORY_ID` (CS일 때 필수)
-- `PORTFOLIO_ID` (PORTFOLIO일 때 필수)
-- `TARGET_QUESTION_COUNT` 기본값 `5`
+## 2. 왜 이렇게 테스트하나요? (Technical Rationale)
 
-## 4) 선택 환경 변수
-- `VUS` 기본값 `1`
-- `ITERATIONS` 기본값 `1`
-- `VIDEO_POLL_INTERVAL_MS` 기본값 `1000`
-- `VIDEO_POLL_TIMEOUT_MS` 기본값 `60000`
-- `TURN_ID` 고정 사용 시에만 설정
-- `USE_FIXED_TURN` 기본값 `false`
+### **Q: 왜 Mock 서버에 2초 지연을 주나요?**
+영상 분석은 무거운 작업입니다. 만약 AI 응답이 0.1초 만에 온다면 동기/비동기의 차이가 거의 느껴지지 않습니다. 실무와 유사한 2초 이상의 지연을 강제로 주어야만 **"웹 스레드가 분석을 기다리느라 질식하는 현상"**을 데이터로 관찰할 수 있습니다.
+
+### **Q: 왜 `video_submit_ms` 지표가 가장 중요한가요?**
+이 수치는 사용자가 "제출" 버튼을 누르고 응답을 받기까지 걸린 시간입니다.
+- **동기 방식**: AI 분석이 끝날 때까지 사용자가 멈춰 있습니다. (응답 지연 ↑)
+- **비동기 방식**: "접수되었습니다"라는 메시지를 즉시 보냅니다. (응답 지연 ↓)
+이 수치의 차이가 곧 **사용자 경험(UX)의 개선 폭**을 의미합니다.
+
+### **Q: 테스트 도중 인증 필터와 유저 정보를 우회한 이유는?**
+성능 테스트의 목적은 **"비즈니스 로직과 아키텍처의 효율성"** 측정입니다. 
+JWT 검증이나 DB 유저 조회 같은 부가적인 오버헤드가 성능 측정의 노이즈가 될 수 있기 때문에, 가장 순수한 형태의 분석 요청 처리 성능을 뽑아내기 위해 보안 레이어를 일시적으로 격리했습니다.
 
 ---
 
-## 5) 실행 방법
+## 3. 핵심 비교 지표 가이드
 
-### 5-1) 동기 모드 테스트
-서버 설정 `app.video-analysis.mode=sync`
+테스트 종료 후 다음 수치를 중점적으로 비교하세요.
 
-```powershell
-$env:BASE_URL="http://localhost:8080"
-$env:AUTH_TOKEN="YOUR_TOKEN"
-$env:INTERVIEW_TYPE="CS"
-$env:CATEGORY_ID="1"
-$env:VUS="20"
-$env:ITERATIONS="20"
-$env:VIDEO_POLL_TIMEOUT_MS="180000"
-
-k6 run perf/k6/video-async-compare.js --summary-export perf/k6/results-sync.json
-```
-
-### 5-2) 비동기 모드 테스트
-서버 설정 `app.video-analysis.mode=async`
-
-```powershell
-$env:BASE_URL="http://localhost:8080"
-$env:AUTH_TOKEN="YOUR_TOKEN"
-$env:INTERVIEW_TYPE="CS"
-$env:CATEGORY_ID="1"
-$env:VUS="20"
-$env:ITERATIONS="20"
-$env:VIDEO_POLL_TIMEOUT_MS="180000"
-
-k6 run perf/k6/video-async-compare.js --summary-export perf/k6/results-async.json
-```
-
-### 5-3) 오디오/비디오 업로드 포함 테스트(현 코드 기준)
-실제 업로드 + 오디오 분석 + 비디오 분석까지 포함하려면 아래 스크립트를 사용한다.
-
-```powershell
-$env:BASE_URL="http://localhost:8080"
-$env:AUTH_TOKEN="YOUR_TOKEN"
-$env:INTERVIEW_TYPE="CS"
-$env:CATEGORY_ID="1"
-$env:AUDIO_PATH="C:\\path\\to\\audio.webm"
-$env:VIDEO_PATH="C:\\path\\to\\video.webm"
-$env:VUS="20"
-$env:ITERATIONS="20"
-$env:VIDEO_POLL_TIMEOUT_MS="180000"
-
-k6 run perf/k6/video-audio-compare.js --summary-export perf/k6/results-audio-video.json
-```
-
-### 5-4) 고정 턴 사용(선택)
-매 iteration마다 새 turn을 생성하지 않고, 고정 `TURN_ID`를 쓰려면 아래를 추가한다.
-
-```powershell
-$env:TURN_ID="123"
-$env:USE_FIXED_TURN="true"
-```
+1. **`video_submit_ms (avg/p95)`**: 
+   - 사용자가 느끼는 속도입니다. 비동기 전환 시 **99% 이상 감소**해야 성공입니다.
+2. **`http_reqs/s (Throughput)`**: 
+   - 초당 처리량입니다. 비동기 방식이 동기 방식보다 **수 배 이상 높은 수치**를 기록해야 합니다.
+3. **`http_req_failed`**: 
+   - 에러율입니다. 동기 방식은 부하가 높을 때 타임아웃으로 에러가 날 수 있지만, 비동기 방식은 안정적이어야 합니다.
 
 ---
 
-## 6) 비교 지표(필수)
-- `video_submit_ms`: submit API 응답 지연(동기/비동기 체감 차이)
-- `video_total_ms`: 제출부터 완료까지 총 소요 시간(큐 대기 + 처리)
-- `http_req_failed`: 에러율
-- `http_req_duration`: 전체 HTTP 지연 분포
-
-### 권장 추가 지표(실무 기준)
-- Job 상태 전이 시간: `QUEUED -> RUNNING`, `RUNNING -> DONE/FAILED`
-- Job 실패율 / 실패 사유 분포
-- 워커 처리량(초당 처리 Job 수)
-- DB 쿼리/락 대기(비동기 전환 시 병목 여부)
-
----
-
-## 7) 해석 가이드(실무 기준)
-1. `video_submit_ms`는 비동기에서 유의미하게 낮아야 한다.
-2. `video_total_ms`는 SLO를 충족해야 한다. (SLO 예: p95 < 1500ms)
-3. 에러율이 증가한다면 워커 처리량 부족 또는 AI 서버 지연을 의심한다.
-4. `QUEUED` 대기시간이 길면 비동기 구조라도 사용자 체감이 악화된다.
-
----
-
-## 8) 결과가 의미 없을 때의 대처
-- 동기/비동기 차이가 거의 없다면
-  - AI 서버 응답이 너무 빠르거나
-  - 부하가 부족한 것이다.
-- 해결책
-  - VUS를 40~60으로 올린다.
-  - AI 서버 응답 지연을 의도적으로 늘린다.
-
----
-
-## 9) 실무 적용 시 체크리스트(필수)
-- [ ] 동기/비동기 비교 시 AI 서버 응답 특성(실호출/Mock) 고정
-- [ ] 워커 스레드 풀 크기(`analysisTaskExecutor`)와 DB 커넥션 풀 크기 명시
-- [ ] Job 상태 전이 시간이 수집 가능한지 확인(`/api/analysis-jobs/{jobId}` 활용)
-- [ ] 동일 데이터셋/동일 인터뷰 생성 전략 유지
+## 4. 결과 해석 팁
+- **Sync 모드 p95가 30초 이상?**: 서버 스레드가 부족해서 요청들이 줄을 서서 기다리고 있다는 증거입니다. (Thread Starvation)
+- **Async 모드 p95가 100ms 내외?**: 아키텍처 전환을 통해 사용자 응답성을 완벽하게 확보했다는 증거입니다.
